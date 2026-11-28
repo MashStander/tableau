@@ -2597,7 +2597,7 @@ function renderCreate(){
 
 /* ---------- book ---------- */
 async function loadRecipes(){
-  const { data } = await sb.from('recipes').select('id,status,name,category,contributor,ingredients,method,message,serves,lang,dish_photo,guest_photo,edited,created_at').eq('book_id', book.id).order('created_at', {ascending:true});
+  const { data } = await sb.from('recipes').select('id,status,name,category,contributor,ingredients,method,message,serves,lang,dish_photo,guest_photo,edited,original,created_at').eq('book_id', book.id).order('created_at', {ascending:true});
   recipes = data || [];
   const paths = []; recipes.forEach(r => { if(r.dish_photo && !urls[r.dish_photo]) paths.push(r.dish_photo); if(r.guest_photo && !urls[r.guest_photo]) paths.push(r.guest_photo); });
   if(paths.length){
@@ -2736,6 +2736,7 @@ async function openRecipe(id){
     '<div class="row"><button class="btn btn-sage" id="eSave">Save changes</button>' +
     '<button class="btn btn-line" id="eHide">' + (r.status === 'hidden' ? 'Put back in the book' : 'Hide from the book') + '</button>' +
     '<span style="margin-left:auto"></span><button class="btn btn-danger" id="eDel">Delete</button></div>' +
+    (r.original ? '<p class="hint" style="margin-top:14px">You\'ve edited this recipe. <a href="#" id="eRestore">Restore the guest\'s original</a></p>' : '') +
     '</div></div>';
   document.body.style.overflow = 'hidden';
   const done = () => { closeModal(); drawList(); };
@@ -2744,9 +2745,19 @@ async function openRecipe(id){
   document.getElementById('eSave').addEventListener('click', async () => {
     const upd = { name: v('eName'), contributor: v('eFrom'), category: v('eCat'), serves: v('eServes'), ingredients: v('eIng'), method: v('eMethod'), message: v('eMsg'), edited: true };
     if(!upd.name || !upd.ingredients || !upd.method){ toast('Name, ingredients and method can\'t be empty.'); return; }
+    if(!r.original) upd.original = { name:r.name, contributor:r.contributor, category:r.category, serves:r.serves, ingredients:r.ingredients, method:r.method, message:r.message };
     const { error } = await sb.from('recipes').update(upd).eq('id', r.id);
     if(error) return toast('Couldn\'t save. Please try again.');
     Object.assign(r, upd); toast('Saved.'); closeModal(); renderBook();
+  });
+  const rest = document.getElementById('eRestore');
+  if(rest) rest.addEventListener('click', async e => {
+    e.preventDefault();
+    if(!confirm('Put this recipe back exactly as the guest sent it? Your text changes will be undone (photos stay as they are).')) return;
+    const o = r.original, upd = { name:o.name, contributor:o.contributor, category:o.category, serves:o.serves, ingredients:o.ingredients, method:o.method, message:o.message, edited:false };
+    const { error } = await sb.from('recipes').update(upd).eq('id', r.id);
+    if(error) return toast('Couldn\'t restore. Please try again.');
+    Object.assign(r, upd); toast('Restored to the guest\'s original.'); openRecipe(r.id);
   });
   document.getElementById('eHide').addEventListener('click', async () => {
     const s = r.status === 'hidden' ? 'in' : 'hidden';
