@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add your recipe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fffdfa">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#fffdfa; --linen:#f4f1ec; --ink:#343834; --ink-muted:#6f675f;
+    --sage:#94ab96; --sage-dark:#6e8a70; --sage-soft:rgba(148,171,150,.2);
+    --btn:#7d9479; --btn-hover:#6b8267;
+    --coral:#f5ac9f; --coral-hover:#f09888; --on-coral:#5b3a33;
+    --rose:#e2796f; --gold:#b59544;
+    --line:#e4dfd4; --danger:#c9574c; --danger-soft:rgba(226,121,111,.12);
+    --warn-soft:rgba(181,149,68,.14);
+    --focus:0 0 0 3px rgba(226,121,111,.35);
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
+  html,body{margin:0; padding:0;}
+  body{background:var(--paper); color:var(--ink); font-family:'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; font-weight:500; line-height:1.55; -webkit-font-smoothing:antialiased; min-height:100vh;}
+  h1,h2{margin:0; line-height:1.15; text-wrap:balance;}
+  a{color:var(--sage-dark);}
+  .hidden{display:none !important;}
+  @media (prefers-reduced-motion: reduce){ *{animation-duration:.001ms !important; transition-duration:.001ms !important;} }
+
+  .shell{max-width:640px; margin:0 auto; padding:40px 20px 70px;}
+  .topbar{display:flex; justify-content:flex-end; margin-bottom:6px; min-height:30px;}
+  .lang-switch{display:flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:#fff;}
+  .lang-switch button{border:none; background:none; font:inherit; font-size:12px; font-weight:600; letter-spacing:.06em; padding:5px 12px; color:var(--ink-muted); cursor:pointer;}
+  .lang-switch button.on{background:var(--sage-dark); color:#fff;}
+
+  .sprig{display:block; margin:0 auto 20px; width:52px; height:34px; color:var(--sage-dark);}
+  .sprig path{fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round;}
+
+  .masthead{text-align:center; margin-bottom:32px;}
+  .eyebrow{display:block; font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--sage-dark); margin-bottom:10px; font-weight:600;}
+  .masthead h1{font-family:'Ephesis', cursive; font-weight:400; color:var(--sage-dark); font-size:clamp(42px,10vw,60px); line-height:1.1;}
+  .masthead p{color:var(--ink-muted); font-size:15px; line-height:1.6; max-width:46ch; margin:14px auto 0; white-space:pre-line;}
+  .deadline{display:inline-block; margin:16px auto 0; font-size:13px; font-weight:600; color:var(--sage-dark); background:var(--sage-soft); border-radius:999px; padding:7px 18px;}
+
+  .card{background:var(--linen); border:1px solid var(--line); border-radius:16px; padding:28px 24px;}
+  .section{margin-bottom:30px;}
+  .section-title{font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:600; color:var(--sage-dark); margin-bottom:16px; display:flex; align-items:center; gap:9px;}
+  .section-title::after{content:""; flex:1; height:1px; background:var(--line);}
+  .section-title .opt{text-transform:none; letter-spacing:0; font-weight:400; color:var(--ink-muted);}
+
+  .field{display:flex; flex-direction:column; gap:6px; margin-bottom:16px;}
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  @media (max-width:520px){ .field-row{grid-template-columns:1fr;} }
+  label{font-size:13.5px; font-weight:500;}
+  label .opt{color:var(--ink-muted); font-weight:400;}
+  .hint{font-size:12.5px; color:var(--ink-muted); line-height:1.5;}
+  input[type=text], textarea, select{font:inherit; font-size:16px; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:10px 12px; width:100%; transition:border-color .15s, box-shadow .15s;}
+  input[type=text]:focus, textarea:focus, select:focus{outline:none; border-color:var(--sage-dark); box-shadow:var(--focus);}
+  textarea{min-height:110px; resize:vertical; line-height:1.55;}
+  ::placeholder{color:#b3aa9f; opacity:1;}
+  select{appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236f675f' stroke-width='1.6'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:18px; padding-right:34px;}
+  .field.invalid input, .field.invalid textarea{border-color:var(--danger); background:var(--danger-soft);}
+  .field-error{font-size:12.5px; color:var(--danger); display:none;}
+  .field.invalid .field-error{display:block;}
+  .hp{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;}
+
+  .photo-tile{border:1.5px dashed var(--line); border-radius:10px; background:var(--paper); display:flex; align-items:center; gap:12px; padding:12px; cursor:pointer; position:relative;}
+  .photo-tile:hover{border-color:var(--sage);}
+  .photo-tile input{position:absolute; inset:0; opacity:0; cursor:pointer;}
+  .thumb{width:56px; height:56px; border-radius:7px; flex:none; background:linear-gradient(180deg,#f2efea,#d6cfbe); background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; color:#fff; font-size:22px;}
+  .photo-tile .txt{font-size:13px; color:var(--ink-muted); line-height:1.4;}
+  .photo-tile .txt b{color:var(--ink); font-weight:500; display:block; font-size:13.5px;}
+  .photo-tile .clear{margin-left:auto; font:inherit; font-size:12.5px; color:var(--danger); background:none; border:none; cursor:pointer; padding:4px 8px; position:relative; z-index:1; display:none;}
+  .photo-tile.has-img .clear{display:block;}
+  .photo-warn{display:none; margin-top:8px; font-size:12.5px; line-height:1.5; background:var(--warn-soft); border:1px solid var(--gold); border-radius:8px; padding:9px 11px;}
+  .photo-warn.show{display:block;}
+  .no-photo{font-size:13px; color:var(--ink-muted); margin:10px 2px 0;}
+
+  .btn{font:inherit; font-size:15px; font-weight:700; border-radius:999px; border:1px solid transparent; padding:14px 26px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:background .15s, transform .15s;}
+  .btn:active{transform:scale(.98);}
+  .btn:disabled{opacity:.55; cursor:not-allowed; transform:none;}
+  .btn:focus-visible{outline:none; box-shadow:var(--focus);}
+  .btn-primary{background:var(--coral); color:var(--on-coral); width:100%;}
+  .btn-primary:hover:not(:disabled){background:var(--coral-hover);}
+  .consent{font-size:12.5px; color:var(--ink-muted); line-height:1.5; margin:0 0 14px; text-align:center;}
+
+  .banner{padding:13px 15px; border-radius:10px; font-size:14px; line-height:1.5; margin-bottom:20px; border:1px solid;}
+  .banner.error{background:var(--danger-soft); color:var(--danger); border-color:var(--rose);}
+  .banner.info{background:var(--sage-soft); color:var(--sage-dark); border-color:var(--sage);}
+
+  .confirm{text-align:center; padding:24px 6px 8px;}
+  .confirm h2{font-family:'Ephesis', cursive; font-weight:400; color:var(--sage-dark); font-size:46px; margin-bottom:10px;}
+  .confirm p{color:var(--ink-muted); font-size:15px; max-width:40ch; margin:0 auto 22px;}
+  .confirm .btn-primary{width:auto;}
+  .state{text-align:center; color:var(--ink-muted); padding:60px 10px; font-size:15px;}
+  .state h2{font-family:'Ephesis', cursive; font-weight:400; font-size:44px; color:var(--sage-dark); margin-bottom:10px;}
+  .credit{display:block; width:max-content; margin:36px auto 0; font-size:12px; letter-spacing:.05em; color:var(--ink-muted); text-decoration:none; opacity:.8;}
+  .credit:hover{opacity:1; text-decoration:underline;}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar"><div class="lang-switch hidden" id="langSwitch" role="group" aria-label="Language / Taal"><button data-l="af">AF</button><button data-l="en">EN</button></div></div>
+  <div id="app"><div class="state" id="loading">…</div></div>
+  <a class="credit" id="credit" href="https://tableauevents.co.za/?ref=recipe" target="_blank" rel="noopener">Family Table by Tableau</a>
+</div>
+
+<script>
+(function(){
+"use strict";
+const SB_URL = 'https://aalpoaixingjehgnbfop.supabase.co';
+const SB_KEY = 'sb_publishable_ubTdSPCyUwus8voOcwY3kA_SGWO8edE';
+const SUBMIT_URL = 'https://tableau-recipes.mash-stander.workers.dev';
+const PHOTO_MAX_DIM = 2400, PHOTO_QUALITY = 0.85, LOW_RES_MIN = 1200;
+const SERVES = ['2-4','4-6','6-8','8-10','10-12','12-18','18+'];
+const DEFAULT_CATS = [
+  {en:'Entrées & Savoury', af:'Voorgeregte & Soutgoed'}, {en:'Breads & Soups', af:'Brode & Sop'}, {en:'Salads', af:'Slaaie'},
+  {en:'Main Courses: Chicken', af:'Hoofgeregte: Hoender'}, {en:'Main Courses: Red Meat', af:'Hoofgeregte: Rooivleis'},
+  {en:'Main Courses: Pork', af:'Hoofgeregte: Vark'}, {en:'Main Courses: Seafood', af:'Hoofgeregte: Seekos'}, {en:'Pasta', af:'Pasta'},
+  {en:'Side Dishes', af:'Bykosse'}, {en:'Desserts & Baked Goods', af:'Nageregte & Gebak'}, {en:'Miscellaneous', af:'Allerlei'}
+];
+
+const T = {
+  en:{
+    eyebrow:'A recipe for', title:'Add your recipe', deadline:'Please send your recipe by {d}',
+    introDefault:'Share a family favourite, a first-date dish or something that brings back special memories. It will be printed in a keepsake recipe book.',
+    dish:'The dish', recipeName:'Recipe name', recipePh:'e.g. Potato soup', errName:'Please give the recipe a name.',
+    category:'Category', serves:'Serves', optional:'(optional)', notSure:'Not sure',
+    im:'Ingredients & method', ingredients:'Ingredients', ingHint:'One ingredient per line. No need to number them.',
+    ingPh:'250g smoked bacon\n1 onion, chopped\n6 large potatoes, peeled and diced', errIng:'Add at least one ingredient.',
+    method:'Method', methodHint:'One step per line. We\'ll number them for you.',
+    methodPh:'Fry the bacon until crispy.\nAdd the onion and cook until soft.\nAdd stock and potatoes, and simmer until tender.', errMethod:'Add at least one step.',
+    extras:'From you', yourName:'Your name', nameHint:'Exactly how you want to sign it, e.g. Tannie Marlene, Grandma Jo, Amanda or Mom.',
+    namePh:'e.g. Tannie Marlene', errYou:'Let us know who this is from.',
+    message:'A message for {h}', messagePh:'Why this recipe, a memory, or a wish for their new kitchen.',
+    photos:'Photos', dishPhoto:'A photo of the dish', youPhoto:'A photo of you (with {h}, if you have one!)', tap:'Tap to choose a photo',
+    remove:'Remove', lowRes:'This photo is quite small, so it may look a little blurry in print. Add it anyway, or choose a bigger one if you have it.',
+    noPhoto:'No photo? No problem. Your page will still look lovely.',
+    consent:'Your recipe, name and photos will be printed in the book and seen by the person putting it together.',
+    send:'Send my recipe', sending:'Sending…',
+    thanks:'Thank you!', thanksText:'Your recipe is in. That\'s everything. Nothing else for you to do.', another:'Add another recipe',
+    draft:'We kept what you typed last time.',
+    errTooLarge:'The photos are too big to send. Try a smaller photo, or send without one. Everything you typed is still here.',
+    errNetwork:'We couldn\'t reach the internet. Check your connection and tap the button again. Nothing you typed is lost.',
+    errSlow:'You\'ve sent quite a few recipes in a short time. Please wait a little and try again.',
+    errClosed:'Recipes for this book are closed now. Thank you for wanting to take part!',
+    errFull:'This book is full and can\'t take more recipes.',
+    errDefault:'Something went wrong sending your recipe. Please tap the button again. Nothing you typed is lost.',
+    closedTitle:'Thank you', closedText:'Recipes for this book are closed now. Thank you for wanting to take part!',
+    notFoundTitle:'Hmm…', notFoundText:'We can\'t find this recipe book. Please check the link you were sent.',
+    offline:'You seem to be offline. Please connect and refresh the page.'
+  },
+  af:{
+    eyebrow:'\'n Resep vir', title:'Stuur jou resep', deadline:'Stuur asseblief jou resep teen {d}',
+    introDefault:'Deel \'n familiegunsteling, \'n eerste-afspraak-gereg of iets wat spesiale herinneringe terugbring. Dit word in \'n aandenking-resepteboek gedruk.',
+    dish:'Die gereg', recipeName:'Naam van die resep', recipePh:'bv. Aartappelsop', errName:'Gee asseblief vir die resep \'n naam.',
+    category:'Kategorie', serves:'Genoeg vir', optional:'(opsioneel)', notSure:'Weet nie',
+    im:'Bestanddele & metode', ingredients:'Bestanddele', ingHint:'Een bestanddeel per reël. Jy hoef dit nie te nommer nie.',
+    ingPh:'250 g gerookte spek\n1 ui, gekap\n6 groot aartappels, geskil en in blokkies gesny', errIng:'Voeg ten minste een bestanddeel by.',
+    method:'Metode', methodHint:'Een stap per reël. Ons nommer dit vir jou.',
+    methodPh:'Braai die spek tot bros.\nVoeg die ui by en kook tot sag.\nVoeg aftreksel en aartappels by en prut tot sag.', errMethod:'Voeg ten minste een stap by.',
+    extras:'Van jou', yourName:'Jou naam', nameHint:'Presies soos jy wil teken, bv. Tannie Marlene, Ouma Jo, Amanda of Ma.',
+    namePh:'bv. Tannie Marlene', errYou:'Laat weet ons van wie dit kom.',
+    message:'\'n Boodskap vir {h}', messagePh:'Hoekom hierdie resep, \'n herinnering, of \'n wens vir hul nuwe kombuis.',
+    photos:'Foto\'s', dishPhoto:'\'n Foto van die gereg', youPhoto:'\'n Foto van jou (saam met {h}, as jy een het!)', tap:'Tik om \'n foto te kies',
+    remove:'Verwyder', lowRes:'Hierdie foto is redelik klein en kan effens dof lyk in druk. Voeg dit gerus by, of kies \'n groter een as jy het.',
+    noPhoto:'Geen foto nie? Geen probleem nie. Jou bladsy sal steeds pragtig lyk.',
+    consent:'Jou resep, naam en foto\'s word in die boek gedruk en gesien deur die persoon wat dit saamstel.',
+    send:'Stuur my resep', sending:'Stuur…',
+    thanks:'Dankie!', thanksText:'Jou resep is ontvang. Dis al. Daar is niks verder vir jou om te doen nie.', another:'Stuur nog \'n resep',
+    draft:'Ons het gehou wat jy laas getik het.',
+    errTooLarge:'Die foto\'s is te groot om te stuur. Probeer \'n kleiner foto, of stuur sonder een. Alles wat jy getik het, is nog hier.',
+    errNetwork:'Ons kon nie die internet bereik nie. Kyk na jou verbinding en tik weer op die knoppie. Niks wat jy getik het, is verlore nie.',
+    errSlow:'Jy het \'n hele paar resepte kort na mekaar gestuur. Wag asseblief \'n rukkie en probeer weer.',
+    errClosed:'Resepte vir hierdie boek is nou gesluit. Dankie dat jy wou deelneem!',
+    errFull:'Hierdie boek is vol en kan nie meer resepte neem nie.',
+    errDefault:'Iets het verkeerd geloop met die stuur. Tik asseblief weer op die knoppie. Niks wat jy getik het, is verlore nie.',
+    closedTitle:'Dankie', closedText:'Resepte vir hierdie boek is nou gesluit. Dankie dat jy wou deelneem!',
+    notFoundTitle:'Hmm…', notFoundText:'Ons kan nie hierdie resepteboek kry nie. Kyk asseblief na die skakel wat vir jou gestuur is.',
+    offline:'Dit lyk of jy aflyn is. Koppel asseblief en laai die bladsy weer.'
+  }
+};
+const MONTHS = {
+  en:['January','February','March','April','May','June','July','August','September','October','November','December'],
+  af:['Januarie','Februarie','Maart','April','Mei','Junie','Julie','Augustus','September','Oktober','November','Desember']
+};
+
+const SLUG = (new URLSearchParams(location.search).get('book') || '').trim().toLowerCase();
+const DRAFT_KEY = 'familyTableDraft:' + SLUG;
+let BOOK = null, LANG = 'en';
+const photos = {}, previews = {};
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function t(k, vars){ let v = (T[LANG] && T[LANG][k]) || T.en[k] || ''; if(vars) Object.keys(vars).forEach(n => v = v.split('{'+n+'}').join(vars[n])); return v; }
+function sprig(){ return '<svg class="sprig" viewBox="0 0 52 34" aria-hidden="true"><path d="M2 30 Q16 6 50 4"/><path d="M12 24 Q16 16 22 15"/><path d="M22 18 Q26 10 33 9"/><path d="M32 12 Q37 6 46 6"/></svg>'; }
+function niceDate(iso){ if(!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return d + ' ' + MONTHS[LANG][m-1] + ' ' + y; }
+function honoree(){ return (BOOK && BOOK.honoree) || (LANG === 'af' ? 'die paartjie' : 'the couple'); }
+function cats(){ const c = (BOOK && Array.isArray(BOOK.categories) && BOOK.categories.length) ? BOOK.categories : DEFAULT_CATS; return c.map(x => typeof x === 'string' ? {en:x, af:x} : x); }
+
+function showState(title, text){
+  document.getElementById('app').innerHTML = '<div class="state">' + sprig() + '<h2>' + esc(title) + '</h2><p>' + esc(text) + '</p></div>';
+}
+
+async function load(){
+  if(!SLUG){ LANG = /^af/i.test(navigator.language || '') ? 'af' : 'en'; return showState(t('notFoundTitle'), t('notFoundText')); }
+  try{
+    const res = await fetch(SB_URL + '/rest/v1/rpc/get_recipe_form', {
+      method:'POST', headers:{apikey:SB_KEY, Authorization:'Bearer ' + SB_KEY, 'Content-Type':'application/json'},
+      body: JSON.stringify({p_slug: SLUG})
+    });
+    BOOK = res.ok ? await res.json() : null;
+  }catch(e){ LANG = /^af/i.test(navigator.language || '') ? 'af' : 'en'; return showState('', t('offline')); }
+  if(!BOOK){ LANG = /^af/i.test(navigator.language || '') ? 'af' : 'en'; return showState(t('notFoundTitle'), t('notFoundText')); }
+
+  let saved = null; try{ saved = localStorage.getItem('familyTableLang'); }catch(e){}
+  if(BOOK.lang === 'both'){
+    LANG = saved === 'af' || saved === 'en' ? saved : (/^af/i.test(navigator.language || '') ? 'af' : 'en');
+    const sw = document.getElementById('langSwitch'); sw.classList.remove('hidden');
+    sw.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      const vals = readForm(); LANG = b.dataset.l; try{ localStorage.setItem('familyTableLang', LANG); }catch(e){}
+      render(); fillForm(vals);
+    }));
+  } else LANG = BOOK.lang === 'af' ? 'af' : 'en';
+  render();
+}
+
+function render(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('#langSwitch button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
+  document.getElementById('credit').href = 'https://tableauevents.co.za/?lang=' + LANG + '&ref=recipe';
+  if(BOOK.status !== 'open') return showState(t('closedTitle'), t('closedText'));
+  const h = honoree();
+  document.title = t('title') + ' · ' + h;
+  const intro = (LANG === 'af' && BOOK.lang === 'both' ? BOOK.intro2 : BOOK.intro) || BOOK.intro || t('introDefault');
+  const catOpts = cats().map(c => '<option value="' + esc(c.en) + '">' + esc(LANG === 'af' ? (c.af || c.en) : c.en) + '</option>').join('');
+  document.getElementById('app').innerHTML =
+    sprig() +
+    '<div class="masthead"><span class="eyebrow">' + esc(t('eyebrow')) + '</span><h1>' + esc(h) + '</h1>' +
+      '<p>' + esc(intro) + '</p>' +
+      (BOOK.deadline ? '<span class="deadline">' + esc(t('deadline', {d: niceDate(BOOK.deadline)})) + '</span>' : '') +
+    '</div>' +
+    '<div class="card"><div id="status"></div>' +
+    '<form id="f" novalidate autocomplete="on">' +
+      '<div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>' +
+      '<div class="section"><div class="section-title">' + esc(t('dish')) + '</div>' +
+        '<div class="field" data-f="recipeName"><label for="recipeName">' + esc(t('recipeName')) + '</label>' +
+          '<input type="text" id="recipeName" name="recipeName" maxlength="120" placeholder="' + esc(t('recipePh')) + '">' +
+          '<div class="field-error">' + esc(t('errName')) + '</div></div>' +
+        '<div class="field-row">' +
+          '<div class="field"><label for="category">' + esc(t('category')) + '</label><select id="category" name="category">' + catOpts + '</select></div>' +
+          '<div class="field"><label for="serves">' + esc(t('serves')) + ' <span class="opt">' + esc(t('optional')) + '</span></label>' +
+            '<select id="serves" name="serves"><option value="">' + esc(t('notSure')) + '</option>' + SERVES.map(v => '<option value="' + v + '">' + v + '</option>').join('') + '</select></div>' +
+        '</div></div>' +
+      '<div class="section"><div class="section-title">' + esc(t('im')) + '</div>' +
+        '<div class="field" data-f="ingredients"><label for="ingredients">' + esc(t('ingredients')) + '</label><div class="hint">' + esc(t('ingHint')) + '</div>' +
+          '<textarea id="ingredients" name="ingredients" maxlength="8000" placeholder="' + esc(t('ingPh')) + '"></textarea><div class="field-error">' + esc(t('errIng')) + '</div></div>' +
+        '<div class="field" data-f="method"><label for="method">' + esc(t('method')) + '</label><div class="hint">' + esc(t('methodHint')) + '</div>' +
+          '<textarea id="method" name="method" maxlength="12000" placeholder="' + esc(t('methodPh')) + '"></textarea><div class="field-error">' + esc(t('errMethod')) + '</div></div>' +
+      '</div>' +
+      '<div class="section"><div class="section-title">' + esc(t('extras')) + '</div>' +
+        '<div class="field" data-f="contributorName"><label for="contributorName">' + esc(t('yourName')) + '</label><div class="hint">' + esc(t('nameHint')) + '</div>' +
+          '<input type="text" id="contributorName" name="contributorName" maxlength="80" autocomplete="name" placeholder="' + esc(t('namePh')) + '"><div class="field-error">' + esc(t('errYou')) + '</div></div>' +
+        '<div class="field"><label for="message">' + esc(t('message', {h})) + ' <span class="opt">' + esc(t('optional')) + '</span></label>' +
+          '<textarea id="message" name="message" maxlength="2000" style="min-height:80px" placeholder="' + esc(t('messagePh')) + '"></textarea></div>' +
+      '</div>' +
+      '<div class="section"><div class="section-title">' + esc(t('photos')) + ' <span class="opt">' + esc(t('optional')) + '</span></div>' +
+        photoTile('recipePhoto', t('dishPhoto')) + '<div style="height:10px"></div>' + photoTile('guestPhoto', t('youPhoto', {h})) +
+        '<p class="no-photo">' + esc(t('noPhoto')) + '</p>' +
+      '</div>' +
+      '<p class="consent">' + esc(t('consent')) + '</p>' +
+      '<button type="submit" class="btn btn-primary" id="send">' + esc(t('send')) + '</button>' +
+    '</form></div>';
+  wire();
+}
+
+function photoTile(name, label){
+  return '<div data-pf="' + name + '"><label class="photo-tile" data-photo="' + name + '">' +
+    '<span class="thumb" data-thumb>+</span><span class="txt"><b>' + esc(label) + '</b>' + esc(t('tap')) + '</span>' +
+    '<button type="button" class="clear" data-clear>' + esc(t('remove')) + '</button>' +
+    '<input type="file" accept="image/*" data-input></label>' +
+    '<div class="photo-warn" data-warn>' + esc(t('lowRes')) + '</div></div>';
+}
+
+function downscale(file){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, PHOTO_MAX_DIM / Math.max(w, h));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w*s)); c.height = Math.max(1, Math.round(h*s));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? resolve({blob:b, w, h}) : reject(new Error('encode')), 'image/jpeg', PHOTO_QUALITY);
+    };
+    img.src = url;
+  });
+}
+
+const FIELDS = ['recipeName','category','serves','ingredients','method','contributorName','message'];
+function readForm(){ const f = document.getElementById('f'); const v = {}; if(f) FIELDS.forEach(n => v[n] = f[n] ? f[n].value : ''); return v; }
+function fillForm(v){ const f = document.getElementById('f'); if(!f || !v) return; FIELDS.forEach(n => { if(f[n] && v[n] != null && v[n] !== '') f[n].value = v[n]; }); restorePhotos(); }
+function saveDraft(){ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(readForm())); }catch(e){} }
+function clearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
+function restorePhotos(){
+  Object.keys(previews).forEach(name => {
+    const tile = document.querySelector('[data-photo="' + name + '"]'); if(!tile || !previews[name]) return;
+    const th = tile.querySelector('[data-thumb]'); th.style.backgroundImage = 'url(' + previews[name] + ')'; th.textContent = ''; tile.classList.add('has-img');
+  });
+}
+
+function status(kind, msg){ const s = document.getElementById('status'); if(s) s.innerHTML = msg ? '<div class="banner ' + kind + '">' + esc(msg) + '</div>' : ''; }
+
+function wire(){
+  const f = document.getElementById('f');
+  let draft = null; try{ draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); }catch(e){}
+  if(draft && FIELDS.some(n => n !== 'category' && n !== 'serves' && (draft[n] || '').trim())){ fillForm(draft); status('info', t('draft')); }
+  else restorePhotos();
+  let timer = null;
+  f.addEventListener('input', e => {
+    const fd = e.target.closest('.field'); if(fd && fd.classList.contains('invalid') && e.target.value.trim()) fd.classList.remove('invalid');
+    clearTimeout(timer); timer = setTimeout(saveDraft, 400);
+  });
+  f.addEventListener('change', saveDraft);
+
+  document.querySelectorAll('.photo-tile').forEach(tile => {
+    const name = tile.dataset.photo, input = tile.querySelector('[data-input]'), th = tile.querySelector('[data-thumb]');
+    const warn = tile.parentElement.querySelector('[data-warn]');
+    input.addEventListener('change', () => {
+      const file = input.files[0]; if(!file) return;
+      th.textContent = '…'; warn.classList.remove('show');
+      downscale(file).then(r => {
+        photos[name] = r.blob;
+        if(previews[name]) URL.revokeObjectURL(previews[name]);
+        previews[name] = URL.createObjectURL(r.blob);
+        th.style.backgroundImage = 'url(' + previews[name] + ')'; th.textContent = ''; tile.classList.add('has-img');
+        warn.classList.toggle('show', Math.min(r.w, r.h) < LOW_RES_MIN);
+      }).catch(() => { th.textContent = '!'; });
+    });
+    tile.querySelector('[data-clear]').addEventListener('click', ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      photos[name] = null; if(previews[name]){ URL.revokeObjectURL(previews[name]); previews[name] = null; }
+      input.value = ''; th.style.backgroundImage = ''; th.textContent = '+'; tile.classList.remove('has-img'); warn.classList.remove('show');
+    });
+  });
+
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    let ok = true;
+    ['recipeName','ingredients','method','contributorName'].forEach(n => {
+      const bad = !f[n].value.trim(); f.querySelector('[data-f="' + n + '"]').classList.toggle('invalid', bad); if(bad) ok = false;
+    });
+    if(!ok){ const first = f.querySelector('.field.invalid'); if(first) first.scrollIntoView({behavior:'smooth', block:'center'}); return; }
+    const fd = new FormData();
+    fd.append('book', SLUG); fd.append('lang', LANG); fd.append('website', f.website.value);
+    FIELDS.forEach(n => fd.append(n, f[n].value.trim()));
+    if(photos.recipePhoto) fd.append('recipePhoto', photos.recipePhoto, 'dish.jpg');
+    if(photos.guestPhoto) fd.append('guestPhoto', photos.guestPhoto, 'guest.jpg');
+    const btn = document.getElementById('send'); btn.disabled = true; btn.textContent = t('sending'); status('', '');
+    let code = 'default';
+    try{
+      const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 45000);
+      const res = await fetch(SUBMIT_URL, {method:'POST', body:fd, signal:ctrl.signal});
+      clearTimeout(to);
+      const j = await res.json().catch(() => ({}));
+      if(res.ok && j.ok){ clearDraft(); Object.keys(photos).forEach(k => photos[k] = null); Object.keys(previews).forEach(k => { if(previews[k]) URL.revokeObjectURL(previews[k]); previews[k] = null; }); return thanks(); }
+      code = j.error || 'default';
+    }catch(e){ code = navigator.onLine === false ? 'network' : (e.name === 'AbortError' ? 'default' : 'network'); }
+    btn.disabled = false; btn.textContent = t('send');
+    const map = {toolarge:'errTooLarge', network:'errNetwork', slow:'errSlow', closed:'errClosed', full:'errFull'};
+    status('error', t(map[code] || 'errDefault'));
+    document.getElementById('status').scrollIntoView({behavior:'smooth', block:'center'});
+  });
+}
+
+function thanks(){
+  document.getElementById('app').innerHTML = '<div class="card confirm">' + sprig() + '<h2>' + esc(t('thanks')) + '</h2><p>' + esc(t('thanksText')) + '</p>' +
+    '<button class="btn btn-primary" id="again">' + esc(t('another')) + '</button></div>';
+  window.scrollTo({top:0, behavior:'smooth'});
+  document.getElementById('again').addEventListener('click', () => { render(); window.scrollTo({top:0}); });
+}
+
+load();
+})();
+</script>
+</body>
+</html>
