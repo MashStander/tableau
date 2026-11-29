@@ -243,7 +243,7 @@
   <img class="hero-img js-hero" data-f="" src="hero-en.jpg" width="1920" height="830" alt="Tableau guest pages on phones: find your seat on the room map, the programme and the menu" fetchpriority="high">
 </picture>
 <script>/* Afrikaans visitors: load the Afrikaans hero straight away, not the English one first */
-try{ var hl = localStorage.getItem('tableauHomeLang') || (/^af/i.test(navigator.language || '') ? 'af' : 'en');
+try{ var hl = ((/[?&]lang=(af|en)\b/.exec(location.search)||[])[1]) || localStorage.getItem('tableauHomeLang') || (/^af/i.test(navigator.language || '') ? 'af' : 'en');
   if(hl === 'af') document.querySelectorAll('.js-hero').forEach(function(el){ var f = 'hero-af' + (el.dataset.f ? '-' + el.dataset.f : '') + '.jpg'; if(el.tagName === 'SOURCE') el.setAttribute('srcset', f); else el.src = f; }); }catch(e){}
 </script>
 
@@ -377,10 +377,13 @@ try{ var hl = localStorage.getItem('tableauHomeLang') || (/^af/i.test(navigator.
         <div class="price">R0</div>
         <div class="per" data-t="freePer">For as long as you like</div>
         <ul>
-          <li data-t="f1">Seating chart with groups</li>
-          <li data-t="f2">Floor plan, with different layouts to compare</li>
+          <li data-t="f0">Guest list template to download and fill in</li>
+          <li data-t="f1">Seating chart with unlimited groups, like the bride’s family or friends</li>
+          <li data-t="fTables">Unlimited tables, in different shapes</li>
+          <li data-t="f2">Floor plan of your venue, with layouts to compare</li>
           <li data-t="f3">Guest page: seat finder with a table map</li>
-          <li data-t="f4">Your own colours and cover photo</li>
+          <li data-t="f4">Your own colours, cover photo and welcome line</li>
+          <li data-t="fLang">Guests switch between English and Afrikaans</li>
           <li data-t="f5">A QR code for every project, to print or share</li>
         </ul>
         <a class="btn btn-ghost js-start" href="/app?start=signup" data-t="startFree">Start free</a>
@@ -394,12 +397,16 @@ try{ var hl = localStorage.getItem('tableauHomeLang') || (/^af/i.test(navigator.
         <p class="event-def" data-t="eventDef">An event is one occasion with its own guest page, like the wedding or the kitchen tea. It counts the first time you share it with Premium sections.</p>
         <ul>
           <li data-t="pr1">Everything in Free</li>
-          <li data-t="pr2">Programme and menu on your guest page</li>
-          <li data-t="pr3">Gifts and banking details, with Copy buttons</li>
-          <li data-t="pr4">Photo album, song requests, links and a note from you</li>
+          <li data-t="pr2">Programme and menu, including multi-day events</li>
+          <li data-t="prCanva">Use our ready-made fields, upload your own Canva designs, or edit our Canva templates</li>
+          <li data-t="pr3">Banking details, with Copy buttons</li>
+          <li data-t="pr4">Photo album link, so guests can share their photos of the day</li>
+          <li data-t="prSongs">Song requests, with a private link for the DJ</li>
+          <li data-t="prLinks">Notes, links and PDFs, like dress code, directions or accommodation</li>
+          <li data-t="prBi">One-tap translation between English and Afrikaans</li>
           <li data-t="prPick">Use all of these, or only the ones you want, like just the programme and menu</li>
           <li data-t="pr5">Up to 4 events: wedding, engagement party, kitchen tea, rehearsal dinner</li>
-          <li data-t="pr6">Start your events any time within 18 months. They stay online, and you can keep updating them.</li>
+          <li data-t="pr6">Start your events any time within 18 months. They stay online, and you can edit them any time.</li>
         </ul>
         <a class="btn btn-main js-start" href="/app?start=signup" data-t="startFreeUp">Start free, upgrade later</a>
       </div>
@@ -506,10 +513,10 @@ const AF = {
   p3q:'Die tye het verander nadat julle gedruk het', p3a:'Verander die program in Tableau. Gaste sien die nuwe tye binne sekondes op dieselfde QR-kode.',
   p4q:'’n Sitplekplan in Excel', p4a:'Sleep gaste na hul sitplekke, sien wie nog nie ’n plek het nie, en skuif ’n hele gesin in een slag.',
   priceKicker:'Pryse', priceTitle:'Betaal een keer. Geen maandelikse fooie nie.', priceSub:'Begin gratis. Gradeer op wanneer julle die ekstras op jul gastebladsy wil hê.',
-  freePer:'So lank as wat julle wil', f1:'Sitplekplan met groepe', f2:'Vloerplan, met verskillende uitlegte om te vergelyk', f3:'Gastebladsy: sitplekvinder met ’n tafelkaart', f4:'Jul eie kleure en voorbladfoto', f5:'’n QR-kode vir elke projek, om te druk of te deel',
+  freePer:'So lank as wat julle wil', f0:'Gastelys-sjabloon om af te laai en in te vul', f1:'Sitplekplan met onbeperkte groepe, soos die bruid se familie of vriende', fTables:'Onbeperkte tafels, in verskillende vorms', f2:'Vloerplan van jul venue, met uitlegte om te vergelyk', f3:'Gastebladsy: sitplekvinder met ’n tafelkaart', f4:'Jul eie kleure, voorbladfoto en welkomsreël', fLang:'Gaste wissel tussen Afrikaans en Engels', f5:'’n QR-kode vir elke projek, om te druk of te deel',
   ribbon:'Alles op jul gastebladsy', premPer:'Eenmalig, vir tot 4 geleenthede', premValue:'Dis minder as R75 per geleentheid, en minder as ’n gedrukte sitplekbord.', eventDef:'’n Geleentheid is een okkasie met sy eie gastebladsy, soos die troue of die kombuistee. Dit tel die eerste keer wat julle dit met Premium-afdelings deel.',
-  freeName:'Gratis', pr1:'Alles in die gratis plan', pr2:'Program en spyskaart op jul gastebladsy', pr3:'Geskenke en bankbesonderhede, met Kopieer-knoppies', pr4:'Foto-album, liedjieversoeke, skakels en ’n boodskap van julle af', prPick:'Gebruik alles, of net wat julle nodig het, soos net die program en spyskaart',
-  pr5:'Tot 4 geleenthede: troue, verlowingspartytjie, kombuistee, familie-bymekaarkoms', pr6:'Begin jul geleenthede enige tyd binne 18 maande. Hulle bly aanlyn, en julle kan dit steeds bywerk.',
+  freeName:'Gratis', pr1:'Alles in die gratis plan', pr2:'Program en spyskaart, ook vir geleenthede oor meer as een dag', prCanva:'Gebruik ons gereed-gemaakte velde, laai jul eie Canva-ontwerpe op, of pas ons Canva-sjablone aan', pr3:'Bankbesonderhede, met Kopieer-knoppies', pr4:'Skakel na ’n foto-album, sodat gaste hul foto’s van die dag kan deel', prSongs:'Liedjieversoeke, met ’n privaat skakel vir die DJ', prLinks:'Notas, skakels en PDF’s, soos drag, aanwysings of akkommodasie', prBi:'Vertaal met een tik tussen Afrikaans en Engels', prPick:'Gebruik alles, of net wat julle nodig het, soos net die program en spyskaart',
+  pr5:'Tot 4 geleenthede: troue, verlowingspartytjie, kombuistee, familie-bymekaarkoms', pr6:'Begin jul geleenthede enige tyd binne 18 maande. Hulle bly aanlyn, en julle kan dit enige tyd wysig.',
   plansNote:'Probeer elke Premium-afdeling terwyl julle opstel. Julle betaal eers wanneer julle dit met jul gaste deel. Veilige betaling in Rand deur PayFast.',
   faqTitle:'Goed om te weet',
   q1:'Moet my gaste ’n app aflaai?', a1:'Nee. Hulle skandeer die QR-kode met hul foonkamera en die bladsy maak in hul blaaier oop. As hulle wil, kan hulle dit op hul tuisskerm stoor.',
@@ -529,7 +536,7 @@ const EN = {myProjects:'My projects', openApp:'Open Tableau'};
 document.querySelectorAll('[data-t]').forEach(el=>{ EN[el.dataset.t] = EN[el.dataset.t] || el.innerHTML; });
 
 let lang = 'en';
-try{ lang = localStorage.getItem('tableauHomeLang') || (/^af/i.test(navigator.language || '') ? 'af' : 'en'); }catch(e){}
+try{ lang = ((/[?&]lang=(af|en)\b/.exec(location.search)||[])[1]) || localStorage.getItem('tableauHomeLang') || (/^af/i.test(navigator.language || '') ? 'af' : 'en'); }catch(e){}
 function setLang(l){
   lang = l === 'af' ? 'af' : 'en';
   const dict = lang === 'af' ? AF : EN;
