@@ -28,11 +28,11 @@
   h1,h2,h3{font-family:'Glacial Indifference','Plus Jakarta Sans',sans-serif; font-weight:700; letter-spacing:.02em; margin:0; line-height:1.2;}
 
   .top{display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); background:var(--paper); position:sticky; top:0; z-index:20;}
-  .brand{display:flex; align-items:baseline; gap:10px; text-decoration:none; color:inherit; margin-right:auto;}
+  .brand{display:flex; align-items:center; gap:14px; text-decoration:none; color:inherit; margin-right:auto;}
   .brand img{width:104px; height:auto; display:block; align-self:center;}
-  .brand span{font-family:'Ephesis',cursive; font-size:28px; color:var(--sage-dark); line-height:1;}
+  .brand span{font-family:'Plus Jakarta Sans',sans-serif; font-size:12.5px; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:var(--sage-dark); line-height:1; padding:6px 0 6px 14px; border-left:1px solid var(--line); white-space:nowrap;}
   .top .who{font-size:12.5px; color:var(--ink-soft); max-width:40vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  @media (max-width:560px){ .top .who{display:none;} .brand img{width:88px;} .brand span{font-size:24px;} }
+  @media (max-width:560px){ .top .who{display:none;} .brand img{width:88px;} .brand{gap:10px;} .brand span{font-size:11px; letter-spacing:.16em; padding-left:10px;} }
 
   .wrap{max-width:900px; margin:0 auto; padding:28px 20px 80px;}
   .card{background:var(--linen); border:1px solid var(--line); border-radius:12px; padding:22px 22px; margin-bottom:18px;}
