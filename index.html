@@ -168,7 +168,9 @@
   @media (max-width:800px){ .pains{grid-template-columns:1fr;} }
 
   /* pricing */
-  .plans{display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:860px; margin:0 auto;}
+  .plans{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); gap:24px; max-width:1120px; margin:0 auto;}
+  @media (min-width:1000px){ .plan.best ul{column-count:2; column-gap:28px;} .plan.best ul li{break-inside:avoid;} }
+  @media (min-width:761px) and (max-width:999px){ .plans{grid-template-columns:1fr 1fr;} }
   .plan{background:#fff; border:1px solid var(--line); border-radius:20px; padding:32px 30px; display:flex; flex-direction:column;}
   .plan.best{border:2px solid var(--btn); position:relative;}
   .plan .ribbon{position:absolute; top:-13px; left:30px; background:var(--btn); color:#fff; font-size:12px; font-weight:700; border-radius:999px; padding:3px 12px;}
