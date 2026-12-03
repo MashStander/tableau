@@ -383,7 +383,7 @@ try{ var hl = ((/[?&]lang=(af|en)\b/.exec(location.search)||[])[1]) || localStor
           <li data-t="f2">Floor plan of your venue, with layouts to compare</li>
           <li data-t="f3">Guest page: seat finder with a table map</li>
           <li data-t="f4">Your own colours, cover photo and welcome line</li>
-          <li data-t="fLang">Guests switch between English and Afrikaans</li>
+          <li data-t="fLang">Your guest page in English or Afrikaans</li>
           <li data-t="f5">A QR code for every project, to print or share</li>
         </ul>
         <a class="btn btn-ghost js-start" href="/app?start=signup" data-t="startFree">Start free</a>
@@ -403,7 +403,7 @@ try{ var hl = ((/[?&]lang=(af|en)\b/.exec(location.search)||[])[1]) || localStor
           <li data-t="pr4">Photo album link, so guests can share their photos of the day</li>
           <li data-t="prSongs">Song requests, with a private link for the DJ</li>
           <li data-t="prLinks">Notes, links and PDFs, like dress code, directions or accommodation</li>
-          <li data-t="prBi">One-tap translation between English and Afrikaans</li>
+          <li data-t="prBi">Guest page in English and Afrikaans, with a switch for guests and one-tap translation</li>
           <li data-t="prPick">Use all of these, or only the ones you want, like just the programme and menu</li>
           <li data-t="pr5">Up to 4 events: wedding, engagement party, kitchen tea, rehearsal dinner</li>
           <li data-t="pr6">Start your events any time within 18 months. They stay online, and you can edit them any time.</li>
@@ -513,9 +513,9 @@ const AF = {
   p3q:'Die tye het verander nadat julle gedruk het', p3a:'Verander die program in Tableau. Gaste sien die nuwe tye binne sekondes op dieselfde QR-kode.',
   p4q:'’n Sitplekplan in Excel', p4a:'Sleep gaste na hul sitplekke, sien wie nog nie ’n plek het nie, en skuif ’n hele gesin in een slag.',
   priceKicker:'Pryse', priceTitle:'Betaal een keer. Geen maandelikse fooie nie.', priceSub:'Begin gratis. Gradeer op wanneer julle die ekstras op jul gastebladsy wil hê.',
-  freePer:'So lank as wat julle wil', f0:'Gastelys-sjabloon om af te laai en in te vul', f1:'Sitplekplan met onbeperkte groepe, soos die bruid se familie of vriende', fTables:'Onbeperkte tafels, in verskillende vorms', f2:'Vloerplan van jul venue, met uitlegte om te vergelyk', f3:'Gastebladsy: sitplekvinder met ’n tafelkaart', f4:'Jul eie kleure, voorbladfoto en welkomsreël', fLang:'Gaste wissel tussen Afrikaans en Engels', f5:'’n QR-kode vir elke projek, om te druk of te deel',
+  freePer:'So lank as wat julle wil', f0:'Gastelys-sjabloon om af te laai en in te vul', f1:'Sitplekplan met onbeperkte groepe, soos die bruid se familie of vriende', fTables:'Onbeperkte tafels, in verskillende vorms', f2:'Vloerplan van jul venue, met uitlegte om te vergelyk', f3:'Gastebladsy: sitplekvinder met ’n tafelkaart', f4:'Jul eie kleure, voorbladfoto en welkomsreël', fLang:'Jul gastebladsy in Afrikaans of Engels', f5:'’n QR-kode vir elke projek, om te druk of te deel',
   ribbon:'Alles op jul gastebladsy', premPer:'Eenmalig, vir tot 4 geleenthede', premValue:'Dis minder as R75 per geleentheid, en minder as ’n gedrukte sitplekbord.', eventDef:'’n Geleentheid is een okkasie met sy eie gastebladsy, soos die troue of die kombuistee. Dit tel die eerste keer wat julle dit met Premium-afdelings deel.',
-  freeName:'Gratis', pr1:'Alles in die gratis plan', pr2:'Program en spyskaart, ook vir geleenthede oor meer as een dag', prCanva:'Gebruik ons gereed-gemaakte velde, laai jul eie Canva-ontwerpe op, of pas ons Canva-sjablone aan', pr3:'Bankbesonderhede, met Kopieer-knoppies', pr4:'Skakel na ’n foto-album, sodat gaste hul foto’s van die dag kan deel', prSongs:'Liedjieversoeke, met ’n privaat skakel vir die DJ', prLinks:'Notas, skakels en PDF’s, soos drag, aanwysings of akkommodasie', prBi:'Vertaal met een tik tussen Afrikaans en Engels', prPick:'Gebruik alles, of net wat julle nodig het, soos net die program en spyskaart',
+  freeName:'Gratis', pr1:'Alles in die gratis plan', pr2:'Program en spyskaart, ook vir geleenthede oor meer as een dag', prCanva:'Gebruik ons gereed-gemaakte velde, laai jul eie Canva-ontwerpe op, of pas ons Canva-sjablone aan', pr3:'Bankbesonderhede, met Kopieer-knoppies', pr4:'Skakel na ’n foto-album, sodat gaste hul foto’s van die dag kan deel', prSongs:'Liedjieversoeke, met ’n privaat skakel vir die DJ', prLinks:'Notas, skakels en PDF’s, soos drag, aanwysings of akkommodasie', prBi:'Gastebladsy in Afrikaans én Engels, met ’n skakelaar vir gaste en vertaling met een tik', prPick:'Gebruik alles, of net wat julle nodig het, soos net die program en spyskaart',
   pr5:'Tot 4 geleenthede: troue, verlowingspartytjie, kombuistee, familie-bymekaarkoms', pr6:'Begin jul geleenthede enige tyd binne 18 maande. Hulle bly aanlyn, en julle kan dit enige tyd wysig.',
   plansNote:'Probeer elke Premium-afdeling terwyl julle opstel. Julle betaal eers wanneer julle dit met jul gaste deel. Veilige betaling in Rand deur PayFast.',
   faqTitle:'Goed om te weet',
@@ -547,7 +547,9 @@ function setLang(l){
   try{ localStorage.setItem('tableauHomeLang', lang); }catch(e){}
   /* the example couple: Maria & Niall in English, Mia & Henco in Afrikaans */
   document.querySelectorAll('.js-ex').forEach(a=> a.href = 'https://tableauevents.co.za/guest-view.html?event=' + exampleSlug());
-  const fr = document.querySelector('#phone iframe'); if(fr && !fr.src.includes(exampleSlug())) fr.src = 'guest-view.html?frame=1&event=' + exampleSlug();
+  /* swap the example without adding a Back step, so Back (and Home inside the example) can never bring the other language's example back */
+  const fr = document.querySelector('#phone iframe');
+  if(fr && fr.dataset.slug !== exampleSlug()){ fr.dataset.slug = exampleSlug(); const u = 'guest-view.html?frame=1&event=' + exampleSlug(); try{ fr.contentWindow.location.replace(u); }catch(e){ fr.src = u; } }
   document.querySelectorAll('.js-hero').forEach(el=>{ const f = 'hero-' + lang + (el.dataset.f ? '-' + el.dataset.f : '') + '.jpg';
     if(el.tagName === 'SOURCE'){ if(el.getAttribute('srcset') !== f) el.setAttribute('srcset', f); } else if(!el.src.endsWith(f)) el.src = f; });
   document.querySelectorAll('.js-shot').forEach(im=>{ const f = im.dataset[lang] || im.dataset.en; if(!im.src.endsWith(f)) im.src = f; });
@@ -586,7 +588,7 @@ setLang(lang);
   if(getComputedStyle(ph).display === 'none') return;
   const load = ()=>{
     const f = document.createElement('iframe');
-    f.src = 'guest-view.html?frame=1&event=' + exampleSlug(); f.title = 'Example guest page'; f.loading = 'lazy';
+    f.src = 'guest-view.html?frame=1&event=' + exampleSlug(); f.dataset.slug = exampleSlug(); f.title = 'Example guest page'; f.loading = 'lazy';
     f.addEventListener('load', ()=>{ try{ const st = f.contentDocument.createElement('style'); st.textContent = 'html{scrollbar-width:none}::-webkit-scrollbar{display:none}'; f.contentDocument.head.appendChild(st); }catch(e){} });
     ph.innerHTML = ''; ph.appendChild(f);
   };

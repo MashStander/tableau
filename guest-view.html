@@ -257,6 +257,8 @@
   .sg-like{flex:0 0 auto; border:1px solid var(--sage); background:#fff; color:var(--sage-dark); border-radius:20px; padding:5px 12px; font:inherit; font-size:14px; cursor:pointer;}
   .sg-like.on, .sg-like:disabled{background:var(--sage); color:#fff; opacity:1;}
   .sg-played{flex:0 0 auto; font-size:12.5px; color:var(--ink-soft, #6b6b6b);}
+  .gv-credit{display:block; width:max-content; margin:40px auto 6px; padding:6px 10px; font-size:12px; letter-spacing:.05em; color:var(--ink-soft, #7a7068); text-decoration:none; opacity:.8;}
+  .gv-credit:hover{opacity:1; text-decoration:underline;}
   .lang-switch{display:flex; justify-content:flex-end; gap:0; margin:0 0 6px auto; width:max-content; border:1px solid var(--line, #e4ddcf); border-radius:999px; overflow:hidden; background:#fff;}
   .lang-switch button{border:none; background:none; font:inherit; font-size:12px; font-weight:600; letter-spacing:.06em; padding:5px 11px; color:var(--ink-soft, #7a7068); cursor:pointer;}
   .lang-switch button.on{background:var(--sage-dark); color:#fff;}
@@ -324,6 +326,7 @@
     </div>
     <div id="tileGrid"></div>
     <div id="homeVerseBlock" class="verse-block hidden"></div>
+    <a id="gvCredit" class="gv-credit" href="https://tableauevents.co.za/" target="_blank" rel="noopener">Made with Tableau</a>
   </div>
 
   <!-- FIND MY SEAT -->
@@ -559,7 +562,7 @@ function updateSeatBack(){
 }
 /* "Home": back to the start screen (or, if there is only Find my seat, back to the name search) */
 function goHome(){
-  if(availableSections.length > 1 && history.state && history.state.d === 1){
+  if(!IN_FRAME && availableSections.length > 1 && history.state && history.state.d === 1){   /* never inside a preview frame: Back there would move the page around it */
     wantHome = true; history.back();
     setTimeout(()=>{ if(wantHome){ wantHome = false; showSection('home', {replace:true}); } }, 500);   // some in-app browsers ignore Back
     return;
@@ -984,6 +987,7 @@ const TXT = {
     mapKey:'Map key', tables:'Tables',
     noResults:'No matching name found. Check the spelling, or ask a host.',
     emptyData:'The seating plan hasn’t been published yet — please check back closer to the event.',
+    emptyPreview:'Preview: no guests are seated yet. Seat your guests at tables, and the seat finder appears here.',
     calLink:'Add to my calendar', tomorrow:'Tomorrow is the big day!', daysToGo:'{n} days to go', today:'Today is the day!',
     weddingDay:'Wedding day', tapEnlarge:'Tap a picture to enlarge it.', imgFail:'This picture could not be loaded.',
     copy:'Copy', copied:'Copied',
@@ -1017,6 +1021,7 @@ const TXT = {
     mapKey:'Kaartsleutel', tables:'Tafels',
     noResults:'Geen naam gevind nie. Kontroleer die spelling, of vra een van die gashere.',
     emptyData:'Die sitplekplan is nog nie gepubliseer nie — kyk asseblief weer nader aan die tyd.',
+    emptyPreview:'Voorskou: nog geen gaste het sitplekke nie. Gee jou gaste sitplekke by tafels, dan verskyn die sitplekvinder hier.',
     calLink:'Voeg by my kalender', tomorrow:'Môre is die groot dag!', daysToGo:'Nog {n} dae', today:'Vandag is die dag!',
     weddingDay:'Troudag', tapEnlarge:'Tik op ’n prent om dit te vergroot.', imgFail:'Hierdie prent kon nie gelaai word nie.',
     copy:'Kopieer', copied:'Gekopieer',
@@ -1062,7 +1067,7 @@ function altOn(){ return bilingualOn() && lang() !== mainLang(); }   // showing 
 function pick(main, second){ return (altOn() && second && String(second).trim()) ? second : main; }
 function setGuestLang(l){
   GUEST_LANG = l;
-  try{ localStorage.setItem('tableauGuestLang:' + (EVENT_SLUG || 'x'), l); }catch(e){}
+  if(!IN_FRAME){ try{ localStorage.setItem('tableauGuestLang:' + (EVENT_SLUG || 'x'), l); }catch(e){} }
   const was = (typeof currentGuest !== 'undefined' && currentGuest && !document.getElementById('seatView').classList.contains('hidden')) ? currentGuest : null;
   const sec = (typeof CURRENT_SEC !== 'undefined') ? CURRENT_SEC : '';
   applyData();
@@ -1085,7 +1090,8 @@ function applyStaticText(){
   document.getElementById('backBtn').textContent = tr('searchAgain');
   document.querySelector('.seat-prompt').textContent = tr('seatPrompt');
   document.getElementById('searchInput').placeholder = tr('searchPh');
-  document.getElementById('emptyDataNote').textContent = tr('emptyData');
+  { const cr = document.getElementById('gvCredit'); if(cr){ const af = lang() === 'af'; cr.textContent = af ? 'Gemaak met Tableau' : 'Made with Tableau'; cr.href = 'https://tableauevents.co.za/?lang=' + (af ? 'af' : 'en') + '&ref=guest'; } }
+  document.getElementById('emptyDataNote').textContent = IS_PREVIEW ? tr('emptyPreview') : tr('emptyData');   /* in the couple's preview: tell them why, not their guests' message */
   document.getElementById('segMap').textContent = tr('segMap');
   document.getElementById('segMates').textContent = tr('segMates');
   const fpt = document.querySelector('.fp-tools > span'); if(fpt) fpt.textContent = tr('starNote');
@@ -1102,7 +1108,7 @@ function applyStaticText(){
 }
 /* ---------- loading ---------- */
 function applyData(){
-  if(GUEST_LANG === null){ try{ GUEST_LANG = localStorage.getItem('tableauGuestLang:' + (EVENT_SLUG || 'x')) || ''; }catch(e){ GUEST_LANG = ''; } }
+  if(GUEST_LANG === null){ try{ GUEST_LANG = IN_FRAME ? '' : (localStorage.getItem('tableauGuestLang:' + (EVENT_SLUG || 'x')) || ''); }catch(e){ GUEST_LANG = ''; } }
   renderLangSwitch();
   /* a 48-hour test link made by the couple: say so clearly, so it never gets passed to guests */
   if(SEAT_DATA && SEAT_DATA.test && !document.getElementById('testBanner')){
