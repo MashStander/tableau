@@ -2642,10 +2642,10 @@ async function renderBook(){
     '</div>' +
 
     '<div class="card"><div class="sec-label">3 · Design the book</div>' +
-      '<p class="muted" style="margin:0 0 12px">The book designer will open straight from here, with all ' + inBook + ' recipes and photos loaded. It\'s almost ready.</p>' +
-      '<div class="row"><button class="btn btn-line" disabled>Design the book · coming soon</button>' +
+      '<p class="muted" style="margin:0 0 12px">Design and print your keepsake book, with all ' + inBook + ' recipes and photos already in it. Everything saves as you go. Works best on a laptop.</p>' +
+      '<div class="row"><a class="btn btn-primary" href="/family-table?book=' + book.id + '">Design the book →</a>' +
       '<button class="btn btn-line btn-sm" id="dl"' + (inBook ? '' : ' disabled') + '>Download recipes &amp; photos</button></div>' +
-      '<p class="hint">The download is a ZIP with a spreadsheet and all photos, ready for the current book builder.</p>' +
+      '<p class="hint">"Download recipes &amp; photos" gives you a backup: a ZIP with a spreadsheet and all the photos.</p>' +
     '</div>';
 
   document.getElementById('back').addEventListener('click', () => go(''));
