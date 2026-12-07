@@ -4,7 +4,7 @@
    - loads the book's recipes, photos and saved design, and hands them to the builder (ftLoadBook)
    - autosaves: recipe text goes back to the `recipes` table (one source of truth with the dashboard),
      layout / order / design go to `recipe_books.design`, photos go to the private recipe-photos bucket
-   - removes the watermark once the book is paid for (ftSetPaid)
+   - takes payment (R399 per book, PayFast via payfast-initiate) and removes the watermark once paid (ftSetPaid)
    Contract with the builder: see builder-round5-prompt.md (FT_HOST). */
 (function(){
 "use strict";
@@ -53,12 +53,15 @@ function css(){
   st.textContent =
     '#ftCover{position:fixed;inset:0;background:#fffdfa;z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font:500 15px "Plus Jakarta Sans",system-ui,sans-serif;color:#7a7068;text-align:center;padding:20px}' +
     '#ftCover b{color:#343834;font-size:18px}#ftCover a{color:#6e8a70}' +
+    '#ftBack{display:block;margin:0 0 18px;padding:8px 12px;border-radius:10px;background:rgba(148,171,150,.18);color:#6e8a70;font:600 13px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}#ftBack:hover{background:rgba(148,171,150,.3)}#ftBack span{display:block;font-weight:500;color:#7a7068;font-size:12px;margin-top:2px}' +
     '#ftStatus{position:fixed;right:16px;bottom:16px;z-index:9000;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:7px 14px;border-radius:999px;background:#f2efea;color:#6e8a70;border:1px solid #ddd9cc;box-shadow:0 6px 18px rgba(52,56,52,.08);transition:opacity .3s}' +
     '#ftStatus.err{background:rgba(224,80,80,.08);color:#c9574c;border-color:#f0c4bf}' +
     '#ftBuy{position:fixed;inset:0;background:rgba(52,56,52,.35);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px}' +
     '#ftBuy .bx{background:#fffdfa;border-radius:14px;max-width:440px;padding:26px;font:500 15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:#343834;box-shadow:0 18px 50px rgba(52,56,52,.18)}' +
     '#ftBuy h3{margin:0 0 10px;font-size:20px}#ftBuy p{margin:0 0 16px;color:#7a7068}' +
-    '#ftBuy button{font:inherit;font-weight:600;border-radius:999px;padding:10px 20px;cursor:pointer;border:1px solid #ddd9cc;background:transparent;color:#343834}';
+    '#ftBuy button{font:inherit;font-weight:600;border-radius:999px;padding:10px 20px;cursor:pointer;border:1px solid #ddd9cc;background:transparent;color:#343834}' +
+    '#ftBuy .row{display:flex;gap:10px;flex-wrap:wrap}#ftBuy .go{background:#f5ac9f;border-color:#f5ac9f;color:#5b3a33}#ftBuy .go:hover{background:#f09888}#ftBuy .go:disabled{opacity:.6;cursor:wait}' +
+    '#ftToast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99997;max-width:min(520px,calc(100vw - 32px));background:#fffdfa;border:1px solid #ddd9cc;border-left:4px solid #94ab96;border-radius:12px;padding:12px 16px;font:500 14px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:#343834;box-shadow:0 12px 34px rgba(52,56,52,.14);transition:opacity .4s}#ftToast a{color:#6e8a70}';
   document.head.appendChild(st);
 }
 function cover(html){
@@ -76,16 +79,74 @@ function setStatus(kind){
     ' <span style="opacity:.5">·</span> <a href="/recipes#book/' + encodeURIComponent(BOOK_ID) + '" style="color:inherit">My recipe books</a>';
   if(kind === 'saved'){ clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '.75'; }, 2500); }
 }
+const PAY_URL = 'https://tableau-payfast-initiate.mash-stander.workers.dev';
+const PRICE = 'R399';
+let leaving = false;                       // true while we hand her over to PayFast (no "leave site?" prompt)
 function showBuy(){
   if(document.getElementById('ftBuy')) return;
   const d = document.createElement('div'); d.id = 'ftBuy';
-  d.innerHTML = '<div class="bx"><h3>Almost there</h3><p>Payment for Family Table books opens very soon. Your book is saved, so nothing is lost. ' +
-    'If your event is close, email <a href="mailto:hello@tableauevents.co.za?subject=Family%20Table%20book">hello@tableauevents.co.za</a> and we\'ll unlock it for you.</p>' +
-    '<button type="button">Back to my book</button></div>';
+  d.innerHTML = '<div class="bx"><h3>Unlock your print-ready book</h3>' +
+    '<p>Pay <b style="color:#343834">' + PRICE + ' once-off</b> for this book. The watermark goes away and you can download the PDF and cover for your printer. ' +
+    'You can keep editing and download it again any time.</p>' +
+    '<p style="font-size:13px">You pay safely on PayFast (card, Instant EFT and more) and come straight back here.</p>' +
+    '<div class="row"><button type="button" class="go">Pay ' + PRICE + ' with PayFast</button><button type="button" class="no">Not now</button></div>' +
+    '<p class="msg" style="margin:12px 0 0;font-size:13px;color:#c9574c"></p></div>';
   document.body.appendChild(d);
-  const close = () => d.remove();
-  d.querySelector('button').addEventListener('click', close);
+  const close = () => { if(!d.dataset.busy) d.remove(); };
+  d.querySelector('.no').addEventListener('click', close);
   d.addEventListener('click', e => { if(e.target === d) close(); });
+  d.querySelector('.go').addEventListener('click', () => pay(d));
+}
+async function pay(d){
+  const go = d.querySelector('.go'), msg = d.querySelector('.msg');
+  d.dataset.busy = '1'; go.disabled = true; go.textContent = 'One moment…'; msg.textContent = '';
+  try{
+    if(changedSinceSave() || saveTimer){ clearTimeout(saveTimer); saveTimer = null; await save(); }
+    const { data: sess } = await sb.auth.getSession();
+    const user = sess && sess.session && sess.session.user;
+    if(!user || !user.email) throw new Error('signin');
+    const res = await fetch(PAY_URL, { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ tier: 10, email: user.email, firstName: '', userId: user.id, bookId: book.id }) });
+    if(!res.ok) throw new Error('initiate ' + res.status);
+    const { url, params } = await res.json();
+    const f = document.createElement('form'); f.method = 'POST'; f.action = url; f.style.display = 'none';
+    Object.keys(params).forEach(k => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = params[k]; f.appendChild(i); });
+    document.body.appendChild(f);
+    leaving = true; f.submit();
+  }catch(err){
+    delete d.dataset.busy; go.disabled = false; go.textContent = 'Pay ' + PRICE + ' with PayFast';
+    msg.innerHTML = err.message === 'signin'
+      ? 'Please sign in again on <a href="/recipes" style="color:inherit">your recipe books</a> first.'
+      : 'We couldn\'t open PayFast just now. Please try again, or email <a href="mailto:hello@tableauevents.co.za" style="color:inherit">hello@tableauevents.co.za</a>.';
+  }
+}
+/* back from PayFast: ?payment=success or ?payment=cancelled */
+function toast(html, ms){
+  let t = document.getElementById('ftToast');
+  if(!t){ t = document.createElement('div'); t.id = 'ftToast'; document.body.appendChild(t); }
+  t.innerHTML = html; t.style.opacity = '1';
+  clearTimeout(t._t); if(ms) t._t = setTimeout(() => { t.style.opacity = '0'; }, ms);
+}
+async function afterPayFast(){
+  const q = new URLSearchParams(location.search), result = q.get('payment');
+  if(!result) return;
+  q.delete('payment');
+  history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash);
+  if(result === 'cancelled'){ if(!book.paid) toast('Payment cancelled. Nothing was charged, and your book is just as you left it.', 6000); return; }
+  if(book.paid){ toast('Your book is unlocked ✓ Go to <b>Export</b> to download it.', 8000); return; }
+  toast('Thank you! Unlocking your book…');
+  for(let i = 0; i < 30; i++){            // PayFast usually confirms within a few seconds; wait up to 90
+    await new Promise(r => setTimeout(r, 3000));
+    const { data } = await sb.from('recipe_books').select('paid').eq('id', book.id).maybeSingle();
+    if(data && data.paid){
+      book.paid = true;
+      if(typeof window.ftSetPaid === 'function') window.ftSetPaid(true); else window.FT_HOST.paid = true;
+      toast('Your book is unlocked ✓ The watermark is gone. Go to <b>Export</b> to download it.', 10000);
+      return;
+    }
+  }
+  toast('PayFast is still confirming your payment. Refresh this page in a minute or two. ' +
+    'If the watermark is still there after that, email <a href="mailto:hello@tableauevents.co.za" style="color:inherit">hello@tableauevents.co.za</a>.');
 }
 
 /* ---------- photos ---------- */
@@ -224,13 +285,23 @@ async function load(){
   }
   lastDesignJson = design ? JSON.stringify(design) : '';
   ready = true;
+  addBackLink();
   uncover();
   if(!design) save();                       // store the starting design straight away
+  afterPayFast();
   setInterval(() => { if(!saving && changedSinceSave()) save(); }, POLL_MS);   // also catches undo/redo
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && changedSinceSave()) save(); });
-  window.addEventListener('beforeunload', e => { if(saving || saveTimer || changedSinceSave()){ save(); e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if(leaving) return; if(saving || saveTimer || changedSinceSave()){ save(); e.preventDefault(); e.returnValue = ''; } });
 }
 function keep(id, key, path){ (unsigned[id] = unsigned[id] || {})[key] = path; }
+function addBackLink(){
+  const side = document.querySelector('.sidebar');
+  if(!side || document.getElementById('ftBack')) return;
+  const a = document.createElement('a');
+  a.id = 'ftBack'; a.href = '/recipes#book/' + encodeURIComponent(BOOK_ID);
+  a.innerHTML = '← My recipe books<span>' + String(book.honoree || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</span>';
+  side.insertBefore(a, side.firstChild);
+}
 function lines(t){ return String(t || '').split('\n').map(s => s.trim()).filter(Boolean); }
 
 /* ---------- save ---------- */
