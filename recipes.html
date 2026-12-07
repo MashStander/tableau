@@ -77,6 +77,12 @@
   .pill{display:inline-block; font-size:11.5px; font-weight:600; letter-spacing:.04em; border-radius:999px; padding:3px 10px; background:var(--sage-soft); color:var(--sage-dark);}
   .pill.closed{background:#ece8e1; color:var(--ink-soft);}
   .pill.new{background:rgba(245,172,159,.25); color:var(--accent-ink);}
+  .book-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .book-acts{display:flex; gap:4px;}
+  .lnk{font:inherit; font-size:12.5px; font-weight:600; background:none; border:none; color:var(--sage-dark); cursor:pointer; padding:4px 6px; border-radius:6px;}
+  .lnk:hover{background:var(--sage-soft);}
+  .lnk.del{color:var(--danger);}
+  .lnk.del:hover{background:var(--danger-soft);}
   .book.add{display:flex; align-items:center; justify-content:center; min-height:130px; border-style:dashed; color:var(--sage-dark); font-weight:600; background:transparent;}
 
   .bhead{display:flex; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:18px;}
@@ -2445,6 +2451,7 @@ const DEFAULT_CATS = [
 ];
 const OCC = {bridal_shower:'Bridal shower', wedding:'Wedding', other:'Something else'};
 const LANGS = {en:'English', af:'Afrikaans', both:'Both (guests choose)'};
+const LANG_SHORT = {en:'English', af:'Afrikaans', both:'English & Afrikaans'};
 
 const sb = supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
 const main = document.getElementById('main'), modalRoot = document.getElementById('modalRoot');
@@ -2524,6 +2531,7 @@ async function route(){
   document.getElementById('signOut').classList.remove('hidden');
   const h = location.hash.replace(/^#/, '');
   if(h === 'new') return renderCreate();
+  if(h === 'bin'){ await loadBooks(); return renderBin(); }
   if(h.startsWith('book/')){
     const id = h.split('/')[1], sub = h.split('/')[2] || '';
     await loadBooks();
@@ -2535,9 +2543,34 @@ async function route(){
   await loadBooks();
   renderList();
 }
+const BIN_DAYS = 30;
+let binBooks = [];
 async function loadBooks(){
-  const { data, error } = await sb.from('recipe_books').select('*, recipes(count)').is('deleted_at', null).order('created_at', {ascending:false});
-  books = error ? [] : (data || []);
+  const { data, error } = await sb.from('recipe_books').select('*, recipes(count)').order('created_at', {ascending:false});
+  const all = error ? [] : (data || []);
+  books = all.filter(b => !b.deleted_at);
+  const cutoff = Date.now() - BIN_DAYS * 864e5;
+  binBooks = all.filter(b => b.deleted_at && new Date(b.deleted_at).getTime() > cutoff);
+  all.filter(b => b.deleted_at && new Date(b.deleted_at).getTime() <= cutoff).forEach(b => deleteForGood(b, true));   // older than 30 days: gone for good
+}
+async function softDelete(b){
+  if(!confirm('Delete "' + (b.honoree || 'this book') + '"?\n\nThe guest link stops working straight away. You can restore the book under "Recently deleted" for ' + BIN_DAYS + ' days.')) return false;
+  const { error } = await sb.from('recipe_books').update({deleted_at:new Date().toISOString()}).eq('id', b.id);
+  if(error){ toast('Couldn\'t delete. Please try again.'); return false; }
+  toast('Moved to Recently deleted.'); return true;
+}
+async function restoreBook(b){
+  const { error } = await sb.from('recipe_books').update({deleted_at:null}).eq('id', b.id);
+  if(error) return toast('Couldn\'t restore. Please try again.');
+  toast('Restored.'); route();
+}
+async function deleteForGood(b, quiet){
+  if(!quiet && !confirm('Delete "' + (b.honoree || 'this book') + '" for good, with all its recipes and photos? This can\'t be undone.')) return;
+  const { data: files } = await sb.storage.from('recipe-photos').list(b.id, {limit:1000});
+  if(files && files.length) await sb.storage.from('recipe-photos').remove(files.map(f => b.id + '/' + f.name));
+  await sb.from('recipes').delete().eq('book_id', b.id);
+  await sb.from('recipe_books').delete().eq('id', b.id);
+  if(!quiet){ toast('Deleted for good.'); route(); }
 }
 
 /* ---------- list ---------- */
@@ -2548,15 +2581,37 @@ function renderList(){
     '<div class="books">' +
       books.map(b => {
         const n = (b.recipes && b.recipes[0] && b.recipes[0].count) || 0;
-        return '<button class="book" data-id="' + b.id + '"><div class="nm">' + esc(b.honoree || 'Untitled') + '</div>' +
-          '<div class="muted">' + esc(OCC[b.occasion] || '') + ' · ' + n + (n === 1 ? ' recipe' : ' recipes') + '</div>' +
-          '<div style="margin-top:10px"><span class="pill' + (b.status === 'open' ? '' : ' closed') + '">' + (b.status === 'open' ? 'Collecting' : 'Closed') + '</span></div></button>';
+        return '<div class="book" data-id="' + b.id + '" role="button" tabindex="0"><div class="nm">' + esc(b.honoree || 'Untitled') + '</div>' +
+          '<div class="muted">' + esc(OCC[b.occasion] || '') + ' · ' + esc(LANG_SHORT[b.lang] || '') + ' · ' + n + (n === 1 ? ' recipe' : ' recipes') + '</div>' +
+          '<div class="book-foot"><span class="pill' + (b.status === 'open' ? '' : ' closed') + '">' + (b.status === 'open' ? 'Collecting' : 'Closed') + '</span>' +
+          '<span class="book-acts"><button class="lnk" data-edit="' + b.id + '">Edit details</button><button class="lnk del" data-del="' + b.id + '">Delete</button></span></div></div>';
       }).join('') +
       '<button class="book add" id="addBook">+ New recipe book</button>' +
-    '</div>';
-  main.querySelectorAll('.book[data-id]').forEach(el => el.addEventListener('click', () => go('#book/' + el.dataset.id)));
+    '</div>' +
+    (binBooks.length ? '<p style="margin-top:22px"><a href="#bin" class="muted">Recently deleted (' + binBooks.length + ')</a></p>' : '');
+  main.querySelectorAll('.book[data-id]').forEach(el => {
+    el.addEventListener('click', () => go('#book/' + el.dataset.id));
+    el.addEventListener('keydown', e => { if(e.key === 'Enter') go('#book/' + el.dataset.id); });
+  });
+  main.querySelectorAll('[data-edit]').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); go('#book/' + x.dataset.edit + '/settings'); }));
+  main.querySelectorAll('[data-del]').forEach(x => x.addEventListener('click', async e => { e.stopPropagation(); const b = books.find(y => y.id === x.dataset.del); if(b && await softDelete(b)) route(); }));
   document.getElementById('addBook').addEventListener('click', () => go('#new'));
-  if(!books.length) go('#new');
+  if(!books.length && !binBooks.length) go('#new');
+}
+
+/* ---------- recently deleted ---------- */
+function renderBin(){
+  main.innerHTML = '<button class="back" id="back">← Your recipe books</button>' +
+    '<h1 style="font-size:26px">Recently deleted</h1>' +
+    '<p class="lead">Deleted books stay here for ' + BIN_DAYS + ' days, then they\'re removed for good with their recipes and photos.</p>' +
+    (binBooks.length ? '<div class="rlist">' + binBooks.map(b => {
+      const left = Math.max(1, BIN_DAYS - Math.floor((Date.now() - new Date(b.deleted_at).getTime()) / 864e5));
+      return '<div class="rrow" style="cursor:default"><span class="rmain"><div class="rname">' + esc(b.honoree || 'Untitled') + '</div><div class="rsub">' + esc(OCC[b.occasion] || '') + ' · removed for good in ' + left + (left === 1 ? ' day' : ' days') + '</div></span>' +
+        '<button class="btn btn-sage btn-sm" data-restore="' + b.id + '">Restore</button><button class="btn btn-danger btn-sm" data-gone="' + b.id + '">Delete for good</button></div>';
+    }).join('') + '</div>' : '<div class="empty">Nothing here.</div>');
+  document.getElementById('back').addEventListener('click', () => go(''));
+  main.querySelectorAll('[data-restore]').forEach(x => x.addEventListener('click', () => restoreBook(binBooks.find(b => b.id === x.dataset.restore))));
+  main.querySelectorAll('[data-gone]').forEach(x => x.addEventListener('click', () => deleteForGood(binBooks.find(b => b.id === x.dataset.gone))));
 }
 
 /* ---------- create ---------- */
@@ -2620,9 +2675,9 @@ async function renderBook(){
   main.innerHTML =
     '<button class="back" id="back">← Your recipe books</button>' +
     '<div class="bhead"><div style="margin-right:auto"><div class="muted">A recipe book for</div><div class="nm">' + esc(book.honoree) + '</div>' +
-      '<div class="muted" style="margin-top:6px">' + esc(OCC[book.occasion]) + (book.deadline ? ' · recipes until ' + esc(niceDate(book.deadline, 'en')) : '') + '</div></div>' +
+      '<div class="muted" style="margin-top:6px">' + esc(OCC[book.occasion]) + ' · ' + esc(LANG_SHORT[book.lang] || '') + (book.deadline ? ' · recipes until ' + esc(niceDate(book.deadline, 'en')) : ' · no due date') + '</div></div>' +
       '<div class="row"><span class="pill' + (open ? '' : ' closed') + '">' + (open ? 'Collecting recipes' : 'Closed') + '</span>' +
-      '<button class="btn btn-line btn-sm" id="settings">Settings</button></div></div>' +
+      '<button class="btn btn-line btn-sm" id="settings">✎ Edit details</button></div></div>' +
 
     '<div class="card"><div class="sec-label">1 · Share with guests</div>' +
       (open ? '' : '<p class="note" style="margin:0 0 12px">The form is closed, so guests can\'t send recipes. <a href="#" id="reopen">Open it again</a></p>') +
@@ -2818,12 +2873,14 @@ function renderSettings(){
   const cats = (b.categories && b.categories.length ? b.categories : DEFAULT_CATS).map(c => ({en:c.en, af:c.af || ''}));
   main.innerHTML =
     '<button class="back" id="back">← Back to the book</button>' +
-    '<h1 style="font-size:26px;margin-bottom:18px">Settings</h1>' +
+    '<h1 style="font-size:26px;margin-bottom:6px">Book details</h1>' +
+    '<p class="lead" style="margin-bottom:18px">Change anything here at any time. Your guest link stays the same.</p>' +
     '<div class="card white">' +
-      '<div class="field"><label class="l" for="sHon">Who is the book for?</label><input type="text" id="sHon" maxlength="60" value="' + esc(b.honoree) + '"></div>' +
+      '<div class="field"><label class="l" for="sHon">Who is the book for? <span class="muted">(this is also the book\'s name)</span></label><input type="text" id="sHon" maxlength="60" value="' + esc(b.honoree) + '"></div>' +
       '<div class="field"><label class="l">Occasion</label><div class="choice">' + Object.keys(OCC).map(k => '<label><input type="radio" name="sOcc" value="' + k + '"' + (b.occasion === k ? ' checked' : '') + '>' + OCC[k] + '</label>').join('') + '</div></div>' +
       '<div class="field"><label class="l">Guest form language</label><div class="choice">' + Object.keys(LANGS).map(k => '<label><input type="radio" name="sLang" value="' + k + '"' + (b.lang === k ? ' checked' : '') + '>' + LANGS[k] + '</label>').join('') + '</div></div>' +
-      '<div class="field"><label class="l" for="sDead">Last day for recipes</label><input type="date" id="sDead" style="max-width:220px" value="' + esc(b.deadline || '') + '"></div>' +
+      (b.design ? '<p class="hint" id="sLangNote" style="margin:-8px 0 16px">Changing the language also switches the book\'s headings (like Ingredients) and section names in your design. Anything you typed yourself stays as it is.</p>' : '') +
+      '<div class="field"><label class="l" for="sDead">Last day for recipes</label><input type="date" id="sDead" style="max-width:220px" value="' + esc(b.deadline || '') + '"><div class="hint">Leave empty for no due date.</div></div>' +
       '<div class="field"><label class="l" for="sIntro" id="sIntroL">' + (both ? 'A note to guests in English ' : 'A note to guests ') + '<span class="muted">(optional)</span></label><textarea id="sIntro" maxlength="600" placeholder="Leave empty for our friendly default.">' + esc(b.intro) + '</textarea></div>' +
       '<div class="field' + (both ? '' : ' hidden') + '" id="sIntro2W"><label class="l" for="sIntro2">The note in Afrikaans <span class="muted">(optional)</span></label><textarea id="sIntro2" maxlength="600" placeholder="Laat leeg vir ons vriendelike standaardteks.">' + esc(b.intro2) + '</textarea></div>' +
       '<div class="field"><label class="l">Recipe categories</label><div class="hint" style="margin:0 0 10px">Guests pick one of these. They also become the sections of the book.</div><div id="cats"></div>' +
@@ -2831,9 +2888,9 @@ function renderSettings(){
       '<div class="field"><label class="l">Guest form</label><div class="choice">' +
         '<label><input type="radio" name="sStatus" value="open"' + (b.status === 'open' ? ' checked' : '') + '>Open: guests can send recipes</label>' +
         '<label><input type="radio" name="sStatus" value="closed"' + (b.status !== 'open' ? ' checked' : '') + '>Closed</label></div></div>' +
-      '<div class="row"><button class="btn btn-sage" id="sSave">Save settings</button></div>' +
+      '<div class="row"><button class="btn btn-sage" id="sSave">Save changes</button></div>' +
     '</div>' +
-    '<div class="card"><div class="sec-label">Delete this book</div><p class="muted" style="margin:0 0 12px">Removes the book, the guest link and all recipes and photos in it.</p><button class="btn btn-danger" id="sDel">Delete this recipe book</button></div>';
+    '<div class="card"><div class="sec-label">Delete this book</div><p class="muted" style="margin:0 0 12px">Moves the book to Recently deleted, where you can restore it for ' + BIN_DAYS + ' days. The guest link stops working straight away.</p><button class="btn btn-danger" id="sDel">Delete this recipe book</button></div>';
   let list = cats.slice();
   const langNow = () => document.querySelector('[name=sLang]:checked').value;
   function drawCats(){
@@ -2862,18 +2919,9 @@ function renderSettings(){
       status: document.querySelector('[name=sStatus]:checked').value, updated_at: new Date().toISOString() };
     const { error } = await sb.from('recipe_books').update(upd).eq('id', b.id);
     if(error) return toast('Couldn\'t save. Please try again.');
-    Object.assign(book, upd); toast('Settings saved.'); go('#book/' + b.id);
+    Object.assign(book, upd); toast('Saved.'); go('#book/' + b.id);
   });
-  document.getElementById('sDel').addEventListener('click', async () => {
-    const typed = prompt('This deletes the book and all ' + 'its recipes and photos. To confirm, type DELETE');
-    if(!typed || typed.trim().toUpperCase() !== 'DELETE') return;
-    const { data: files } = await sb.storage.from('recipe-photos').list(b.id, {limit:1000});
-    if(files && files.length) await sb.storage.from('recipe-photos').remove(files.map(f => b.id + '/' + f.name));
-    await sb.from('recipes').delete().eq('book_id', b.id);
-    const { error } = await sb.from('recipe_books').update({deleted_at:new Date().toISOString(), status:'closed'}).eq('id', b.id);
-    if(error) return toast('Couldn\'t delete. Please try again.');
-    toast('Recipe book deleted.'); go('');
-  });
+  document.getElementById('sDel').addEventListener('click', async () => { if(await softDelete(b)) go(''); });
 }
 
 /* ---------- download for the current book builder: CSV + photos in one ZIP ---------- */

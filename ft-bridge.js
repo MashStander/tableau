@@ -131,6 +131,29 @@ function setupCategories(){
 const label = key => catToLabel[key] || key || '';
 const keyOf = lab => labelToCat[lab] || lab || '';
 
+
+/* ---------- the organiser switched the book's language after she started designing ---------- */
+const DEFAULT_LABELS = {
+  en: {labelContents:'Contents', labelIngredients:'Ingredients', labelMethod:'Method', labelServes:'Serves', labelWithLove:'with love', subtitle:'RECIPES WITH LOVE'},
+  af: {labelContents:'Inhoud', labelIngredients:'Bestanddele', labelMethod:'Metode', labelServes:'Genoeg vir', labelWithLove:'met liefde', subtitle:'RESEPTE MET LIEFDE'}
+};
+function switchLanguage(settings, from, to){
+  const map = {};
+  (book.categories || []).forEach(c => {
+    const a = from === 'af' ? (c.af || c.en) : c.en, b = to === 'af' ? (c.af || c.en) : c.en;
+    if(a && b) map[a] = b;
+  });
+  const rename = x => map[x] || x;
+  if(Array.isArray(settings.categories)) settings.categories = settings.categories.map(rename);
+  ['categoryImages','categoryImagePositions','categoryDivider'].forEach(k => {
+    const o = settings[k];
+    if(o && typeof o === 'object' && !Array.isArray(o)){ const n = {}; Object.keys(o).forEach(key => n[rename(key)] = o[key]); settings[k] = n; }
+  });
+  // only swap words she never changed herself
+  Object.keys(DEFAULT_LABELS[from]).forEach(k => { if(settings[k] === DEFAULT_LABELS[from][k]) settings[k] = DEFAULT_LABELS[to][k]; });
+  return settings;
+}
+
 /* ---------- load ---------- */
 async function load(){
   css();
@@ -176,9 +199,16 @@ async function load(){
     });
   });
 
-  const categories = (book.categories || []).map(c => label(c.en));
+  let settings = design && design.settings ? walk(design.settings, fromRef) : null;
+  const newLang = book.lang === 'af' ? 'af' : 'en', oldLang = (design && design.lang) || newLang;
+  if(settings && oldLang !== newLang) settings = switchLanguage(settings, oldLang, newLang);
+  // her own category order from the designer wins; categories added on the dashboard later go at the end
+  const bookCats = (book.categories || []).map(c => label(c.en));
+  const categories = settings && Array.isArray(settings.categories) && settings.categories.length
+    ? settings.categories.slice().concat(bookCats.filter(c => settings.categories.indexOf(c) === -1))
+    : bookCats;
   const data = {
-    settings: design && design.settings ? walk(design.settings, fromRef) : null,
+    settings,
     pageInserts: design && design.pageInserts ? walk(design.pageInserts, fromRef) : null,
     recipes: list, categories, honoree: book.honoree || ''
   };
@@ -189,7 +219,7 @@ async function load(){
   window.ftLoadBook(data);
   if(!design && book.lang === 'af' && typeof window.ftGetBook === 'function'){
     const s = window.ftGetBook().settings;
-    Object.assign(s, {labelContents:'Inhoud', labelIngredients:'Bestanddele', labelMethod:'Metode', labelServes:'Genoeg vir', labelWithLove:'met liefde', subtitle:'RESEPTE MET LIEFDE'});
+    Object.assign(s, DEFAULT_LABELS.af);
     if(typeof render === 'function') render();
   }
   lastDesignJson = design ? JSON.stringify(design) : '';
@@ -211,7 +241,7 @@ function buildDesign(b){
     Object.keys(r).forEach(k => { if(k !== 'id' && TEXT.indexOf(k) === -1 && IMG.indexOf(k) === -1 && k.charAt(0) !== '_') m[k] = r[k]; });
     meta[r.id] = walk(m, toRef);
   });
-  return { v:1, settings: walk(b.settings, toRef), pageInserts: walk(b.pageInserts || [], toRef), order: b.recipes.map(r => r.id), meta };
+  return { v:1, lang: book.lang === 'af' ? 'af' : 'en', settings: walk(b.settings, toRef), pageInserts: walk(b.pageInserts || [], toRef), order: b.recipes.map(r => r.id), meta };
 }
 function rowFrom(r){
   const u = unsigned[r.id] || {};
