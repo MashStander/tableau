@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Table by Tableau – a keepsake recipe book from everyone who loves her</title>
+<meta name="description" content="Collect recipes, messages and photos from family and friends with one link, then design a beautiful printed recipe book. For bridal showers and weddings. In English or Afrikaans.">
+<meta property="og:title" content="Family Table by Tableau – a keepsake recipe book from everyone who loves her">
+<meta property="og:description" content="Collect recipes, messages and photos with one link. Design a beautiful printed book. Free to start.">
+<meta property="og:image" content="https://tableauevents.co.za/family-table-assets/ft-hero-poster.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tableauevents.co.za/recipe-book">
+<meta name="theme-color" content="#fffdfa">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%; scroll-behavior:smooth;}
+  @font-face{font-family:'Glacial Indifference'; src:url('fonts/GlacialIndifference-Regular.woff2') format('woff2'); font-weight:400; font-display:swap;}
+  @font-face{font-family:'Glacial Indifference'; src:url('fonts/GlacialIndifference-Bold.woff2') format('woff2'); font-weight:700; font-display:swap;}
+  @font-face{font-family:'Corinthia'; src:url('fonts/Corinthia-Regular.woff2') format('woff2'); font-weight:400; font-display:swap;}
+  :root{
+    --paper:#fffdfa; --linen:#f4f1ec; --ink:#343834; --soft:#6f675f; --line:#e4dfd4;
+    --sage:#94ab96; --sage-dark:#6e8a70; --btn:#7d9479; --btn-hover:#6b8267;
+    --accent:#f5ac9f; --accent-hover:#f09888; --accent-ink:#5b3a33;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:'Plus Jakarta Sans',sans-serif; font-weight:500; color:var(--ink); background:var(--paper); line-height:1.55; -webkit-font-smoothing:antialiased;}
+  h1,h2,h3{font-family:'Glacial Indifference','Plus Jakarta Sans',sans-serif; font-weight:700; letter-spacing:.02em; margin:0; line-height:1.15;}
+  a{color:var(--sage-dark);}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 22px;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:999px; padding:13px 26px; font:inherit; font-weight:700; font-size:15.5px; text-decoration:none; cursor:pointer; border:1px solid transparent; transition:background .15s, border-color .15s;}
+  .btn-main{background:var(--accent); color:var(--accent-ink);}
+  .btn-main:hover{background:var(--accent-hover);}
+  .btn-ghost{background:#fff; color:var(--ink); border-color:var(--line);}
+  .btn-ghost:hover{border-color:var(--sage-dark); color:var(--sage-dark);}
+  .btn-sm{padding:8px 16px; font-size:14px;}
+
+  header.top{position:sticky; top:0; z-index:20; background:rgba(255,253,250,.94); backdrop-filter:blur(6px); border-bottom:1px solid var(--line);}
+  header.top .wrap{display:flex; align-items:center; gap:18px; height:64px;}
+  .brand{display:flex; align-items:center; gap:14px; text-decoration:none; flex:0 0 auto;}
+  .brand img{width:112px; height:auto; display:block;}
+  .brand span{font-size:12.5px; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:var(--sage-dark); padding:6px 0 6px 14px; border-left:1px solid var(--line); white-space:nowrap;}
+  nav.links{display:flex; gap:22px; margin-left:12px;}
+  nav.links a{color:var(--ink); text-decoration:none; font-size:14.5px; font-weight:600;}
+  nav.links a:hover{color:var(--sage-dark);}
+  .top-right{margin-left:auto; display:flex; align-items:center; gap:10px;}
+  .lang{display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:#fff;}
+  .lang button{border:0; background:none; font:inherit; font-size:13px; font-weight:700; padding:6px 11px; cursor:pointer; color:var(--soft);}
+  .lang button.on{background:var(--btn); color:#fff;}
+  @media (max-width:960px){ nav.links{display:none;} }
+  .top-right .btn{white-space:nowrap;}
+  @media (max-width:420px){ .brand span{display:none;} }
+  @media (max-width:560px){ .brand img{width:88px;} .brand{gap:10px;} .brand span{font-size:10.5px; letter-spacing:.14em; padding-left:10px;} #topStart{display:none;} header.top .wrap{gap:10px;} }
+
+  .hero{padding:48px 0 56px;}
+  .hero .wrap{display:grid; grid-template-columns:1.15fr .85fr; gap:56px; align-items:center;}
+  .hero .kicker{margin-bottom:14px;}
+  .hero h1{font-size:clamp(34px, 5vw, 52px);}
+  .hero h1 em{font-family:'Corinthia', cursive; font-style:normal; font-weight:400; font-size:1.35em; color:var(--sage-dark); letter-spacing:0; line-height:.9;}
+  .hero .sub{font-size:clamp(17px, 2vw, 20px); color:var(--soft); margin:18px 0 28px; max-width:560px;}
+  .hero .ctas{display:flex; gap:12px; flex-wrap:wrap;}
+  .hero .fine{font-size:13.5px; color:var(--soft); margin-top:14px;}
+  .hero-video{position:relative; width:100%; max-width:360px; margin:0 auto; aspect-ratio:9/16; border-radius:22px; overflow:hidden; box-shadow:0 30px 60px rgba(52,56,52,.18); background:#e9e3d8;}
+  .hero-video video{width:100%; height:100%; object-fit:cover; display:block;}
+  @media (max-width:860px){
+    .hero{padding:28px 0 44px;}
+    .hero .wrap{grid-template-columns:1fr; gap:30px; text-align:center;}
+    .hero .sub{margin-left:auto; margin-right:auto;}
+    .hero .ctas{justify-content:center;}
+    .hero-video{max-width:300px;}
+  }
+
+  section{padding:72px 0;}
+  section.alt{background:var(--linen);}
+  .kicker{font-size:12.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--sage-dark); margin-bottom:10px;}
+  .sec-head{text-align:center; max-width:680px; margin:0 auto 40px;}
+  .sec-head h2{font-size:clamp(26px, 3.6vw, 38px);}
+  .sec-head p{color:var(--soft); font-size:17px; margin:12px 0 0;}
+
+  .for-who{padding:26px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); text-align:center; color:var(--soft); font-size:16px;}
+  .for-who b{color:var(--ink);}
+
+  .steps{display:grid; grid-template-columns:repeat(3,1fr); gap:22px;}
+  .step{background:#fff; border:1px solid var(--line); border-radius:18px; padding:28px 26px;}
+  .step .n{width:38px; height:38px; border-radius:50%; background:var(--btn); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; margin-bottom:14px;}
+  .step h3{font-size:20px; margin-bottom:6px;}
+  .step p{margin:0; color:var(--soft);}
+  @media (max-width:800px){ .steps{grid-template-columns:1fr;} }
+
+  .book{display:grid; grid-template-columns:360px 1fr; gap:56px; align-items:center;}
+  .book video{width:100%; max-width:360px; aspect-ratio:9/16; border-radius:18px; background:#e9e3d8; box-shadow:0 20px 50px rgba(52,56,52,.14); display:block; margin:0 auto;}
+  .book h2{font-size:clamp(26px, 3.4vw, 36px); margin-bottom:14px;}
+  .book p{color:var(--soft); font-size:17px; margin:0 0 14px;}
+  .ticks{list-style:none; padding:0; margin:0;}
+  .ticks li{position:relative; padding:9px 0 9px 28px; border-top:1px solid var(--line);}
+  .ticks li::before{content:'✓'; position:absolute; left:4px; top:9px; color:var(--sage-dark); font-weight:700;}
+  @media (max-width:860px){ .book{grid-template-columns:1fr; gap:28px;} .book video{max-width:300px;} }
+
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:22px;}
+  .card{background:#fff; border:1px solid var(--line); border-radius:18px; padding:28px 28px 20px;}
+  .card h3{font-size:21px; margin-bottom:12px;}
+  @media (max-width:800px){ .two{grid-template-columns:1fr;} }
+
+  .price{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; max-width:960px; margin:0 auto;}
+  .price .card{padding:30px;}
+  .price .amount{font-family:'Glacial Indifference',sans-serif; font-weight:700; font-size:48px; line-height:1; margin:6px 0 4px;}
+  .price .per{color:var(--soft); font-size:14.5px; margin-bottom:18px;}
+  .price .best{border:1.5px solid var(--sage-dark);}
+  .note{font-size:14px; color:var(--soft); background:var(--linen); border-radius:10px; padding:12px 14px; margin-top:16px;}
+  @media (max-width:800px){ .price{grid-template-columns:1fr;} }
+
+  .faq{max-width:780px; margin:0 auto;}
+  .faq details{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 20px; margin-bottom:10px;}
+  .faq summary{cursor:pointer; font-weight:700; list-style:none; display:flex; justify-content:space-between; gap:12px;}
+  .faq summary::-webkit-details-marker{display:none;}
+  .faq summary::after{content:'+'; color:var(--sage-dark); font-size:20px; line-height:1;}
+  .faq details[open] summary::after{content:'–';}
+  .faq details p{color:var(--soft); margin:10px 0 0;}
+
+  .final{text-align:center;}
+  .final h2{font-size:clamp(28px, 4vw, 40px);}
+  .final p{color:var(--soft); font-size:17px; margin:12px auto 26px; max-width:560px;}
+  footer{border-top:1px solid var(--line); padding:28px 0 40px; color:var(--soft); font-size:14px;}
+  footer .wrap{display:flex; gap:18px; flex-wrap:wrap; justify-content:space-between;}
+  footer a{color:var(--soft);}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/recipe-book"><img src="logo.png" alt="Tableau"><span>Family Table</span></a>
+    <nav class="links">
+      <a href="#how" data-t="navHow">How it works</a>
+      <a href="#book" data-t="navBook">The book</a>
+      <a href="#price" data-t="navPrice">Price</a>
+      <a href="#faq" data-t="navFaq">FAQ</a>
+    </nav>
+    <div class="top-right">
+      <div class="lang" role="group" aria-label="Language"><button data-lang="af">AF</button><button data-lang="en">EN</button></div>
+      <a class="btn btn-ghost btn-sm" href="/recipes" data-t="signIn">Sign in</a>
+      <a class="btn btn-main btn-sm" href="/recipes#new" id="topStart" data-t="startShort">Start free</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <div class="kicker" data-t="heroKicker">Family Table by Tableau</div>
+      <h1 data-t="headline" data-html>A keepsake recipe book from <em>everyone</em> who loves her</h1>
+      <p class="sub" data-t="subline">Collect recipes, messages and photos from family and friends with one link. Then design a beautiful printed book. No design skills needed.</p>
+      <div class="ctas">
+        <a class="btn btn-main" href="/recipes#new" data-t="cta">Create your design for free</a>
+        <a class="btn btn-ghost" href="#book" data-t="seeBook">See a finished book</a>
+      </div>
+      <div class="fine" data-t="heroFine">Free to collect and design · R399 once-off when you're ready to print</div>
+    </div>
+    <div class="hero-video">
+      <video src="family-table-assets/ft-hero-loop.mp4" poster="family-table-assets/ft-hero-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="A printed Family Table recipe book being paged through"></video>
+    </div>
+  </div>
+</section>
+
+<div class="for-who"><div class="wrap" data-t="forWho" data-html>For the <b>maid of honour, mom or sister</b> putting together a gift for a <b>bridal shower or wedding</b>.</div></div>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker" data-t="howKicker">How it works</div>
+      <h2 data-t="howTitle">Three steps, and the guests do most of the work</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3 data-t="s1t">Share one link</h3><p data-t="s1p">Send it on WhatsApp, or print the QR code on the invitation. Guests fill in their recipe on their phone in about five minutes. No app, no account.</p></div>
+      <div class="step"><div class="n">2</div><h3 data-t="s2t">Recipes come in</h3><p data-t="s2p">Every recipe, message and photo lands in your dashboard. Fix a typo, swap a photo or leave one out. The guest's original is always kept.</p></div>
+      <div class="step"><div class="n">3</div><h3 data-t="s3t">Design and print</h3><p data-t="s3p">Choose the colours, lettering and cover. The recipes are already laid out for you. Download the print-ready file and take it to a printer.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="book">
+  <div class="wrap book">
+    <video controls playsinline preload="metadata" poster="family-table-assets/ft-hero-poster.jpg" src="family-table-assets/example-book-walkthrough.mp4"></video>
+    <div>
+      <div class="kicker" data-t="bookKicker">The real thing</div>
+      <h2 data-t="bookTitle">A book she'll keep in her kitchen for years</h2>
+      <p data-t="bookText">This is a real Family Table book, printed as a hardcover. Every page is laid out for you.</p>
+      <ul class="ticks">
+        <li data-t="b1">A cover with her photo and name</li>
+        <li data-t="b2">A contents page and a section for every type of dish</li>
+        <li data-t="b3">Each recipe with its photo, ingredients and method</li>
+        <li data-t="b4">A personal message from the guest, signed with their name</li>
+        <li data-t="b5">In English, Afrikaans or both</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="who">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker" data-t="whoKicker">Who does what</div>
+      <h2 data-t="whoTitle">Easy for guests. Simple for you.</h2>
+    </div>
+    <div class="two">
+      <div class="card"><h3 data-t="gTitle">Your guests</h3>
+        <ul class="ticks">
+          <li data-t="g1">Open your link and fill in one short form</li>
+          <li data-t="g2">Add a photo of the dish and of themselves, if they like</li>
+          <li data-t="g3">Write a message to her</li>
+          <li data-t="g4">That's it. No account, no app, about five minutes</li>
+        </ul>
+      </div>
+      <div class="card"><h3 data-t="yTitle">You</h3>
+        <ul class="ticks">
+          <li data-t="y1">Start the book and share the link</li>
+          <li data-t="y2">Watch the recipes come in, and fix anything that needs it</li>
+          <li data-t="y3">Pick the look and the cover, on a laptop</li>
+          <li data-t="y4">Download the book and have it printed</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="price">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker" data-t="priceKicker">Price</div>
+      <h2 data-t="priceTitle">Pay once, only when you're ready to print</h2>
+    </div>
+    <div class="price">
+      <div class="card">
+        <h3 data-t="freeTitle">Free</h3>
+        <div class="amount">R0</div>
+        <div class="per" data-t="freePer">Collect and design</div>
+        <ul class="ticks">
+          <li data-t="f1">Your own guest link and QR code</li>
+          <li data-t="f2">As many recipes as your guests send</li>
+          <li data-t="f3">Your dashboard to check and fix them</li>
+          <li data-t="f4">The full book designer, with a "Preview" watermark</li>
+        </ul>
+      </div>
+      <div class="card best">
+        <h3 data-t="paidTitle">Your printed book</h3>
+        <div class="amount">R399</div>
+        <div class="per" data-t="paidPer">Once-off, per book. No monthly fees.</div>
+        <ul class="ticks">
+          <li data-t="p1">The print-ready book without the watermark</li>
+          <li data-t="p2">The cover, ready for a hardcover</li>
+          <li data-t="p3">Keep editing and download it again any time</li>
+        </ul>
+        <div class="note" data-t="printNote" data-html><b>Printing</b> is separate: take the file to a printer near you. As a guide, one A4 hardcover of about 130 pages cost about R900 in 2024, and less per copy if you print a few. Allow about three weeks.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head"><div class="kicker" data-t="faqKicker">Questions</div><h2 data-t="faqTitle">Good to know</h2></div>
+    <div class="faq">
+      <details><summary data-t="q1">Do guests need an account or an app?</summary><p data-t="a1">No. They open your link, fill in one form and tap Send. It works on any phone.</p></details>
+      <details><summary data-t="q2">Can guests write in Afrikaans?</summary><p data-t="a2">Yes. You choose English, Afrikaans or both. With both, guests switch between the languages on the form.</p></details>
+      <details><summary data-t="q3">What if a guest doesn't have a photo?</summary><p data-t="a3">No problem. The page still looks lovely without one, and you can add a photo yourself later.</p></details>
+      <details><summary data-t="q4">Can I fix typos?</summary><p data-t="a4">Yes, in your dashboard or in the designer. The guest's original is always kept, so you can restore it.</p></details>
+      <details><summary data-t="q5">Do I need Canva or design skills?</summary><p data-t="a5">No. You choose colours, lettering and a cover, and the pages are laid out for you. If you love Canva, you can also design the cover there with our templates.</p></details>
+      <details><summary data-t="q6">Can I do everything on my phone?</summary><p data-t="a6">Starting the book, sharing the link and checking recipes, yes. Designing the book works best on a laptop or computer.</p></details>
+      <details><summary data-t="q7">Who can see the recipes and photos?</summary><p data-t="a7">Only you. Guests can't see each other's recipes, and the photos are stored privately.</p></details>
+      <details><summary data-t="q8">When do I pay, and where do I print?</summary><p data-t="a8">Only when you're ready to print: R399 once-off for the print-ready book. Then take it to any printer that prints books. Search for "hardcover book printing" or "print on demand books" in your city, and allow about three weeks.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="alt final">
+  <div class="wrap">
+    <h2 data-t="finalTitle">Start her book today</h2>
+    <p data-t="finalText">The sooner you share the link, the more recipes you'll get. Most guests need a few weeks and a friendly reminder.</p>
+    <a class="btn btn-main" href="/recipes#new" data-t="cta">Create your design for free</a>
+    <div class="fine" style="margin-top:12px; color:var(--soft); font-size:13.5px" data-t="finalFine">Pay R399 only when you're ready to print</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span data-t="footMade">Family Table is part of <a href="/">Tableau</a>, wedding seating and guest pages.</span>
+    <span><a href="mailto:hello@tableauevents.co.za">hello@tableauevents.co.za</a> · <a href="/terms.html" data-t="terms">Terms</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+const AF = {
+  navHow:'Hoe dit werk', navBook:'Die boek', navPrice:'Prys', navFaq:'Vrae',
+  signIn:'Teken in', startShort:'Begin gratis',
+  heroKicker:'Family Table deur Tableau',
+  headline:'’n Aandenking-resepteboek van <em>almal</em> wat vir haar lief is',
+  subline:'Versamel resepte, boodskappe en foto’s van familie en vriende met een skakel. Ontwerp dan ’n pragtige gedrukte boek. Geen ontwerpkennis nodig nie.',
+  cta:'Skep jou ontwerp gratis', seeBook:'Sien ’n klaar boek',
+  heroFine:'Gratis om te versamel en te ontwerp · R399 eenmalig wanneer jy gereed is om te druk',
+  forWho:'Vir die <b>strooimeisie, ma of suster</b> wat ’n geskenk saamstel vir ’n <b>kombuistee of troue</b>.',
+  howKicker:'Hoe dit werk', howTitle:'Drie stappe, en die gaste doen die meeste van die werk',
+  s1t:'Deel een skakel', s1p:'Stuur dit op WhatsApp, of druk die QR-kode op die uitnodiging. Gaste vul hul resep in ongeveer vyf minute op hul foon in. Geen app, geen rekening nie.',
+  s2t:'Resepte kom in', s2p:'Elke resep, boodskap en foto beland in jou paneelbord. Maak ’n tikfout reg, ruil ’n foto of laat een uit. Die gas se oorspronklike word altyd bewaar.',
+  s3t:'Ontwerp en druk', s3p:'Kies die kleure, letters en voorblad. Die resepte is klaar vir jou uitgelê. Laai die drukgereed lêer af en neem dit na ’n drukker.',
+  bookKicker:'Die regte ding', bookTitle:'’n Boek wat sy jare lank in haar kombuis sal hou',
+  bookText:'Dit is ’n regte Family Table-boek, as hardeband gedruk. Elke bladsy word vir jou uitgelê.',
+  b1:'’n Voorblad met haar foto en naam', b2:'’n Inhoudsopgawe en ’n afdeling vir elke soort gereg', b3:'Elke resep met sy foto, bestanddele en metode',
+  b4:'’n Persoonlike boodskap van die gas, met hul naam onderteken', b5:'In Afrikaans, Engels of albei',
+  whoKicker:'Wie doen wat', whoTitle:'Maklik vir gaste. Eenvoudig vir jou.',
+  gTitle:'Jou gaste', g1:'Maak jou skakel oop en vul een kort vorm in', g2:'Voeg ’n foto van die gereg en van hulself by, as hulle wil', g3:'Skryf vir haar ’n boodskap', g4:'Dis al. Geen rekening, geen app, ongeveer vyf minute',
+  yTitle:'Jy', y1:'Begin die boek en deel die skakel', y2:'Kyk hoe die resepte inkom, en maak reg wat nodig is', y3:'Kies die voorkoms en die voorblad, op ’n skootrekenaar', y4:'Laai die boek af en laat dit druk',
+  priceKicker:'Prys', priceTitle:'Betaal een keer, net wanneer jy gereed is om te druk',
+  freeTitle:'Gratis', freePer:'Versamel en ontwerp', f1:'Jou eie gasteskakel en QR-kode', f2:'Soveel resepte as wat jou gaste stuur', f3:'Jou paneelbord om dit na te gaan en reg te maak', f4:'Die volledige boekontwerper, met ’n "Preview"-watermerk',
+  paidTitle:'Jou gedrukte boek', paidPer:'Eenmalig, per boek. Geen maandelikse fooie nie.', p1:'Die drukgereed boek sonder die watermerk', p2:'Die voorblad, gereed vir ’n hardeband', p3:'Wysig verder en laai dit enige tyd weer af',
+  printNote:'<b>Drukwerk</b> is apart: neem die lêer na ’n drukker naby jou. As riglyn: een A4-hardeband van ongeveer 130 bladsye het in 2024 omtrent R900 gekos, en minder per kopie as jy ’n paar druk. Laat omtrent drie weke toe.',
+  faqKicker:'Vrae', faqTitle:'Goed om te weet',
+  q1:'Het gaste ’n rekening of app nodig?', a1:'Nee. Hulle maak jou skakel oop, vul een vorm in en tik Stuur. Dit werk op enige foon.',
+  q2:'Kan gaste in Afrikaans skryf?', a2:'Ja. Jy kies Afrikaans, Engels of albei. Met albei wissel gaste self tussen die tale op die vorm.',
+  q3:'Wat as ’n gas nie ’n foto het nie?', a3:'Geen probleem nie. Die bladsy lyk steeds pragtig sonder een, en jy kan later self ’n foto byvoeg.',
+  q4:'Kan ek tikfoute regmaak?', a4:'Ja, in jou paneelbord of in die ontwerper. Die gas se oorspronklike word altyd bewaar, sodat jy dit kan terugsit.',
+  q5:'Het ek Canva of ontwerpkennis nodig?', a5:'Nee. Jy kies kleure, letters en ’n voorblad, en die bladsye word vir jou uitgelê. As jy van Canva hou, kan jy die voorblad ook daar met ons sjablone ontwerp.',
+  q6:'Kan ek alles op my foon doen?', a6:'Die boek begin, die skakel deel en resepte nagaan, ja. Die boek ontwerp werk die beste op ’n skootrekenaar of rekenaar.',
+  q7:'Wie kan die resepte en foto’s sien?', a7:'Net jy. Gaste kan nie mekaar se resepte sien nie, en die foto’s word privaat gestoor.',
+  q8:'Wanneer betaal ek, en waar druk ek?', a8:'Eers wanneer jy gereed is om te druk: R399 eenmalig vir die drukgereed boek. Neem dit dan na enige drukker wat boeke druk. Soek na "hardeband boeke druk" of "print on demand books" in jou stad, en laat omtrent drie weke toe.',
+  finalTitle:'Begin vandag haar boek', finalText:'Hoe gouer jy die skakel deel, hoe meer resepte kry jy. Die meeste gaste het ’n paar weke en ’n vriendelike herinnering nodig.',
+  finalFine:'Betaal R399 eers wanneer jy gereed is om te druk',
+  footMade:'Family Table is deel van <a href="/">Tableau</a>, sitplekke en gastebladsye vir troues.', terms:'Bepalings'
+};
+const EN = {};
+document.querySelectorAll('[data-t]').forEach(el => { EN[el.dataset.t] = el.hasAttribute('data-html') || el.dataset.t === 'footMade' ? el.innerHTML : el.textContent; });
+function setLang(l){
+  const d = l === 'af' ? AF : EN;
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const v = d[el.dataset.t]; if(v == null) return;
+    if(el.hasAttribute('data-html') || el.dataset.t === 'footMade') el.innerHTML = v; else el.textContent = v;
+  });
+  document.documentElement.lang = l;
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+  try{ localStorage.setItem('tableauHomeLang', l); }catch(e){}
+}
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+let start = ((/[?&]lang=(af|en)\b/.exec(location.search) || [])[1]);
+if(!start){ try{ start = localStorage.getItem('tableauHomeLang'); }catch(e){} }
+if(!start) start = /^af/i.test(navigator.language || '') ? 'af' : 'en';
+setLang(start);
+// pause the moving hero for visitors who prefer less motion
+if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ const v = document.querySelector('.hero-video video'); if(v){ v.removeAttribute('autoplay'); v.pause(); } }
+})();
+</script>
+</body>
+</html>
