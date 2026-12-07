@@ -4,7 +4,7 @@
    - loads the book's recipes, photos and saved design, and hands them to the builder (ftLoadBook)
    - autosaves: recipe text goes back to the `recipes` table (one source of truth with the dashboard),
      layout / order / design go to `recipe_books.design`, photos go to the private recipe-photos bucket
-   - takes payment (R399 per book, PayFast via payfast-initiate) and removes the watermark once paid (ftSetPaid)
+   - takes payment or a promo code (redeem_book_code) (R399 per book, PayFast via payfast-initiate) and removes the watermark once paid (ftSetPaid)
    Contract with the builder: see builder-round5-prompt.md (FT_HOST). */
 (function(){
 "use strict";
@@ -60,6 +60,7 @@ function css(){
     '#ftBuy .bx{background:#fffdfa;border-radius:14px;max-width:440px;padding:26px;font:500 15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:#343834;box-shadow:0 18px 50px rgba(52,56,52,.18)}' +
     '#ftBuy h3{margin:0 0 10px;font-size:20px}#ftBuy p{margin:0 0 16px;color:#7a7068}' +
     '#ftBuy button{font:inherit;font-weight:600;border-radius:999px;padding:10px 20px;cursor:pointer;border:1px solid #ddd9cc;background:transparent;color:#343834}' +
+    '#ftBuy .code{display:flex;gap:8px;margin-top:10px}#ftBuy .code input{flex:1;min-width:0;font:inherit;padding:9px 14px;border:1px solid #ddd9cc;border-radius:999px;text-transform:uppercase;letter-spacing:.05em;background:#fff}' +
     '#ftBuy .row{display:flex;gap:10px;flex-wrap:wrap}#ftBuy .go{background:#f5ac9f;border-color:#f5ac9f;color:#5b3a33}#ftBuy .go:hover{background:#f09888}#ftBuy .go:disabled{opacity:.6;cursor:wait}' +
     '#ftToast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99997;max-width:min(520px,calc(100vw - 32px));background:#fffdfa;border:1px solid #ddd9cc;border-left:4px solid #94ab96;border-radius:12px;padding:12px 16px;font:500 14px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:#343834;box-shadow:0 12px 34px rgba(52,56,52,.14);transition:opacity .4s}#ftToast a{color:#6e8a70}';
   document.head.appendChild(st);
@@ -90,12 +91,42 @@ function showBuy(){
     'You can keep editing and download it again any time.</p>' +
     '<p style="font-size:13px">You pay safely on PayFast (card, Instant EFT and more) and come straight back here.</p>' +
     '<div class="row"><button type="button" class="go">Pay ' + PRICE + ' with PayFast</button><button type="button" class="no">Not now</button></div>' +
-    '<p class="msg" style="margin:12px 0 0;font-size:13px;color:#c9574c"></p></div>';
+    '<p class="msg" style="margin:12px 0 0;font-size:13px;color:#c9574c"></p>' +
+    '<p style="margin:14px 0 0;font-size:13px"><a href="#" class="havecode" style="color:#6e8a70">Have a code?</a></p>' +
+    '<div class="code" hidden><input type="text" placeholder="FT-XXXX-XXXX" autocomplete="off" autocapitalize="characters" aria-label="Code">' +
+    '<button type="button" class="use">Use code</button></div></div>';
   document.body.appendChild(d);
   const close = () => { if(!d.dataset.busy) d.remove(); };
   d.querySelector('.no').addEventListener('click', close);
   d.addEventListener('click', e => { if(e.target === d) close(); });
   d.querySelector('.go').addEventListener('click', () => pay(d));
+  d.querySelector('.havecode').addEventListener('click', e => {
+    e.preventDefault(); e.target.parentNode.hidden = true;
+    const box = d.querySelector('.code'); box.hidden = false; box.querySelector('input').focus();
+  });
+  d.querySelector('.use').addEventListener('click', () => useCode(d));
+  d.querySelector('.code input').addEventListener('keydown', e => { if(e.key === 'Enter') useCode(d); });
+}
+async function useCode(d){
+  const inp = d.querySelector('.code input'), btn = d.querySelector('.use'), msg = d.querySelector('.msg');
+  const code = inp.value.trim();
+  if(!code){ inp.focus(); return; }
+  btn.disabled = true; btn.textContent = 'Checking…'; msg.textContent = '';
+  let verdict = 'error';
+  try{
+    const { data, error } = await sb.rpc('redeem_book_code', { p_book: book.id, p_code: code });
+    if(!error) verdict = data;
+  }catch(e){}
+  btn.disabled = false; btn.textContent = 'Use code';
+  if(verdict === 'ok' || verdict === 'paid'){
+    book.paid = true; d.remove();
+    if(typeof window.ftSetPaid === 'function') window.ftSetPaid(true); else window.FT_HOST.paid = true;
+    toast('Your book is unlocked ✓ The watermark is gone. Go to <b>Export</b> to download it.', 10000);
+    return;
+  }
+  msg.innerHTML = verdict === 'bad' ? 'That code doesn\'t work. Check it, or it may already have been used.'
+    : verdict === 'signin' ? 'Please sign in again on <a href="/recipes" style="color:inherit">your recipe books</a> first.'
+    : 'We couldn\'t check the code just now. Please try again.';
 }
 async function pay(d){
   const go = d.querySelector('.go'), msg = d.querySelector('.msg');
