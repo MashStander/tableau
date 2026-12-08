@@ -2666,7 +2666,10 @@ function waText(b){
   const af = 'Hallo! Ons stel \'n resepteboek saam vir ' + h + '. Sal jy \'n gunstelingresep deel? Dit vat net \'n paar minute: ' + link + (b.deadline ? '\nStuur dit asseblief teen ' + niceDate(b.deadline, 'af') + '. Dankie!' : ' Dankie!');
   return b.lang === 'af' ? af : b.lang === 'en' ? en : af + '\n\n' + en;
 }
+let recipesOpen = false;      // the recipe list starts folded; stays open while you work in this book
+let recipesOpenFor = null;
 async function renderBook(){
+  if(recipesOpenFor !== book.id){ recipesOpen = false; recipesOpenFor = book.id; }
   main.innerHTML = '<p class="muted center">Loading recipes…</p>';
   await loadRecipes();
   const counts = {all: recipes.length, new: recipes.filter(r => r.status === 'new').length, hidden: recipes.filter(r => r.status === 'hidden').length};
@@ -2687,13 +2690,16 @@ async function renderBook(){
     '</div>' +
 
     '<div class="card"><div class="sec-label">2 · Recipes</div>' +
-      '<p class="muted" style="margin:0 0 12px">' + recipes.length + (recipes.length === 1 ? ' recipe' : ' recipes') + ' received' + (counts.hidden ? ' · ' + counts.hidden + ' hidden (not in the book)' : '') + '. Tap a recipe to fix typos, change a photo or hide it.</p>' +
+      '<p class="muted" style="margin:0 0 12px">' + recipes.length + (recipes.length === 1 ? ' recipe' : ' recipes') + ' received' + (counts.new ? ' · <b style="color:var(--sage-dark)">' + counts.new + ' new</b>' : '') + (counts.hidden ? ' · ' + counts.hidden + ' hidden (not in the book)' : '') + '. Tap a recipe to fix typos, change a photo or hide it.</p>' +
+      (recipes.length ? '<button type="button" class="btn btn-line btn-sm rtoggle" id="rtoggle" aria-expanded="' + recipesOpen + '" aria-controls="rbody">' + (recipesOpen ? 'Hide the recipes ▴' : 'Show the recipes ▾') + '</button>' : '') +
+      '<div id="rbody"' + (recipes.length && !recipesOpen ? ' hidden' : '') + (recipes.length ? ' style="margin-top:14px"' : '') + '>' +
       (recipes.length ? '<div class="tabs" id="tabs">' +
         '<button data-f="all">All (' + counts.all + ')</button>' +
         (counts.new ? '<button data-f="new">New (' + counts.new + ')</button>' : '') +
         (counts.hidden ? '<button data-f="hidden">Hidden (' + counts.hidden + ')</button>' : '') + '</div>' : '') +
       '<div class="rlist" id="rlist"></div>' +
       (open && recipes.length ? '<div class="row" style="margin-top:14px"><button class="btn btn-line btn-sm" id="close">Close the form (no more recipes)</button></div>' : '') +
+      '</div>' +
     '</div>' +
 
     '<div class="card"><div class="sec-label">3 · Design the book</div>' +
@@ -2704,6 +2710,13 @@ async function renderBook(){
     '</div>';
 
   document.getElementById('back').addEventListener('click', () => go(''));
+  const rt = document.getElementById('rtoggle');
+  if(rt) rt.addEventListener('click', () => {
+    recipesOpen = !recipesOpen;
+    document.getElementById('rbody').hidden = !recipesOpen;
+    rt.textContent = recipesOpen ? 'Hide the recipes ▴' : 'Show the recipes ▾';
+    rt.setAttribute('aria-expanded', recipesOpen);
+  });
   document.getElementById('settings').addEventListener('click', () => go('#book/' + book.id + '/settings'));
   document.getElementById('copy').addEventListener('click', () => copy(formLink(book), 'Link copied.'));
   document.getElementById('copyMsg').addEventListener('click', () => copy(waText(book), 'Message copied.'));
