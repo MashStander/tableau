@@ -98,6 +98,7 @@
   .tabs button{font:inherit; font-size:13px; font-weight:600; border:1px solid var(--line); background:var(--paper); border-radius:999px; padding:6px 14px; cursor:pointer; color:var(--ink-soft);}
   .tabs button.on{border-color:var(--sage-dark); color:var(--sage-dark); background:var(--sage-soft);}
   .rlist{display:flex; flex-direction:column; gap:8px;}
+  .progress-share{margin-top:18px; padding-top:16px; border-top:1px solid var(--line);}
   .rrow{display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; text-align:left; font:inherit; color:inherit; width:100%;}
   .rrow:hover{border-color:var(--sage-dark);}
   .rrow.hid{opacity:.55;}
@@ -2700,6 +2701,9 @@ async function renderBook(){
       '<div class="rlist" id="rlist"></div>' +
       (open && recipes.length ? '<div class="row" style="margin-top:14px"><button class="btn btn-line btn-sm" id="close">Close the form (no more recipes)</button></div>' : '') +
       '</div>' +
+      (recipes.length ? '<div class="progress-share"><div style="font-weight:600">Show guests what\'s in so far</div>' +
+        '<div class="muted" style="margin-bottom:8px">How many recipes each section has, what they are, and which sections need more. Handy for a reminder.</div>' +
+        '<div class="row"><button class="btn btn-line btn-sm" id="progXl">Download overview (Excel)</button><button class="btn btn-line btn-sm" id="progMsg">Copy as a message</button></div></div>' : '') +
     '</div>' +
 
     '<div class="card"><div class="sec-label">3 · Design the book</div>' +
@@ -2724,6 +2728,8 @@ async function renderBook(){
   const ro = document.getElementById('reopen'); if(ro) ro.addEventListener('click', e => { e.preventDefault(); setStatus('open'); });
   const cl = document.getElementById('close'); if(cl) cl.addEventListener('click', () => { if(confirm('Close the form? Guests won\'t be able to send recipes anymore. You can open it again in Settings.')) setStatus('closed'); });
   document.getElementById('dl').addEventListener('click', downloadZip);
+  const px = document.getElementById('progXl'); if(px) px.addEventListener('click', downloadProgressXlsx);
+  const pm = document.getElementById('progMsg'); if(pm) pm.addEventListener('click', () => copy(progressText(), 'Message copied. Paste it in WhatsApp.'));
   drawQr(document.getElementById('qr'), formLink(book), 6, 2);
   document.getElementById('qrDl').addEventListener('click', downloadQr);
   if(!counts.new && filter === 'new') filter = 'all';
@@ -2990,6 +2996,105 @@ async function downloadZip(e){
     toast('Downloaded ' + list.length + ' recipes.');
   }catch(err){ toast('The download didn\'t work. Please try again.'); }
   btn.disabled = false; btn.textContent = label;
+}
+
+/* ---------- progress overview for guests: per section, how many, which, and what's still needed ---------- */
+function progressData(){
+  const L = book.lang === 'af' ? 'af' : book.lang === 'both' ? 'both' : 'en';
+  const cats = (book.categories && book.categories.length ? book.categories : DEFAULT_CATS).map(c => typeof c === 'string' ? {en:c, af:c} : c);
+  const label = c => L === 'af' ? (c.af || c.en) : L === 'both' && c.af && c.af !== c.en ? c.en + ' / ' + c.af : c.en;
+  const inBook = recipes.filter(r => r.status !== 'hidden');
+  const rows = cats.map(c => {
+    const names = inBook.filter(r => r.category === c.en).sort((a,b) => new Date(a.created_at) - new Date(b.created_at)).map(r => r.name.trim()).filter(Boolean);
+    return {label: label(c), names};
+  });
+  const known = new Set(cats.map(c => c.en));
+  const other = inBook.filter(r => !known.has(r.category)).map(r => r.name.trim()).filter(Boolean);
+  if(other.length) rows.push({label: L === 'af' ? 'Ander' : 'Other', names: other});
+  const W = {
+    en:  {title:'Recipe book for ', sofar:'Recipes so far', sec:'Section', n:'Recipes', need:'What we need', which:'Recipes already in',
+          none:'Still needed!', few:'More welcome', ok:'Lots already', send:'Send yours here', by:'Please send it by ', total:' recipes so far'},
+    af:  {title:'Resepteboek vir ', sofar:'Resepte tot dusver', sec:'Afdeling', n:'Resepte', need:'Wat ons nodig het', which:'Resepte wat reeds in is',
+          none:'Nog nodig!', few:'Meer welkom', ok:'Klaar baie', send:'Stuur joune hier', by:'Stuur dit asseblief teen ', total:' resepte tot dusver'}
+  };
+  const w = L === 'af' ? W.af : W.en, w2 = L === 'both' ? W.af : null;
+  const t = k => w2 ? w[k] + ' / ' + w2[k] : w[k];
+  const need = n => n === 0 ? t('none') : n < 5 ? t('few') : t('ok');      // 0 = still needed, 1–4 = more welcome, 5+ = lots already
+  const dateLang = L === 'af' ? 'af' : 'en';
+  return {L, rows, total: inBook.length, t, need, w, w2,
+    title: (L === 'af' ? W.af.title : W.en.title) + book.honoree,
+    deadline: book.deadline ? (L === 'af' ? W.af.by : W.en.by) + niceDate(book.deadline, dateLang) : '',
+    today: niceDate(new Date().toISOString().slice(0,10), dateLang)};
+}
+function progressText(){
+  const d = progressData(), out = [];
+  out.push(d.title + ' 📖', d.total + (d.L === 'af' ? d.w.total : d.w.total) + ' (' + d.today + ')', '');
+  d.rows.forEach(r => {
+    const n = r.names.length;
+    out.push((n === 0 ? '❗ ' : n < 5 ? '➕ ' : '✅ ') + r.label + ': ' + n + (n === 0 ? ' · ' + d.need(0) : ''));
+    if(n) out.push('   ' + r.names.join(', '));
+  });
+  out.push('', d.t('send') + ': ' + formLink(book));
+  if(d.deadline) out.push(d.deadline);
+  return out.join('\n');
+}
+function xmlEsc(s){ return String(s == null ? '' : s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+function downloadProgressXlsx(){
+  const d = progressData();
+  const cell = (ref, v, st) => typeof v === 'number' ? '<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>'
+    : '<c r="' + ref + '" s="' + st + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+  const rowsXml = [];
+  rowsXml.push('<row r="1" ht="26" customHeight="1">' + cell('A1', d.title, 2) + '</row>');
+  rowsXml.push('<row r="2" ht="20" customHeight="1">' + cell('A2', d.t('sofar') + ': ' + d.total + ' · ' + d.today, 3) + '</row>');
+  rowsXml.push('<row r="4" ht="24" customHeight="1">' + cell('A4', d.t('sec'), 1) + cell('B4', d.t('n'), 1) + cell('C4', d.t('need'), 1) + cell('D4', d.t('which'), 1) + '</row>');
+  let r = 5;
+  d.rows.forEach(x => {
+    const n = x.names.length, lines = Math.max(1, Math.ceil(x.names.join(' · ').length / 60));
+    rowsXml.push('<row r="' + r + '" ht="' + Math.max(22, lines * 16 + 8) + '" customHeight="1">' + cell('A' + r, x.label, 4) + cell('B' + r, n, 5) +
+      cell('C' + r, d.need(n), n === 0 ? 6 : n < 5 ? 7 : 4) + cell('D' + r, x.names.join(' · '), 4) + '</row>');
+    r++;
+  });
+  r++;
+  rowsXml.push('<row r="' + r + '">' + cell('A' + r, d.t('send') + ': ' + formLink(book), 3) + '</row>');
+  if(d.deadline){ r++; rowsXml.push('<row r="' + r + '">' + cell('A' + r, d.deadline, 3) + '</row>'); }
+  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const sheet = H + '<worksheet xmlns="' + NS + '" xmlns:r="' + R + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>' +
+    '<cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="10" customWidth="1"/><col min="3" max="3" width="18" customWidth="1"/><col min="4" max="4" width="70" customWidth="1"/></cols>' +
+    '<sheetData>' + rowsXml.join('') + '</sheetData>' +
+    '<mergeCells count="2"><mergeCell ref="A1:D1"/><mergeCell ref="A2:D2"/></mergeCells>' +
+    '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  const font = (b, sz, col) => '<font>' + (b ? '<b/>' : '') + '<sz val="' + sz + '"/><color rgb="FF' + col + '"/><name val="Calibri"/><family val="2"/></font>';
+  const xf = (f, fill, border, extra) => '<xf numFmtId="0" fontId="' + f + '" fillId="' + fill + '" borderId="' + border + '" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment ' + extra + '/></xf>';
+  const styles = H + '<styleSheet xmlns="' + NS + '">' +
+    '<fonts count="6">' + font(0,11,'343834') + font(1,11,'FFFFFF') + font(1,16,'343834') + font(0,11,'6F675F') + font(1,11,'C9574C') + font(1,11,'6E8A70') + '</fonts>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF9EAF92"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFE4DFD4"/></bottom><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      xf(1, 2, 0, 'vertical="center" indent="1" wrapText="1"') +        // 1 header
+      xf(2, 0, 0, 'vertical="center"') +                                // 2 title
+      xf(3, 0, 0, 'vertical="center"') +                                // 3 soft text
+      xf(0, 0, 1, 'vertical="top" indent="1" wrapText="1"') +           // 4 normal row
+      xf(0, 0, 1, 'horizontal="center" vertical="top"') +               // 5 count
+      xf(4, 0, 1, 'vertical="top" indent="1" wrapText="1"') +           // 6 still needed
+      xf(5, 0, 1, 'vertical="top" indent="1" wrapText="1"') +           // 7 more welcome
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const sheetName = (d.L === 'af' ? 'Resepte tot dusver' : 'Recipes so far');
+  const files = [
+    {name:'[Content_Types].xml', data: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+    {name:'_rels/.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml', data: H + '<workbook xmlns="' + NS + '" xmlns:r="' + R + '"><sheets><sheet name="' + xmlEsc(sheetName) + '" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + R + '/styles" Target="styles.xml"/></Relationships>'},
+    {name:'xl/styles.xml', data: styles},
+    {name:'xl/worksheets/sheet1.xml', data: sheet}
+  ];
+  const blob = new Blob([zip(files)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = slugify(book.honoree) + (d.L === 'af' ? '-resepte-tot-dusver.xlsx' : '-recipes-so-far.xlsx');
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast('Excel file downloaded.');
 }
 
 start();
