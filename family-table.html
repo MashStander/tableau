@@ -1087,9 +1087,63 @@ table.data-table .icon-btn[disabled]{opacity:0.3; cursor:default;}
 }
 .drawer{
   width:min(560px, 94vw); background:var(--paper); height:100%; overflow-y:auto;
-  padding:26px 30px 60px; box-shadow:-14px 0 40px rgba(0,0,0,0.25);
+  padding:26px 30px 0; box-shadow:-14px 0 40px rgba(0,0,0,0.25);
 }
 .drawer.drawer-wide{width:min(1020px, 96vw);}
+/* Sticky save bar (round, 2026-12-11): sits as the last child inside .drawer,
+   which is itself the scrolling element, so position:sticky pins it to the
+   bottom of the visible drawer no matter how far the fields above have been
+   scrolled. The negative side margins cancel .drawer's own 30px side padding
+   so the bar's background spans the full width edge-to-edge, then its own
+   padding restores the same inset for the buttons inside it. */
+.drawer-footer{
+  position:sticky; bottom:0; z-index:5;
+  display:flex; align-items:center; gap:10px;
+  margin:22px -30px 0; padding:14px 30px;
+  background:var(--paper); border-top:1px solid var(--line);
+  box-shadow:0 -8px 18px -12px rgba(0,0,0,0.18);
+}
+
+/* Visual layout picker (round, 2026-12-11) — replaces a plain <select> of
+   22 text descriptions with a compact "current layout" trigger that opens a
+   grouped grid of small schematic diagrams. */
+.layout-diagram{width:100%; height:auto; display:block;}
+.ld-page{fill:var(--paper); stroke:var(--line); stroke-width:1.2;}
+.ld-photo{fill:var(--panel);}
+.ld-line{fill:var(--muted); opacity:.5;}
+.layout-picker-trigger{
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+  background:var(--panel); border:1px solid var(--line); border-radius:8px;
+  padding:8px 12px; cursor:pointer; transition:border-color .12s ease, background .12s ease;
+}
+.layout-picker-trigger:hover{border-color:var(--accent); background:var(--paper);}
+.lpt-thumb{flex:none; width:40px; height:54px; display:flex; align-items:center; justify-content:center;}
+.lpt-text{flex:1; display:flex; flex-direction:column; gap:2px; min-width:0;}
+.lpt-label{font-weight:600; font-size:14px;}
+.lpt-change{font-size:12px; color:var(--muted);}
+.layout-picker-modal{width:720px; max-width:94vw; max-height:88vh; overflow-y:auto;}
+.lp-group{margin-top:16px;}
+.lp-group:first-of-type{margin-top:0;}
+.lp-group-title{
+  font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:8px;
+}
+.lp-group-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(86px, 1fr)); gap:10px;}
+.lp-card{
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  background:var(--paper); border:1.5px solid var(--line); border-radius:8px;
+  padding:8px 6px 7px; cursor:pointer; transition:border-color .12s ease, transform .12s ease, opacity .12s ease;
+}
+.lp-card:hover{border-color:var(--accent); transform:translateY(-1px);}
+.lp-card.active{border-color:var(--accent-deep, var(--accent)); background:var(--panel);}
+/* Gently dimmed, never disabled — a photo layout stays pickable even before
+   a dish photo's uploaded, it just doesn't show much more than a soft
+   placeholder until then (same message the drawer's own note already gives). */
+.lp-card.dimmed{opacity:.45;}
+.lp-card.dimmed:hover{opacity:.75;}
+.lp-card-thumb{width:70px; height:100px; display:flex; align-items:center; justify-content:center; font-size:30px;}
+.lp-card-label{font-size:11px; line-height:1.3; text-align:center; color:var(--ink,#2b2b26);}
+@media (max-width: 640px){.layout-picker-modal{width:94vw;} .lp-group-grid{grid-template-columns:repeat(auto-fill, minmax(76px, 1fr));}}
 .drawer-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; gap:14px;}
 .drawer-head h3{font-size:20px;}
 .close-x{background:none; border:none; font-size:22px; color:var(--muted); cursor:pointer; line-height:1;}
@@ -1184,6 +1238,14 @@ body.drawer-open .fab-save{display:none;}
    .reposition-backdrop dim/centring base as every other modal here. */
 .drawer-preview .mini-preview-outer{cursor:zoom-in;}
 .recipe-preview-enlarge-backdrop{z-index:95;}
+
+/* Unsaved-changes guard dialog (round, 2026-12-11): a small alert sitting
+   above the drawer (and above anything else, since it's the last line of
+   defense before a close would discard edits) — reuses the same
+   .reposition-backdrop/.reposition-modal chrome as every other modal here. */
+.drawer-unsaved-backdrop{z-index:96;}
+.drawer-unsaved-modal{width:380px; max-width:92vw;}
+.drawer-unsaved-modal h3{margin-bottom:0; font-size:16px; line-height:1.4;}
 .recipe-preview-enlarge-close{
   position:fixed; top:18px; right:22px; width:40px; height:40px; border-radius:50%;
   background:#fff; border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,0.3);
@@ -1721,6 +1783,10 @@ body.drawer-open .fab-save{display:none;}
 .quote-box .qb-sign{
   font-family:var(--f-signature, 'Mrs Saint Delafield', cursive); font-size:var(--sz-signature, 16pt); margin-top:2mm; font-style:normal; color:var(--b-accent-deep, var(--b-accent));
 }
+/* No guest photo: centre the message/signature as its own little block
+   instead of leaving it flush left where a photo used to anchor it. */
+.quote-box.no-photo{justify-content:center; text-align:center;}
+.quote-box.no-photo .qb-text{flex:none; max-width:130mm;}
 
 .method-page .recipe-content{padding-top:11mm;}
 
@@ -3171,6 +3237,19 @@ function sentenceCase(str){
   return str.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, m=>m.toUpperCase());
 }
 
+// Guests often number their own method steps before pasting them in — "1.
+// Sit die vleis…", "1) …", "Stap 1:", "Step 1 -" — which then shows doubled
+// up against this book's own step numbering ("1. 1. Sit die vleis…").
+// Display-only (called at render time, wherever a method step is shown —
+// never on the saved text itself, so the drawer's own Method textarea still
+// shows exactly what was typed/pasted). Strips an optional leading "Stap"/
+// "Step" (either language), then digits, then one of ".", ")", ":" or "-",
+// then spaces — all from the very start of the step only, so a number
+// anywhere else in the sentence ("Bak vir 30 minute") is left alone.
+function stripLeadingStepNumber(text){
+  return String(text==null?'':text).replace(/^\s*(?:(?:stap|step)\s*)?\d+\s*[.):\-]\s*/i, '');
+}
+
 // Common baking/cooking fractions, typed as plain "1/2" etc., print as a
 // single proper fraction character — "1 1/2 cups" becomes "1 ½ cups". Only
 // fractions in this list are touched, so nothing that isn't a real fraction
@@ -3464,6 +3543,7 @@ function rawRecipeLabel(r, key, fallback){
 function labelIngredientsFor(r){ return escapeHtml(rawRecipeLabel(r, 'labelIngredients', 'Ingredients')); }
 function labelMethodFor(r){ return escapeHtml(rawRecipeLabel(r, 'labelMethod', 'Method')); }
 function labelServesFor(r){ return rawRecipeLabel(r, 'labelServes', 'Serves'); }
+function labelWithLoveFor(r){ return escapeHtml(rawRecipeLabel(r, 'labelWithLove', 'with love')); }
 function servesLineHtml(r, extraAttrs){
   const num = servesNumberPart(r.serves);
   if(!num) return '';
@@ -3517,7 +3597,7 @@ function parseCSV(text){
   return rows.filter(r => r.length>1 || (r[0]||'').trim().length);
 }
 
-const CSV_COLUMNS = ["recipeName","category","contributorName","ingredients","method","message","serves","recipeImageFilename","guestImageFilename","layout","labelIngredients","labelMethod","labelServes"];
+const CSV_COLUMNS = ["recipeName","category","contributorName","ingredients","method","message","serves","recipeImageFilename","guestImageFilename","layout","labelIngredients","labelMethod","labelServes","labelWithLove"];
 const CSV_HEADER_LABELS = {
   recipeName:"Recipe Name", category:"Category", contributorName:"Contributor Name",
   ingredients:"Ingredients (one per line)", method:"Method (one step per line)",
@@ -3531,7 +3611,7 @@ const CSV_HEADER_LABELS = {
   // languages, so a CSV import can set e.g. "Bestanddele"/"Metode"/"Bedien"
   // on Afrikaans recipes without a manual follow-up pass through every one.
   labelIngredients:"Word for Ingredients (optional)", labelMethod:"Word for Method (optional)",
-  labelServes:"Word for Serves (optional)"
+  labelServes:"Word for Serves (optional)", labelWithLove:"Phrase for with love (optional)"
 };
 
 // Matches the exact slugify() used by the guest recipe form (guest-recipe-
@@ -3578,7 +3658,7 @@ function recipesFromCSVRows(rows){
       _pendingRecipeImgName: get('recipeImageFilename') || (slug+'-dish.jpg'),
       _pendingGuestImgName: get('guestImageFilename') || (slug+'-guest.jpg'),
       layout: LAYOUT_DEFS.some(l=>l.id===(get('layout')||'').toLowerCase()) ? get('layout').toLowerCase() : DEFAULT_LAYOUT,
-      labelIngredients: get('labelIngredients'), labelMethod: get('labelMethod'), labelServes: get('labelServes')
+      labelIngredients: get('labelIngredients'), labelMethod: get('labelMethod'), labelServes: get('labelServes'), labelWithLove: get('labelWithLove')
     });
   }
   return out;
@@ -3611,6 +3691,94 @@ const LAYOUT_DEFS = [
 ];
 const DEFAULT_LAYOUT = 'full-plain';
 function layoutDef(id){ return LAYOUT_DEFS.find(l=>l.id===id) || LAYOUT_DEFS.find(l=>l.id===DEFAULT_LAYOUT); }
+
+// Layout picker (round, 2026-12-11): grouped the way Mash asked for it — an
+// "Auto" card first, then every real LAYOUT_DEFS id bucketed into one of
+// these four groups. Kept as an explicit id list (rather than inferring
+// groups from `type`) so the grouping is exactly what she signed off on and
+// doesn't silently reshuffle if LAYOUT_DEFS's internal `type` values change.
+const LAYOUT_GROUPS = [
+  {title:'No photo', ids:['full-plain']},
+  {title:'Photo, 1 page', ids:['top-center','top-center-square','top-center-large','top-left','top-right','top-left-large','top-right-large','top-left-2col','top-right-2col','top-center-2col','top-split']},
+  {title:'Half page', ids:['half-plain','half-split','half-left','half-right','half-left-square','half-right-square','half-top-landscape','half-top-split','half-square-split']},
+  {title:'2-page spread', ids:['spread-center']},
+];
+
+// A handful of evenly-spaced horizontal "text" lines inside a box — just
+// enough for the eye to read as "there's text here", not actual content.
+// Widths vary a little (deterministically, not randomly, so the same
+// layout always draws identically) so it doesn't look like a row of
+// identical bricks.
+function ldLines(x,y,w,h,count){
+  if(count<=0 || h<=0) return '';
+  const gap = h/count;
+  let out='';
+  for(let i=0;i<count;i++){
+    const lw = i===0 ? w*0.92 : w*(0.5+((i*37)%30)/100);
+    out += `<rect x="${x}" y="${y+i*gap+gap*0.15}" width="${Math.max(3,lw)}" height="${Math.max(1.4,gap*0.42)}" class="ld-line"/>`;
+  }
+  return out;
+}
+
+// Small schematic "what this looks like" diagram for one layout — a photo
+// block (if any) positioned per def.side/topImage/imgInIngCol, plus a few
+// text lines standing in for ingredients/method, laid out stacked, as two
+// side-by-side columns (def.splitBelow / type 'split'/'half-split'), or as
+// a 2-up ingredients block (def.ingTwoCol). Driven entirely by the fields
+// LAYOUT_DEFS already carries, so a layout added there later gets a
+// reasonable diagram for free instead of needing its own hand-drawn icon.
+// Not a pixel-accurate mockup — just enough to spot the shape at a glance,
+// which is the whole point (replacing reading 22 text descriptions).
+function layoutDiagramSvg(def){
+  if(def.pages===2){
+    const pw=28, ph=40, gap=4, W=pw*2+gap, H=ph;
+    const onePage = (x)=>{
+      const imgH = ph*0.36;
+      return `<rect x="${x}" y="0" width="${pw}" height="${ph}" rx="2" class="ld-page"/>`+
+        `<rect x="${x+3}" y="3" width="${pw-6}" height="${imgH}" rx="1" class="ld-photo"/>`+
+        ldLines(x+3, 3+imgH+3, pw-6, ph-imgH-9, 4);
+    };
+    return `<svg viewBox="0 0 ${W} ${H}" class="layout-diagram" aria-hidden="true">${onePage(0)}${onePage(pw+gap)}</svg>`;
+  }
+  const isHalf = /^half/.test(def.id);
+  const W = isHalf?72:56, H = isHalf?40:76, pad=4;
+  let cx=pad, cy=pad, cw=W-pad*2, ch=H-pad*2;
+  let body = `<rect x="0" y="0" width="${W}" height="${H}" rx="3" class="ld-page"/>`;
+
+  const imagePos = def.imgW ? (def.side || (def.imgInIngCol ? 'inIngCol' : 'top')) : null;
+  if(imagePos==='top'){
+    const imgH = ch * (def.id.includes('large')?0.46:0.36);
+    body += `<rect x="${cx}" y="${cy}" width="${cw}" height="${imgH}" rx="2" class="ld-photo"/>`;
+    cy += imgH+3; ch -= imgH+3;
+  } else if(imagePos==='left' || imagePos==='right'){
+    const imgW = cw * (def.id.includes('large')?0.46:0.36);
+    const x = imagePos==='left' ? cx : cx+cw-imgW;
+    body += `<rect x="${x}" y="${cy}" width="${imgW}" height="${ch}" rx="2" class="ld-photo"/>`;
+    if(imagePos==='left') cx += imgW+3;
+    cw -= imgW+3;
+  }
+
+  const twoCol = !!def.splitBelow || def.type==='half-split' || def.type==='split';
+  if(twoCol){
+    const ingW = cw*0.33, methW = cw-ingW-3;
+    if(imagePos==='inIngCol'){
+      const sq = Math.min(ingW, ch*0.42);
+      body += `<rect x="${cx}" y="${cy}" width="${sq}" height="${sq}" rx="1" class="ld-photo"/>`;
+      body += ldLines(cx, cy+sq+2, ingW, ch-sq-2, 2);
+    } else {
+      body += ldLines(cx, cy, ingW, ch, 3);
+    }
+    body += ldLines(cx+ingW+3, cy, methW, ch, 4);
+  } else if(def.ingTwoCol){
+    const halfW = (cw-3)/2, ingH = ch*0.4;
+    body += ldLines(cx, cy, halfW, ingH, 2);
+    body += ldLines(cx+halfW+3, cy, halfW, ingH, 2);
+    body += ldLines(cx, cy+ingH+3, cw, ch-ingH-3, 3);
+  } else {
+    body += ldLines(cx, cy, cw, ch, 5);
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" class="layout-diagram" aria-hidden="true">${body}</svg>`;
+}
 
 /* ---------------------------- book compilation ---------------------------- */
 // Shared by compileBook() and the Recipes tab: the book's own category order
@@ -3678,7 +3846,7 @@ let _halfPlainGapCache = {key:null, result:null};
 function gapMeasureSignature(spreadRecipes){
   const s = state.settings;
   return JSON.stringify({
-    recipes: spreadRecipes.map(r=>({id:r.id, ing:r.ingredients, meth:r.method, serves:r.serves, message:r.message, contributor:r.contributor, guestImage: !!r.guestImage, labelIngredients:r.labelIngredients, labelMethod:r.labelMethod, labelServes:r.labelServes})),
+    recipes: spreadRecipes.map(r=>({id:r.id, ing:r.ingredients, meth:r.method, serves:r.serves, message:r.message, contributor:r.contributor, guestImage: !!r.guestImage, labelIngredients:r.labelIngredients, labelMethod:r.labelMethod, labelServes:r.labelServes, labelWithLove:r.labelWithLove})),
     fonts: s.fonts, sizes: s.sizes, recipeBandHeight: s.recipeBandHeight,
     labelIngredients: s.labelIngredients, labelMethod: s.labelMethod, labelServes: s.labelServes, labelWithLove: s.labelWithLove
   });
@@ -3974,7 +4142,7 @@ function gapFillerHtml(gapFiller, hostId){
     const labelMethod = labelMethodFor(r);
     const scriptClass = isScriptFont(s.fonts.recipeNames) ? ' script-face' : '';
     const ingHtml = `<ul class="ing-list">${r.ingredients.length ? r.ingredients.map(i=>`<li>${escapeHtml(formatFractions(i))}</li>`).join('') : '<li style="opacity:.4;">No ingredients listed</li>'}</ul>`;
-    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${r.method.map((m,i)=>`<li data-num="${i+1}">${escapeHtml(formatFractions(sentenceCase(m)))}</li>`).join('')}</ol>` : '';
+    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${r.method.map((m,i)=>`<li data-num="${i+1}">${escapeHtml(formatFractions(sentenceCase(stripLeadingStepNumber(m))))}</li>`).join('')}</ol>` : '';
     return `<div class="gap-filler recipe-absorb" data-recipe-id="${r.id}" data-host-id="${hostId}">
       <button type="button" class="gf-unpair-btn app-only" data-role="unpair-recipe" title="Remove from this page">&times;</button>
       <div class="gf-recipe-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
@@ -7010,7 +7178,7 @@ function openRecipeDrawer(id){
   const r = isNew ? {
     id: isHosted() ? window.FT_HOST.newId() : uid(), category: state.settings.categories[0]||'Miscellaneous', name:'', contributor:'',
     ingredients:[], method:[], message:'', serves:'', recipeImage:null, guestImage:null, layout:DEFAULT_LAYOUT,
-    labelIngredients:'', labelMethod:'', labelServes:''
+    labelIngredients:'', labelMethod:'', labelServes:'', labelWithLove:''
   } : state.recipes.find(x=>x.id===id);
 
   const root = document.getElementById('drawerRoot');
@@ -7043,11 +7211,12 @@ function openRecipeDrawer(id){
 
           <div class="field" style="margin-top:6px;">
             <label>Custom wording for this recipe (optional)</label>
-            <span class="hint" style="display:block; margin-bottom:10px;">Leave any of these blank to use the book-wide word set on the Design page. Handy for a book mixing languages — e.g. set these to "Bestanddele" / "Metode" / "Bedien" on your Afrikaans recipes, and leave them blank on the English ones.</span>
-            <div class="grid-3">
+            <span class="hint" style="display:block; margin-bottom:10px;">Leave any of these blank to use the book-wide word set on the Design page. Handy for a book mixing languages — e.g. set these to "Bestanddele" / "Metode" / "Bedien" / "met liefde" on your Afrikaans recipes, and leave them blank on the English ones.</span>
+            <div class="grid-4">
               <div class="field"><label>Word for "Ingredients"</label><input type="text" id="dLabelIngredients" value="${escapeHtml(r.labelIngredients||'')}" placeholder="${escapeHtml(state.settings.labelIngredients||'Ingredients')}"></div>
               <div class="field"><label>Word for "Method"</label><input type="text" id="dLabelMethod" value="${escapeHtml(r.labelMethod||'')}" placeholder="${escapeHtml(state.settings.labelMethod||'Method')}"></div>
               <div class="field"><label>Word for "Serves"</label><input type="text" id="dLabelServes" value="${escapeHtml(r.labelServes||'')}" placeholder="${escapeHtml(state.settings.labelServes||'Serves')}"></div>
+              <div class="field"><label>Phrase for "with love"</label><input type="text" id="dLabelWithLove" value="${escapeHtml(r.labelWithLove||'')}" placeholder="${escapeHtml(state.settings.labelWithLove||'with love')}"></div>
             </div>
           </div>
 
@@ -7072,22 +7241,28 @@ function openRecipeDrawer(id){
 
           <div class="field">
             <label>Page layout</label>
-            <select id="dLayout">
-              ${LAYOUT_DEFS.map(l=>`<option value="${l.id}" ${r.layout===l.id?'selected':''}>${l.label}</option>`).join('')}
-            </select>
+            <input type="hidden" id="dLayout" value="${r.layout}">
+            <button type="button" class="layout-picker-trigger" id="dLayoutTrigger">
+              <span class="lpt-thumb" id="dLayoutTriggerThumb">${layoutDiagramSvg(layoutDef(r.layout))}</span>
+              <span class="lpt-text">
+                <span class="lpt-label" id="dLayoutTriggerLabel">${escapeHtml(layoutDef(r.layout).short)}</span>
+                <span class="lpt-change">Change layout &rsaquo;</span>
+              </span>
+            </button>
             <span class="note">Pick whichever fits this recipe's length and whether you have a dish photo — change it any time. Layouts with an image need a recipe photo uploaded above to show anything but a soft placeholder. "Half page" works best for genuinely short recipes (a handful of ingredients and steps) and doesn't show a guest photo/message — if this recipe sits next to another half-page recipe in the same category, they'll automatically share one page; otherwise it gets a page to itself with room to spare below it. Use the ↑/↓ arrows in the Recipes list to control which recipe that is.</span>
           </div>
 
-          <div class="row" style="margin-top:22px;">
-            <button class="btn accent" id="dSave">Save recipe</button>
-            <button class="btn secondary" id="dCancel">Cancel</button>
-            <span class="spacer"></span>
-            ${!isNew?'<button class="btn danger" id="dDelete">Delete</button>':''}
-          </div>
         </div>
         <div class="drawer-preview" style="--mp-scale:0.38;">
           <div class="drawer-preview-pages" id="drawerRecipePreviewPages"></div>
         </div>
+      </div>
+
+      <div class="drawer-footer" id="drawerFooter">
+        <button class="btn accent" id="dSave">Save recipe</button>
+        <button class="btn secondary" id="dCancel">Cancel</button>
+        <span class="spacer"></span>
+        ${!isNew?'<button class="btn danger" id="dDelete">Delete</button>':''}
       </div>
     </div>
   </div>`;
@@ -7097,10 +7272,112 @@ function openRecipeDrawer(id){
   // clicked (see currentDraftRecipe below), so saving the project mid-edit
   // would silently leave out whatever's still sitting in this drawer.
   document.body.classList.add('drawer-open');
-  const close = ()=>{ root.innerHTML=''; document.body.classList.remove('drawer-open'); };
-  document.getElementById('drawerClose').onclick = close;
-  document.getElementById('dCancel').onclick = close;
-  document.getElementById('drawerBackdrop').onclick = e=>{ if(e.target.id==='drawerBackdrop') close(); };
+
+  // Snapshot of every field this drawer started with, taken the instant it
+  // renders (before the user can touch anything). currentDraftRecipe (below)
+  // already covers every field Mash needs tracked — name, category,
+  // contributor, ingredients, method, serves, the three custom-word fields,
+  // message, layout, and both photos plus their positions — so comparing its
+  // live output against this snapshot is all drawerHasUnsavedChanges needs.
+  const drawerOpenSnapshot = JSON.stringify(currentDraftRecipe());
+  function drawerHasUnsavedChanges(){
+    return JSON.stringify(currentDraftRecipe()) !== drawerOpenSnapshot;
+  }
+
+  // Esc-to-close for the drawer itself. Bails out if a sub-modal (photo
+  // reposition, the collage editor, the AI-prompt builder, the recipe-preview
+  // enlarge overlay, the unsaved-changes dialog below, etc.) is currently open
+  // on top of the drawer — those all share the .reposition-backdrop class, and
+  // each handles its own Esc, so the drawer must not also react underneath it.
+  function onDrawerKeydown(e){
+    if(e.key!=='Escape') return;
+    if(document.querySelector('.reposition-backdrop')) return;
+    attemptClose();
+  }
+
+  // Separate from, and additive with, the project-level unsaved-changes
+  // warning (lastSavedSnapshot/hasUnsavedChanges and its own beforeunload
+  // listener, above) — that one only watches state.recipes, which this
+  // drawer doesn't touch until "Save recipe" is clicked, so it can't see
+  // in-progress edits sitting here. The browser shows its native prompt if
+  // *any* beforeunload listener calls preventDefault(), so this one can be
+  // added on open and removed on close without touching that other mechanism.
+  function drawerBeforeUnload(e){
+    if(drawerHasUnsavedChanges()){
+      e.preventDefault();
+      e.returnValue = 'You have unsaved changes to this recipe — leave without saving?';
+    }
+  }
+
+  const close = ()=>{
+    root.innerHTML='';
+    document.body.classList.remove('drawer-open');
+    document.removeEventListener('keydown', onDrawerKeydown);
+    window.removeEventListener('beforeunload', drawerBeforeUnload);
+  };
+
+  // Shared by the main "Save recipe" button and the unsaved-changes dialog's
+  // own "Save" option, so both go through identical validation/field-writing.
+  // Returns false (and leaves everything open) if the Serves field is still
+  // unfilled, matching the pre-existing single-button validation behavior.
+  function doSaveRecipe(){
+    const servesEl = document.getElementById('dServes');
+    if(!servesEl.checkValidity()){ servesEl.reportValidity(); return false; }
+    r.name = document.getElementById('dName').value.trim() || 'Untitled Recipe';
+    r.category = document.getElementById('dCategory').value;
+    r.contributor = document.getElementById('dContributor').value.trim();
+    r.ingredients = linesOf(document.getElementById('dIngredients').value);
+    r.method = linesOf(document.getElementById('dMethod').value);
+    r.serves = servesEl.value;
+    r.labelIngredients = document.getElementById('dLabelIngredients').value.trim();
+    r.labelMethod = document.getElementById('dLabelMethod').value.trim();
+    r.labelServes = document.getElementById('dLabelServes').value.trim();
+    r.labelWithLove = document.getElementById('dLabelWithLove').value.trim();
+    r.message = document.getElementById('dMessage').value.trim();
+    r.layout = document.getElementById('dLayout').value;
+    if(isNew) state.recipes.push(r);
+    toast('Saved ✓');
+    return true;
+  }
+
+  // "You have unsaved changes to this recipe." — shown by attemptClose()
+  // whenever a close is attempted with changes still sitting in the drawer.
+  // Esc or a click outside this dialog counts as "Keep editing" (does
+  // nothing), never as a discard.
+  function showUnsavedDialog(){
+    const host = document.createElement('div');
+    host.className = 'reposition-backdrop drawer-unsaved-backdrop';
+    host.innerHTML = `
+      <div class="reposition-modal drawer-unsaved-modal">
+        <h3>You have unsaved changes to this recipe.</h3>
+        <div class="row">
+          <button type="button" class="btn secondary small" id="duKeep">Keep editing</button>
+          <button type="button" class="btn danger small" id="duDiscard">Don't save</button>
+          <button type="button" class="btn accent small" id="duSave">Save</button>
+        </div>
+      </div>`;
+    document.body.appendChild(host);
+    const dismiss = ()=>{ host.remove(); document.removeEventListener('keydown', onDialogKeydown); };
+    function onDialogKeydown(e){ if(e.key==='Escape') dismiss(); }
+    document.addEventListener('keydown', onDialogKeydown);
+    host.onclick = e=>{ if(e.target===host) dismiss(); };
+    document.getElementById('duKeep').onclick = dismiss;
+    document.getElementById('duDiscard').onclick = ()=>{ dismiss(); close(); render(); };
+    document.getElementById('duSave').onclick = ()=>{
+      if(doSaveRecipe()){ dismiss(); close(); render(); }
+    };
+  }
+
+  function attemptClose(){
+    if(drawerHasUnsavedChanges()){ showUnsavedDialog(); return; }
+    close();
+  }
+
+  document.getElementById('drawerClose').onclick = attemptClose;
+  document.getElementById('dCancel').onclick = attemptClose;
+  document.getElementById('drawerBackdrop').onclick = e=>{ if(e.target.id==='drawerBackdrop') attemptClose(); };
+  document.addEventListener('keydown', onDrawerKeydown);
+  window.addEventListener('beforeunload', drawerBeforeUnload);
 
   // Builds a plain recipe-shaped object from whatever's currently typed into
   // the drawer's fields (not yet saved onto r), so the live preview reflects
@@ -7117,6 +7394,7 @@ function openRecipeDrawer(id){
       labelIngredients: document.getElementById('dLabelIngredients').value.trim(),
       labelMethod: document.getElementById('dLabelMethod').value.trim(),
       labelServes: document.getElementById('dLabelServes').value.trim(),
+      labelWithLove: document.getElementById('dLabelWithLove').value.trim(),
       message: document.getElementById('dMessage').value.trim(),
       recipeImage: r.recipeImage,
       recipeImagePosition: r.recipeImagePosition,
@@ -7228,12 +7506,89 @@ function openRecipeDrawer(id){
     window.addEventListener('resize', layout);
   }
   document.getElementById('drawerRecipePreviewPages').addEventListener('click', openRecipePreviewEnlarge);
-  ['dName','dContributor','dIngredients','dMethod','dMessage','dLabelIngredients','dLabelMethod','dLabelServes'].forEach(id=>{
+  ['dName','dContributor','dIngredients','dMethod','dMessage','dLabelIngredients','dLabelMethod','dLabelServes','dLabelWithLove'].forEach(id=>{
     document.getElementById(id).oninput = updateDrawerPreview;
   });
-  ['dCategory','dServes','dLayout'].forEach(id=>{
+  ['dCategory','dServes'].forEach(id=>{
     document.getElementById(id).onchange = updateDrawerPreview;
   });
+
+  // Visual layout picker (round, 2026-12-11), replacing the old <select> —
+  // #dLayout is now a hidden input the rest of this function already reads
+  // (doSaveRecipe, currentDraftRecipe, currentRecipePhotoRatio) unchanged;
+  // only how its value gets SET is new.
+  function refreshLayoutTrigger(){
+    const def = layoutDef(document.getElementById('dLayout').value);
+    document.getElementById('dLayoutTriggerThumb').innerHTML = layoutDiagramSvg(def);
+    document.getElementById('dLayoutTriggerLabel').textContent = def.short;
+  }
+  // Mirrors autoLayoutFor(r) (used when a recipe arrives from the host with
+  // no layout at all) but reads the drawer's own live, possibly-unsaved
+  // fields — so picking "Auto" reflects a photo just uploaded or text just
+  // typed in this session, not only what's already saved on r.
+  function resolveAutoLayout(){
+    if(r.recipeImage) return 'top-center';
+    const lineCount = linesOf(document.getElementById('dIngredients').value).length + linesOf(document.getElementById('dMethod').value).length;
+    return lineCount <= 10 ? 'half-plain' : 'full-plain';
+  }
+  // hasPhoto gently dims (never disables — still clickable, per spec) any
+  // layout that needs a recipe photo when this recipe doesn't have one yet,
+  // so a dish photo added later still shows correctly without re-picking.
+  function layoutPickerCardHtml(def, currentId, hasPhoto){
+    const needsPhoto = !!def.imgW;
+    const dimmed = needsPhoto && !hasPhoto;
+    const title = dimmed ? `${def.label} — needs a recipe photo uploaded above to show more than a soft placeholder` : def.label;
+    return `<button type="button" class="lp-card ${def.id===currentId?'active':''} ${dimmed?'dimmed':''}" data-id="${def.id}" title="${escapeHtml(title)}">
+      <span class="lp-card-thumb">${layoutDiagramSvg(def)}</span>
+      <span class="lp-card-label">${escapeHtml(def.short)}</span>
+    </button>`;
+  }
+  function openLayoutPicker(currentId, onPick){
+    const hasPhoto = !!r.recipeImage;
+    const host = document.createElement('div');
+    host.className = 'reposition-backdrop layout-picker-backdrop';
+    const groupsHtml = LAYOUT_GROUPS.map(g=>`
+      <div class="lp-group">
+        <div class="lp-group-title">${escapeHtml(g.title)}</div>
+        <div class="lp-group-grid">${g.ids.map(id=>layoutPickerCardHtml(layoutDef(id), currentId, hasPhoto)).join('')}</div>
+      </div>`).join('');
+    host.innerHTML = `
+      <div class="reposition-modal layout-picker-modal">
+        <div class="drawer-head" style="margin-bottom:6px;">
+          <h3>Choose a layout</h3>
+          <button type="button" class="close-x" id="lpClose">&times;</button>
+        </div>
+        <span class="hint" style="display:block; margin-bottom:14px;">Hover any card for its full description.</span>
+        <div class="lp-group">
+          <div class="lp-group-title">Auto</div>
+          <div class="lp-group-grid">
+            <button type="button" class="lp-card" data-id="auto" title="Picks a sensible layout for you based on whether this recipe has a photo and how long it is.">
+              <span class="lp-card-thumb layout-diagram-auto">✨</span>
+              <span class="lp-card-label">Auto</span>
+            </button>
+          </div>
+        </div>
+        ${groupsHtml}
+      </div>`;
+    document.body.appendChild(host);
+    const close = ()=> host.remove();
+    host.onclick = e=>{ if(e.target===host) close(); };
+    host.querySelector('#lpClose').onclick = close;
+    host.querySelectorAll('.lp-card').forEach(btn=>{
+      btn.onclick = ()=>{
+        const id = btn.dataset.id==='auto' ? resolveAutoLayout() : btn.dataset.id;
+        onPick(id);
+        close();
+      };
+    });
+  }
+  document.getElementById('dLayoutTrigger').onclick = ()=>{
+    openLayoutPicker(document.getElementById('dLayout').value, (id)=>{
+      document.getElementById('dLayout').value = id;
+      refreshLayoutTrigger();
+      updateDrawerPreview();
+    });
+  };
 
   function wireUpload(inputId, tileId, setter, afterRewire, kind){
     const wire = ()=>{
@@ -7252,7 +7607,7 @@ function openRecipeDrawer(id){
           return;
         }
         setter(url);
-        setUploadingState(document.getElementById(tileId), false);   // Tableau fix 11 Dec: the overlay stayed on after a successful upload
+        setUploadingState(document.getElementById(tileId), false);
         document.getElementById(tileId).innerHTML = `<img src="${url}">${repositionButtonHtml()}${removePhotoButtonHtml()}<input type="file" accept="image/*" id="${inputId}">`;
         wire();
         wireRemove();
@@ -7332,21 +7687,7 @@ function openRecipeDrawer(id){
   }
 
   document.getElementById('dSave').onclick = ()=>{
-    const servesEl = document.getElementById('dServes');
-    if(!servesEl.checkValidity()){ servesEl.reportValidity(); return; }
-    r.name = document.getElementById('dName').value.trim() || 'Untitled Recipe';
-    r.category = document.getElementById('dCategory').value;
-    r.contributor = document.getElementById('dContributor').value.trim();
-    r.ingredients = linesOf(document.getElementById('dIngredients').value);
-    r.method = linesOf(document.getElementById('dMethod').value);
-    r.serves = servesEl.value;
-    r.labelIngredients = document.getElementById('dLabelIngredients').value.trim();
-    r.labelMethod = document.getElementById('dLabelMethod').value.trim();
-    r.labelServes = document.getElementById('dLabelServes').value.trim();
-    r.message = document.getElementById('dMessage').value.trim();
-    r.layout = document.getElementById('dLayout').value;
-    if(isNew) state.recipes.push(r);
-    close(); render();
+    if(doSaveRecipe()){ close(); render(); }
   };
 
   updateDrawerPreview();
@@ -8614,7 +8955,7 @@ function renderHalfSplitPage(top, bottom, startFolio, c, bandText, gapFiller){
     const labelIngredients = labelIngredientsFor(r);
     const labelMethod = labelMethodFor(r);
     const ingHtml = `<ul class="ing-list">${r.ingredients.length ? r.ingredients.map(i=>`<li>${escapeHtml(formatFractions(i))}</li>`).join('') : '<li style="opacity:.4;">No ingredients listed</li>'}</ul>`;
-    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${r.method.map((m,i)=>`<li data-num="${i+1}">${escapeHtml(formatFractions(sentenceCase(m)))}</li>`).join('')}</ol>` : '';
+    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${r.method.map((m,i)=>`<li data-num="${i+1}">${escapeHtml(formatFractions(sentenceCase(stripLeadingStepNumber(m))))}</li>`).join('')}</ol>` : '';
     return `<div class="half-slot" data-recipe-id="${r.id}">
       <div class="half-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
       <div class="half-content">
@@ -8655,16 +8996,23 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, gapFiller){
   const s = state.settings;
   const labelIngredients = labelIngredientsFor(r);
   const labelMethod = labelMethodFor(r);
-  const labelWithLove = escapeHtml(s.labelWithLove||'with love');
+  const labelWithLove = labelWithLoveFor(r);
   const def = layoutDef(layoutId);
   const rbHeight = state.settings.recipeBandHeight!=null ? state.settings.recipeBandHeight : 30;
   const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText}; --rb-height:${rbHeight}mm;`;
   const bandScriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' class="script-face"' : '';
   const ingList = (twoCol)=>`<ul class="ing-list ${twoCol?'two-col':''}">${r.ingredients.map(i=>`<li>${escapeHtml(formatFractions(i))}</li>`).join('') || '<li style="opacity:.4;">No ingredients listed</li>'}</ul>`;
-  const methList = (twoCol, extraAttrs='')=>`<ol class="method-list ${twoCol?'two-col':''}" ${extraAttrs}>${r.method.length ? r.method.map((m,i)=>`<li data-num="${i+1}">${escapeHtml(formatFractions(sentenceCase(m)))}</li>`).join('') : '<li data-num="1" style="opacity:.4;">No method listed</li>'}</ol>`;
+  const methList = (twoCol, extraAttrs='')=>`<ol class="method-list ${twoCol?'two-col':''}" ${extraAttrs}>${r.method.length ? r.method.map((m,i)=>`<li data-num="${i+1}">${escapeHtml(formatFractions(sentenceCase(stripLeadingStepNumber(m))))}</li>`).join('') : '<li data-num="1" style="opacity:.4;">No method listed</li>'}</ol>`;
+  // No guest photo: skip the circle placeholder entirely rather than
+  // showing an empty one — a recipe with no guest+bride photo (common; not
+  // every contributor sends one) reads oddly with a big blank grey circle
+  // next to a one-line message. The text block centres itself in the space
+  // instead. Shared by the live drawer preview, the Preview tab and the
+  // exported PDF — all three go through this one function.
+  const hasGuestPhoto = !!r.guestImage;
   const quoteBox = r.message || r.contributor ? `
-    <div class="quote-box" data-flow="quote">
-      ${r.guestImage ? `<span class="qb-photo"><img class="qb-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : `<div class="qb-photo placeholder"></div>`}
+    <div class="quote-box ${hasGuestPhoto?'':'no-photo'}" data-flow="quote">
+      ${hasGuestPhoto ? `<span class="qb-photo"><img class="qb-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
       <div class="qb-text">
         ${escapeHtml(r.message)}
         ${r.contributor?`<div class="qb-sign">${labelWithLove}, ${escapeHtml(r.contributor)}</div>`:''}
