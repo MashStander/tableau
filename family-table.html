@@ -7252,6 +7252,7 @@ function openRecipeDrawer(id){
           return;
         }
         setter(url);
+        setUploadingState(document.getElementById(tileId), false);   // Tableau fix 11 Dec: the overlay stayed on after a successful upload
         document.getElementById(tileId).innerHTML = `<img src="${url}">${repositionButtonHtml()}${removePhotoButtonHtml()}<input type="file" accept="image/*" id="${inputId}">`;
         wire();
         wireRemove();
