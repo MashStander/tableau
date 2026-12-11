@@ -902,17 +902,45 @@ table.data-table .icon-btn[disabled]{opacity:0.3; cursor:default;}
   display:flex; align-items:center; justify-content:center;
   height:60px; background:#fffdfa; color:#2b2b26; overflow:hidden; padding:0 6px;
 }
-.swatch .pairing-blurb{display:block; padding:0 9px 7px; margin-top:-4px; font-size:10px; font-weight:400; color:var(--muted);}
+/* min-height (round, 2026-12-08 fix): "Classic"/"Modern"'s longer font-name
+   lists wrap to 2 lines while "Romantic"/"Relaxed" fit on 1 — reserving
+   room for 2 lines on every card regardless keeps the "Preview a full
+   page →" button underneath it at the same Y position on all four cards,
+   instead of sitting higher on whichever cards happen to wrap to 1 line. */
+.swatch .pairing-blurb{display:block; padding:0 9px 7px; margin-top:-4px; font-size:10px; line-height:1.35; min-height:3.5em; font-weight:400; color:var(--muted);}
 .swatch .pairing-default-tag{display:inline-block; margin-left:5px; font-size:9.5px; font-weight:700; color:var(--sage-deep); text-transform:uppercase; letter-spacing:.04em;}
 /* Round 4 (2026-12-03): each font-pairing card now shows a small real
    recipe page (via pairingCardPreviewHtml()) instead of one word in the
    pairing's cover-name font — a single "Margot" couldn't show what the
    ingredients list, the headings or the guest note actually look like.
-   Wider than the plain-colour .swatch cards to fit that page shape. */
-#fontPairingRow{display:flex; flex-wrap:wrap; gap:14px;}
+   Wider than the plain-colour .swatch cards to fit that page shape.
+   align-items:flex-start (round, 2026-12-08 fix) so all four cards line up
+   at the top and stay their own natural height — the selected card's
+   border is a colour change only (2px either way, see .swatch.active),
+   never a size change, so picking one never shifts or grows it. */
+#fontPairingRow{display:flex; flex-wrap:wrap; align-items:flex-start; gap:14px;}
 #fontPairingRow .swatch{width:180px;}
-.pairing-card-preview{display:flex; justify-content:center; padding:10px 0 2px; background:#fffdfa;}
+.pairing-card-preview{position:relative; display:flex; justify-content:center; padding:10px 0 2px; background:#fffdfa;}
 .pairing-card-preview .mini-preview-outer{box-shadow:0 0 0 1px rgba(40,32,10,0.15); border-radius:1px;}
+/* Hover/focus zoom (round, 2026-12-08): same opacity/visibility toggle used
+   by the cover/category thumbnails elsewhere (.zoom-preview/.ctt-popup), but
+   fixed-centred in the viewport rather than anchored above/below the card —
+   a ~2.5x full page (about 440x620px) is too tall to reliably float next to
+   a card that can sit anywhere on the Design tab (often near the top, with
+   nowhere for an upward popup to go) without running off the top or bottom
+   of the screen. Centring in the viewport works regardless of the card's
+   position or how far the page is scrolled, and still never shifts the
+   row's own layout (position:fixed is out of flow). Reuses the exact same
+   rendered page (see pairingCardPreviewHtml) at a bigger --mp-scale, never a
+   second, possibly-different render. */
+.pairing-zoom-preview{
+  position:fixed; z-index:96; top:50%; left:50%; transform:translate(-50%,-50%) scale(0.97);
+  box-shadow:0 24px 60px rgba(20,17,10,0.4); border:4px solid #fff; border-radius:3px;
+  background:#fff; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .14s, transform .14s;
+}
+.pairing-swatch:hover .pairing-zoom-preview, .pairing-swatch:focus-visible .pairing-zoom-preview{
+  opacity:1; visibility:visible; transform:translate(-50%,-50%) scale(1);
+}
 .pairing-preview-btn{
   display:block; width:100%; background:none; border:none; border-top:1px solid var(--line);
   padding:7px 9px; margin-top:2px; font-size:11px; font-weight:600; color:var(--sage-deep);
@@ -1147,6 +1175,26 @@ body.drawer-open .fab-save{display:none;}
 .reposition-btn:hover{background:rgba(30,28,20,.9);}
 .remove-photo-btn{left:6px; right:auto; background:rgba(150,45,35,.78);}
 .remove-photo-btn:hover{background:rgba(150,45,35,.92);}
+
+/* Edit-recipe drawer: click-to-enlarge live preview (round, 2026-12-08).
+   The small preview's own .mini-preview-outer(s) get cloned as-is (see
+   openRecipePreviewEnlarge()) into this overlay and just rescaled bigger —
+   never re-rendered — so the enlarged view is guaranteed to show exactly
+   what the small preview showed, watermark included. Reuses the same
+   .reposition-backdrop dim/centring base as every other modal here. */
+.drawer-preview .mini-preview-outer{cursor:zoom-in;}
+.recipe-preview-enlarge-backdrop{z-index:95;}
+.recipe-preview-enlarge-close{
+  position:fixed; top:18px; right:22px; width:40px; height:40px; border-radius:50%;
+  background:#fff; border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,0.3);
+  font-size:22px; line-height:1; color:var(--ink,#2b2b26); cursor:pointer; z-index:101;
+  display:flex; align-items:center; justify-content:center;
+}
+.recipe-preview-enlarge-close:hover{background:var(--panel);}
+.recipe-preview-enlarge-pages{display:flex; gap:28px; align-items:flex-start; justify-content:center; max-width:100%; max-height:100%;}
+.recipe-preview-enlarge-page-wrap{display:flex; flex-direction:column; align-items:center; gap:8px;}
+.recipe-preview-enlarge-page-wrap .mini-preview-outer{box-shadow:0 20px 60px rgba(0,0,0,0.45);}
+.recipe-preview-enlarge-page-wrap .mini-preview-label{color:#fff; opacity:.85;}
 
 /* Collage editor — reuses the same backdrop styling as the photo-reposition
    modal (see .reposition-backdrop above) but needs more room for a layout
@@ -4204,7 +4252,7 @@ const STEP_DEFS = [
 function stepDefsActive(){ return isHosted() ? STEP_DEFS.filter(s=>s.id!=='import') : STEP_DEFS; }
 
 const EXTRA_PAGES = {
-  example: {label:'Example Book', hint:'Video · 39s', title:'Example book', desc:'A 51-second walkthrough of a finished recipe book, so you know what you’re building toward.'}
+  example: {label:'Example Book', hint:'Video · 39s', title:'Example book', desc:'A 39-second walkthrough of a finished recipe book, so you know what you’re building toward.'}
 };
 
 function renderShell(){
@@ -4935,8 +4983,13 @@ const SAMPLE_RECIPE = {
 function miniPreviewWrap(innerPageHtml, c){
   return `<div class="mini-preview-scale" style="--b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}">${pageWrap(innerPageHtml, '', '', '')}</div>`;
 }
-function miniPreviewWrapRaw(fullPageWrapHtml, c){
-  return `<div class="mini-preview-scale" style="--b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}">${fullPageWrapHtml}</div>`;
+// `varsOverride` (optional): a pre-baked "--f-…/--sz-…" string to use instead
+// of the book's own current fonts/sizes — see renderSampleRecipeForPairing()
+// below, which needs each font-pairing card to always show THAT pairing's
+// fonts regardless of which pairing the book currently has active.
+function miniPreviewWrapRaw(fullPageWrapHtml, c, varsOverride){
+  const vars = varsOverride!=null ? varsOverride : `${fontVarsStyle()} ${sizeVarsStyle()}`;
+  return `<div class="mini-preview-scale" style="--b-text:${c.text}; ${vars}">${fullPageWrapHtml}</div>`;
 }
 // Re-renders every live mini preview currently on screen from the latest
 // state — called after any edit anywhere on the Design tab, since font/size
@@ -5554,7 +5607,7 @@ function renderDesign(body, actions){
       <div class="sec-body">
         <div class="swatches" id="fontPairingRow">
           ${Object.entries(FONT_PAIRINGS).map(([key,p])=>`
-            <div class="swatch pairing-swatch ${s.fontPairing===key?'active':''}" data-pairing="${key}" title="${escapeHtml(p.blurb)}">
+            <div class="swatch pairing-swatch ${s.fontPairing===key?'active':''}" data-pairing="${key}" title="${escapeHtml(p.blurb)}" tabindex="0">
               ${pairingCardPreviewHtml(key, colors, bandText)}
               <span class="label">${escapeHtml(p.label)}${p.isDefault?'<span class="pairing-default-tag">Default</span>':''}</span>
               <span class="pairing-blurb">${escapeHtml(p.blurb)}</span>
@@ -6743,26 +6796,46 @@ function openCoverChoiceModal(tplId){
 // state.settings is undone again straight after, so calling this to render
 // four different cards in a row never leaks one pairing's sizes into the
 // next, and never actually changes the book's pairing just by looking.
+//
+// Also returns `varsStyle` — the "--f-…/--sz-…" CSS variable string captured
+// WHILE this pairing was temporarily active (round, 2026-12-08 fix): the
+// caller must bake this into that card's own wrapper via miniPreviewWrapRaw's
+// varsOverride, rather than letting the wrapper compute fresh vars itself —
+// by the time a caller gets around to wrapping `html`, the try/finally below
+// has already restored the book's REAL pairing, so a wrapper computing vars
+// "fresh" at that point would always show the book's active pairing instead
+// of this card's own one. That was the bug: every card still rendered with
+// whichever pairing the book actually had selected.
 function renderSampleRecipeForPairing(key, c, bandText){
   const p = FONT_PAIRINGS[key];
-  if(!p) return '';
+  if(!p) return {html:'', varsStyle:''};
   const s = state.settings;
   const savedFonts = s.fonts, savedSizes = s.sizes, savedPairing = s.fontPairing;
-  let html = '';
+  let html = '', varsStyle = '';
   try{
     applyFontPairing(key);
     html = renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'full-plain', 1, c, bandText);
+    varsStyle = `${fontVarsStyle()} ${sizeVarsStyle()}`;
   } finally {
     s.fonts = savedFonts; s.sizes = savedSizes; s.fontPairing = savedPairing;
   }
-  return html;
+  return {html, varsStyle};
 }
 // Small thumbnail-sized version for the picker card itself — a local
 // --mp-scale override (not the page-wide one used by the real live
 // previews) keeps four of these side by side at a sensible card size.
+// Also builds the larger hover-zoom popup (round, 2026-12-08) right beside
+// it, reusing the exact same rendered html/varsStyle so the zoomed version
+// is pixel-identical to the small one, just bigger — never a second,
+// possibly-different render.
 function pairingCardPreviewHtml(key, c, bandText){
-  const html = renderSampleRecipeForPairing(key, c, bandText);
-  return `<div class="pairing-card-preview"><div class="mini-preview-outer" style="--mp-scale:0.22;">${miniPreviewWrapRaw(html, c)}</div></div>`;
+  const { html, varsStyle } = renderSampleRecipeForPairing(key, c, bandText);
+  return `<div class="pairing-card-preview">
+    <div class="mini-preview-outer" style="--mp-scale:0.22;">${miniPreviewWrapRaw(html, c, varsStyle)}</div>
+    <div class="pairing-zoom-preview" aria-hidden="true">
+      <div class="mini-preview-outer" style="--mp-scale:0.55;">${miniPreviewWrapRaw(html, c, varsStyle)}</div>
+    </div>
+  </div>`;
 }
 // "Preview a full page" popup (round 4, 2026-12-03) — a bride could only
 // judge a font pairing from one word ("Margot") in the old picker; this
@@ -6773,7 +6846,7 @@ function openFontPairingPreview(key){
   if(!p) return;
   const c = activeColors();
   const bandText = c.heading || contrastText(c.accentDeep || c.accent);
-  const html = renderSampleRecipeForPairing(key, c, bandText);
+  const { html, varsStyle } = renderSampleRecipeForPairing(key, c, bandText);
   const isActive = state.settings.fontPairing === key;
 
   const backdrop = document.createElement('div');
@@ -6785,7 +6858,7 @@ function openFontPairingPreview(key){
     <div class="reposition-modal font-pairing-preview-modal">
       <h3>${escapeHtml(p.label)} <span class="cover-choice-note">— ${escapeHtml(p.blurb)}</span></h3>
       <p class="hint">A sample recipe page, set in this pairing's own fonts and sizes.</p>
-      <div class="font-pairing-preview-page"><div class="mini-preview-outer">${miniPreviewWrapRaw(html, c)}</div></div>
+      <div class="font-pairing-preview-page"><div class="mini-preview-outer">${miniPreviewWrapRaw(html, c, varsStyle)}</div></div>
       ${p.warning ? `<p class="hint" style="color:var(--sage-deep);">⚠ ${escapeHtml(p.warning)}</p>` : ''}
       <div class="row" style="margin-top:14px;">
         <button type="button" class="btn secondary small" id="fppClose">Close</button>
@@ -6850,7 +6923,7 @@ function renderRecipes(body, actions){
         <td><b>${escapeHtml(r.name)}</b>${missing?` <span class="badge warn">check content</span>`:''}</td>
         <td>${escapeHtml(r.contributor||'—')}</td>
         <td><span class="badge ${def.pages===2?'spread':'standard'}">${def.short}</span></td>
-        <td>${r.guestImage ? '<span class="badge ok">guest photo ✓</span>' : '<span class="badge warn">no guest photo</span>'}</td>
+        <td>${r.guestImage ? '<span class="badge ok">guest photo ✓</span>' : ''}</td>
         <td style="white-space:nowrap;">
           <button class="icon-btn" data-move="up" data-id="${r.id}" title="Move up within ${escapeHtml(cat)}" ${atTop?'disabled':''}>↑</button>
           <button class="icon-btn" data-move="down" data-id="${r.id}" title="Move down within ${escapeHtml(cat)}" ${atBottom?'disabled':''}>↓</button>
@@ -7064,10 +7137,14 @@ function openRecipeDrawer(id){
     // chunks — split them apart so each page gets its own preview box instead
     // of being clipped by a single one-page-sized frame.
     const pageChunks = rawHtml.split(/(?=<div class="sheet-wrap">)/).filter(s=>s.trim());
+    // "Click to enlarge" (round, 2026-12-08): the whole preview area is
+    // clickable (cursor:zoom-in, see .drawer-preview .mini-preview-outer),
+    // opening openRecipePreviewEnlarge() below. For a 2-page spread, "Page N
+    // of M" is kept (still useful) with the same hint appended.
     container.innerHTML = pageChunks.map((chunk, i)=>`
       <div>
         <div class="mini-preview-outer">${miniPreviewWrapRaw(chunk, c)}</div>
-        <div class="mini-preview-label">${pageChunks.length>1 ? `Page ${i+1} of ${pageChunks.length}` : 'Live preview'}</div>
+        <div class="mini-preview-label">${pageChunks.length>1 ? `Page ${i+1} of ${pageChunks.length} &middot; Click to enlarge` : 'Click to enlarge'}</div>
       </div>
     `).join('');
     // If a previous keystroke's flow pass hasn't run yet, drop it — running
@@ -7077,6 +7154,80 @@ function openRecipeDrawer(id){
     if(drawerPreviewRAF) cancelAnimationFrame(drawerPreviewRAF);
     drawerPreviewRAF = requestAnimationFrame(()=>{ flowSpreadMethodPages(); drawerPreviewRAF = null; });
   }
+  // Opens the exact current preview (post-flow — see the rAF above) as big
+  // as fits the screen, A4 proportions kept. Clones the live .mini-preview-
+  // outer node(s) rather than re-rendering, so this is guaranteed pixel-
+  // identical to the small preview, watermark included — a display-only
+  // change, nothing here touches state, ftGetBook() or ftLoadBook().
+  function openRecipePreviewEnlarge(){
+    const container = document.getElementById('drawerRecipePreviewPages');
+    if(!container) return;
+    const pageEls = [...container.children];
+    if(!pageEls.length) return;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'reposition-backdrop recipe-preview-enlarge-backdrop';
+    document.body.appendChild(backdrop);
+    function close(){
+      backdrop.remove();
+      document.removeEventListener('keydown', onKeydown);
+      window.removeEventListener('resize', layout);
+    }
+    function onKeydown(e){ if(e.key==='Escape') close(); }
+    document.addEventListener('keydown', onKeydown);
+
+    backdrop.innerHTML = `
+      <button type="button" class="recipe-preview-enlarge-close" id="rpeClose" aria-label="Close">&times;</button>
+      <div class="recipe-preview-enlarge-pages" id="rpePages"></div>`;
+    backdrop.querySelector('#rpeClose').onclick = close;
+    backdrop.onclick = e=>{ if(e.target===backdrop) close(); };
+
+    const pagesEl = backdrop.querySelector('#rpePages');
+    const n = pageEls.length;
+    pageEls.forEach((pageWrapperEl, i)=>{
+      const outer = pageWrapperEl.querySelector('.mini-preview-outer');
+      if(!outer) return;
+      const clone = outer.cloneNode(true);
+      const wrap = document.createElement('div');
+      wrap.className = 'recipe-preview-enlarge-page-wrap';
+      wrap.appendChild(clone);
+      if(n>1){
+        const label = document.createElement('div');
+        label.className = 'mini-preview-label';
+        label.textContent = `Page ${i+1} of ${n}`;
+        wrap.appendChild(label);
+      }
+      pagesEl.appendChild(wrap);
+    });
+
+    // As big as fits the screen at true A4 proportions: compares a
+    // side-by-side arrangement against a stacked one (for a 2-page spread)
+    // and picks whichever lets the pages render bigger, so "side by side or
+    // one under the other" is decided automatically by what actually fits.
+    function layout(){
+      const pad = 48, closeRowH = 56;
+      const availW = window.innerWidth - pad*2;
+      const availH = window.innerHeight - pad*2 - closeRowH;
+      const mmToPx = 96/25.4;
+      const pageWpx = 210*mmToPx, pageHpx = 297*mmToPx;
+      let scale, stacked;
+      if(n<=1){
+        scale = Math.min(availW/pageWpx, availH/pageHpx);
+        stacked = false;
+      } else {
+        const sideScale = Math.min(availW/(n*pageWpx), availH/pageHpx);
+        const stackScale = Math.min(availW/pageWpx, availH/(n*pageHpx));
+        stacked = stackScale > sideScale;
+        scale = stacked ? stackScale : sideScale;
+      }
+      scale = Math.max(scale, 0.12);
+      pagesEl.style.flexDirection = stacked ? 'column' : 'row';
+      pagesEl.querySelectorAll('.mini-preview-outer').forEach(el=>{ el.style.setProperty('--mp-scale', scale); });
+    }
+    layout();
+    window.addEventListener('resize', layout);
+  }
+  document.getElementById('drawerRecipePreviewPages').addEventListener('click', openRecipePreviewEnlarge);
   ['dName','dContributor','dIngredients','dMethod','dMessage','dLabelIngredients','dLabelMethod','dLabelServes'].forEach(id=>{
     document.getElementById(id).oninput = updateDrawerPreview;
   });
