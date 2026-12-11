@@ -2681,7 +2681,8 @@ async function renderBook(){
     '<div class="bhead"><div style="margin-right:auto"><div class="muted">A recipe book for</div><div class="nm">' + esc(book.honoree) + '</div>' +
       '<div class="muted" style="margin-top:6px">' + esc(OCC[book.occasion]) + ' · ' + esc(LANG_SHORT[book.lang] || '') + (book.deadline ? ' · recipes until ' + esc(niceDate(book.deadline, 'en')) : ' · no due date') + '</div></div>' +
       '<div class="row"><span class="pill' + (open ? '' : ' closed') + '">' + (open ? 'Collecting recipes' : 'Closed') + '</span>' +
-      '<button class="btn btn-line btn-sm" id="settings">✎ Edit details</button></div></div>' +
+      '<button class="btn btn-line btn-sm" id="settings">✎ Edit details</button>' +
+      '<a class="btn btn-primary btn-sm" href="/family-table?book=' + book.id + '">Design the book →</a></div></div>' +
 
     '<div class="card"><div class="sec-label">1 · Share with guests</div>' +
       (open ? '' : '<p class="note" style="margin:0 0 12px">The form is closed, so guests can\'t send recipes. <a href="#" id="reopen">Open it again</a></p>') +
