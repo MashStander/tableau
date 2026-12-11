@@ -71,6 +71,20 @@
     .hero-video{max-width:300px;}
   }
 
+  /* scroll hint: same floating button as the Tableau homepage; fades once she starts scrolling */
+  .scroll-hint{position:fixed; left:50%; bottom:18px; margin-left:-24px; width:48px; height:48px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:rgba(255,253,250,.92); box-shadow:0 4px 16px rgba(52,56,52,.12); color:var(--sage-dark); z-index:15; transition:opacity .35s;}
+  .scroll-hint svg{animation:hintBob 2.2s ease-in-out infinite;}
+  .scroll-hint.gone{opacity:0; pointer-events:none;}
+  @keyframes hintBob{0%,100%{transform:translateY(-2px);} 50%{transform:translateY(3px);}}
+  @media (prefers-reduced-motion: reduce){ .scroll-hint svg{animation:none;} }
+  /* the example book to page through (same flipbook as on the guest form) */
+  .ex-ov{position:fixed; inset:0; background:rgba(52,56,52,.45); z-index:100; display:flex; align-items:center; justify-content:center; padding:16px;}
+  .ex-box{background:var(--paper); border-radius:14px; width:min(1013px,100%); height:min(760px,100%); display:flex; flex-direction:column; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.25);}
+  .ex-top{display:flex; align-items:center; justify-content:space-between; padding:10px 10px 10px 18px; font-size:14px; font-weight:600; color:var(--sage-dark); border-bottom:1px solid var(--line);}
+  .ex-x{font-size:26px; line-height:1; background:none; border:none; color:var(--soft); cursor:pointer; padding:2px 10px;}
+  .ex-box iframe{flex:1; width:100%; border:0;}
+  @media (max-width:600px){ .ex-ov{padding:0;} .ex-box{border-radius:0; width:100%; height:100%;} }
+  footer nav{display:flex; gap:18px; flex-wrap:wrap;}
   section{padding:72px 0;}
   section.alt{background:var(--linen);}
   .kicker{font-size:12.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--sage-dark); margin-bottom:10px;}
@@ -138,7 +152,7 @@
     </nav>
     <div class="top-right">
       <div class="lang" role="group" aria-label="Language"><button data-lang="af">AF</button><button data-lang="en">EN</button></div>
-      <a class="btn btn-ghost btn-sm" href="/recipes" data-t="signIn">Sign in</a>
+      <a class="btn btn-ghost btn-sm" href="/recipes" id="topSignIn" data-t="signIn">Sign in</a>
       <a class="btn btn-main btn-sm" href="/recipes#new" id="topStart" data-t="startShort">Start free</a>
     </div>
   </div>
@@ -151,10 +165,13 @@
       <h1 data-t="headline" data-html>A keepsake recipe book from <em>everyone</em> who loves her</h1>
       <p class="sub" data-t="subline">Collect recipes, messages and photos from family and friends with one link. Then design a beautiful printed book. No design skills needed.</p>
       <div class="ctas">
-        <a class="btn btn-main" href="/recipes#new" data-t="cta">Create your design for free</a>
+        <a class="btn btn-main js-start" href="/recipes#new" data-t="cta">Create your design for free</a>
         <a class="btn btn-ghost" href="#book" data-t="seeBook">See a finished book</a>
       </div>
       <div class="fine" data-t="heroFine">Free to collect and design · R399 once-off when you're ready to print</div>
+      <a class="scroll-hint" href="#how" aria-label="Scroll down to see more">
+        <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="24" cy="24" r="21.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 19.5l8 7 8-7M16 25.5l8 7 8-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
     </div>
     <div class="hero-video">
       <video src="family-table-assets/ft-hero-loop.mp4" poster="family-table-assets/ft-hero-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="A printed Family Table recipe book being paged through"></video>
@@ -192,6 +209,7 @@
         <li data-t="b4">A personal message from the guest, signed with their name</li>
         <li data-t="b5">In English, Afrikaans or both</li>
       </ul>
+      <button type="button" class="btn btn-ghost" id="exBtn" style="margin-top:22px" data-t="flip">Page through a whole book →</button>
     </div>
   </div>
 </section>
@@ -276,15 +294,19 @@
   <div class="wrap">
     <h2 data-t="finalTitle">Start her book today</h2>
     <p data-t="finalText">The sooner you share the link, the more recipes you'll get. Most guests need a few weeks and a friendly reminder.</p>
-    <a class="btn btn-main" href="/recipes#new" data-t="cta">Create your design for free</a>
+    <a class="btn btn-main js-start" href="/recipes#new" data-t="cta">Create your design for free</a>
     <div class="fine" style="margin-top:12px; color:var(--soft); font-size:13.5px" data-t="finalFine">Pay R399 only when you're ready to print</div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span data-t="footMade">Family Table is part of <a href="/">Tableau</a>, wedding seating and guest pages.</span>
-    <span><a href="mailto:hello@tableauevents.co.za">hello@tableauevents.co.za</a> · <a href="/terms.html" data-t="terms">Terms</a></span>
+    <span data-t="footMade">Family Table is part of <a href="/">Tableau</a>, wedding seating and guest pages. Made in South Africa.</span>
+    <nav>
+      <a href="/recipes" id="footSignIn" data-t="signIn">Sign in</a>
+      <a href="/contact.html" data-t="contact">Contact</a>
+      <a href="/terms.html" data-t="terms">Terms &amp; privacy</a>
+    </nav>
   </div>
 </footer>
 
@@ -325,15 +347,16 @@ const AF = {
   q8:'Wanneer betaal ek, en waar druk ek?', a8:'Eers wanneer jy gereed is om te druk: R399 eenmalig vir die drukgereed boek. Neem dit dan na enige drukker wat boeke druk. Soek na "hardeband boeke druk" of "print on demand books" in jou stad, en laat omtrent drie weke toe.',
   finalTitle:'Begin vandag haar boek', finalText:'Hoe gouer jy die skakel deel, hoe meer resepte kry jy. Die meeste gaste het ’n paar weke en ’n vriendelike herinnering nodig.',
   finalFine:'Betaal R399 eers wanneer jy gereed is om te druk',
-  footMade:'Family Table is deel van <a href="/">Tableau</a>, sitplekke en gastebladsye vir troues.', terms:'Bepalings'
+  footMade:'Family Table is deel van <a href="/">Tableau</a>, sitplekke en gastebladsye vir troues. Gemaak in Suid-Afrika.', terms:'Bepalings &amp; privaatheid', contact:'Kontak',
+  flip:'Blaai deur ’n hele boek →', exTitle:'’n Voorbeeldboek', scrollHint:'Rol af om meer te sien', myBooks:'My resepteboeke', openBooks:'Maak my boeke oop'
 };
 const EN = {};
-document.querySelectorAll('[data-t]').forEach(el => { EN[el.dataset.t] = el.hasAttribute('data-html') || el.dataset.t === 'footMade' ? el.innerHTML : el.textContent; });
+document.querySelectorAll('[data-t]').forEach(el => { EN[el.dataset.t] = el.hasAttribute('data-html') || el.dataset.t === 'footMade' || el.dataset.t === 'terms' ? el.innerHTML : el.textContent; });
 function setLang(l){
   const d = l === 'af' ? AF : EN;
   document.querySelectorAll('[data-t]').forEach(el => {
     const v = d[el.dataset.t]; if(v == null) return;
-    if(el.hasAttribute('data-html') || el.dataset.t === 'footMade') el.innerHTML = v; else el.textContent = v;
+    if(el.hasAttribute('data-html') || el.dataset.t === 'footMade' || el.dataset.t === 'terms') el.innerHTML = v; else el.textContent = v;
   });
   document.documentElement.lang = l;
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
@@ -344,6 +367,42 @@ let start = ((/[?&]lang=(af|en)\b/.exec(location.search) || [])[1]);
 if(!start){ try{ start = localStorage.getItem('tableauHomeLang'); }catch(e){} }
 if(!start) start = /^af/i.test(navigator.language || '') ? 'af' : 'en';
 setLang(start);
+Object.assign(EN, {exTitle:'An example book', scrollHint:'Scroll down to see more', myBooks:'My recipe books', openBooks:'Open my books'});
+let cur = start;
+function words(){ return cur === 'af' ? AF : EN; }
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => { cur = b.dataset.lang; afterLang(); }));
+/* already signed in on this device (Family Table or Tableau)? Then the buttons open her books instead */
+function signedIn(){
+  try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(/^sb-.*-auth-token$/.test(k) && localStorage.getItem(k)) return true; } }catch(e){}
+  return false;
+}
+function afterLang(){
+  const d = words();
+  document.querySelector('.scroll-hint').setAttribute('aria-label', d.scrollHint);
+  if(!signedIn()) return;
+  ['topSignIn','footSignIn'].forEach(id => { const a = document.getElementById(id); if(a){ a.textContent = d.myBooks; a.href = '/recipes'; } });
+  document.querySelectorAll('.js-start').forEach(a => { a.textContent = d.openBooks; a.href = '/recipes'; });
+  const ts = document.getElementById('topStart'); if(ts){ ts.textContent = d.openBooks; ts.href = '/recipes'; }
+}
+afterLang();
+/* the floating "scroll down" button fades once she starts scrolling */
+{ const sh = document.querySelector('.scroll-hint');
+  const onS = () => { if(window.scrollY > 60){ sh.classList.add('gone'); window.removeEventListener('scroll', onS); } };
+  window.addEventListener('scroll', onS, {passive:true}); onS(); }
+/* page through the example book (the same Simplebooklet flipbook as on the guest form) */
+const EXAMPLE_URL = 'https://simplebooklet.com/embed.php?wpKey=Pa3lPZAT7RFu7qO8S9YVZM&source=embed';
+document.getElementById('exBtn').addEventListener('click', () => {
+  const ov = document.createElement('div'); ov.className = 'ex-ov';
+  ov.innerHTML = '<div class="ex-box" role="dialog" aria-modal="true"><div class="ex-top"><span></span><button type="button" class="ex-x" aria-label="Close">×</button></div>' +
+    '<iframe src="' + EXAMPLE_URL + '" allowfullscreen></iframe></div>';
+  ov.querySelector('.ex-top span').textContent = words().exTitle;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', esc); };
+  const esc = e => { if(e.key === 'Escape') close(); };
+  ov.querySelector('.ex-x').addEventListener('click', close);
+  ov.addEventListener('click', e => { if(e.target === ov) close(); });
+  document.addEventListener('keydown', esc);
+  document.body.appendChild(ov);
+});
 // pause the moving hero for visitors who prefer less motion
 if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ const v = document.querySelector('.hero-video video'); if(v){ v.removeAttribute('autoplay'); v.pause(); } }
 })();
