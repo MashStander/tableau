@@ -922,24 +922,35 @@ table.data-table .icon-btn[disabled]{opacity:0.3; cursor:default;}
 #fontPairingRow .swatch{width:180px;}
 .pairing-card-preview{position:relative; display:flex; justify-content:center; padding:10px 0 2px; background:#fffdfa;}
 .pairing-card-preview .mini-preview-outer{box-shadow:0 0 0 1px rgba(40,32,10,0.15); border-radius:1px;}
-/* Hover/focus zoom (round, 2026-12-08): same opacity/visibility toggle used
-   by the cover/category thumbnails elsewhere (.zoom-preview/.ctt-popup), but
-   fixed-centred in the viewport rather than anchored above/below the card —
-   a ~2.5x full page (about 440x620px) is too tall to reliably float next to
+/* Hover/focus zoom (round, 2026-12-08; repositioned round, 2026-12-12 —
+   Mash found it was covering the Colours/Cover/Sections step cards at the
+   top of the Design tab): same opacity/visibility toggle used by the
+   cover/category thumbnails elsewhere (.zoom-preview/.ctt-popup), but
+   fixed in the viewport rather than anchored above/below the card — a
+   ~2.5x full page (about 440x620px) is too tall to reliably float next to
    a card that can sit anywhere on the Design tab (often near the top, with
    nowhere for an upward popup to go) without running off the top or bottom
-   of the screen. Centring in the viewport works regardless of the card's
-   position or how far the page is scrolled, and still never shifts the
-   row's own layout (position:fixed is out of flow). Reuses the exact same
-   rendered page (see pairingCardPreviewHtml) at a bigger --mp-scale, never a
-   second, possibly-different render. */
+   of the screen. Dead-centring in the viewport solved that, but on a
+   shortish browser window it landed right on top of the step-nav row
+   (".design-steps") just above the font-pairing cards — exactly the "other
+   choices" it was blocking. Anchoring a fixed distance down from the top
+   instead (clearing the main header + step-nav row in every layout this
+   tab has) fixes that directly, and the max-height+overflow pairing below
+   still guarantees it never runs off the BOTTOM on a short window either —
+   it scrolls internally instead, rather than overflowing off-screen the
+   way a dead-centred popup could. Horizontal centring is unaffected: a
+   popup this wide only ever has one axis worth worrying about running off
+   the Design tab's own content width. Reuses the exact same rendered page
+   (see pairingCardPreviewHtml) at a bigger --mp-scale, never a second,
+   possibly-different render. */
 .pairing-zoom-preview{
-  position:fixed; z-index:96; top:50%; left:50%; transform:translate(-50%,-50%) scale(0.97);
+  position:fixed; z-index:96; top:215px; left:50%; transform:translateX(-50%) scale(0.97);
+  max-height:calc(100vh - 235px); overflow:auto;
   box-shadow:0 24px 60px rgba(20,17,10,0.4); border:4px solid #fff; border-radius:3px;
   background:#fff; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .14s, transform .14s;
 }
 .pairing-swatch:hover .pairing-zoom-preview, .pairing-swatch:focus-visible .pairing-zoom-preview{
-  opacity:1; visibility:visible; transform:translate(-50%,-50%) scale(1);
+  opacity:1; visibility:visible; transform:translateX(-50%) scale(1);
 }
 .pairing-preview-btn{
   display:block; width:100%; background:none; border:none; border-top:1px solid var(--line);
@@ -1344,6 +1355,22 @@ body.drawer-open .fab-save{display:none;}
 .issue-item{display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:5px; background:#fbf3ee; border:1px solid rgba(182,80,63,0.25); color:#7d3b2c;}
 .issue-item.info{background:#f3f6ee; border-color:rgba(92,122,78,0.3); color:#3f5432;}
 .issue-item b{font-weight:700;}
+
+/* "Before you print" checklist (Export tab, round 2026-12-12) — kept
+   deliberately calm: automatic checks read as plain suggestions (a soft
+   dot, never a red warning triangle), and a found issue is just as quiet
+   as a clean one. Only the count + a "Show me" link distinguish them. */
+.chk-summary{display:inline-block; margin-left:8px; font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:20px; background:var(--panel); color:var(--muted); border:1px solid var(--line); vertical-align:middle;}
+.chk-auto-list{display:flex; flex-direction:column; gap:7px; font-size:13px; margin-top:10px;}
+.chk-row{display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:5px; background:var(--panel);}
+.chk-row .chk-icon{flex:none; width:16px; text-align:center; color:var(--muted);}
+.chk-row.ok .chk-icon{color:var(--sage-deep);}
+.chk-row .chk-text{flex:1;}
+.chk-row .chk-showme{flex:none; font-size:12.5px; font-weight:600; color:var(--sage-deep); text-decoration:none; white-space:nowrap;}
+.chk-row .chk-showme:hover{text-decoration:underline;}
+.chk-manual-list{display:flex; flex-direction:column; gap:2px; margin-top:4px;}
+.chk-tick-row{display:flex; align-items:flex-start; gap:9px; padding:7px 4px; font-size:13px; cursor:pointer; line-height:1.4;}
+.chk-tick-row input{margin-top:3px; flex:none;}
 
 /* =========================== BOOK / PREVIEW =========================== */
 .preview-toolbar{
@@ -1760,6 +1787,18 @@ body.drawer-open .fab-save{display:none;}
    side-by-side split layouts don't have this list-then-heading adjacency, so
    they're unaffected) */
 .ing-list + .sec-h{margin-top:4mm;}
+
+/* Sub-headings within Ingredients/Method (round, 2026-12-12) — "Vir die
+   vulsel:", "TOPPING" — a small bold accent-coloured heading of their own,
+   no bullet or number, a little space above to separate it from whatever
+   came before (none if it's the very first line). text-transform is
+   un-done since .ing-list otherwise forces everything lowercase. */
+.list-subheading{font-weight:700; text-transform:none !important; color:var(--b-accent-deep, var(--b-accent));}
+.ing-list li.list-subheading{margin-top:5mm;}
+.ing-list li.list-subheading:first-child{margin-top:0;}
+.method-list li.list-subheading{padding-left:0; margin-top:5mm;}
+.method-list li.list-subheading:before{content:none;}
+.method-list li.list-subheading:first-child{margin-top:0;}
 .serves-line{font-size:var(--sz-servesLine, 12pt); font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--b-accent-deep, var(--b-accent)); margin:5mm 0 0;}
 .intro-note{font-size:10pt; font-style:italic; opacity:.85; margin-bottom:5mm; line-height:1.6;}
 .pg-intro{display:flex; flex-direction:column; height:100%; box-sizing:border-box;}
@@ -1946,6 +1985,7 @@ body.drawer-open .fab-save{display:none;}
       <div>
         <h2 id="mainTitle">Import</h2>
         <p class="desc" id="mainDesc"></p>
+        <span class="issues-pill app-only" id="mainHeaderBadge" hidden></span>
       </div>
       <div class="header-right-group app-only">
         <div class="undo-redo-group" id="undoRedoGroup">
@@ -2907,7 +2947,13 @@ function freshState(){
       fillerQuotes:[],
       coverImagePosition:{x:50,y:50},
       categoryImagePositions:{},
-      guestFormUrl:''
+      guestFormUrl:'',
+      // Round, 2026-12-12: tick-box state for the Export tab's "Before you
+      // print" checklist — {tickId: true/false}. Lives under settings so it
+      // rides along with every existing save/load path (project file,
+      // ftGetBook/ftLoadBook) with no change to those functions at all;
+      // ftGetBook already hands back the whole settings object wholesale.
+      preprintChecks:{}
     },
     recipes:[],
     pageInserts:[]
@@ -3106,6 +3152,7 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.coverBleedMM==null) loaded.settings.coverBleedMM = 20;
   if(loaded.settings.paperCaliperMM==null) loaded.settings.paperCaliperMM = 0.115;
   if(loaded.settings.coverSpineOverrideMM==null) loaded.settings.coverSpineOverrideMM = '';
+  if(!loaded.settings.preprintChecks || typeof loaded.settings.preprintChecks!=='object') loaded.settings.preprintChecks = {};
   if(loaded.settings.backCoverText==null) loaded.settings.backCoverText = '';
   if(loaded.settings.backCoverBg==null) loaded.settings.backCoverBg = '#ffffff';
   if(loaded.settings.spineShowTitle==null) loaded.settings.spineShowTitle = true;
@@ -3237,17 +3284,75 @@ function sentenceCase(str){
   return str.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, m=>m.toUpperCase());
 }
 
-// Guests often number their own method steps before pasting them in — "1.
-// Sit die vleis…", "1) …", "Stap 1:", "Step 1 -" — which then shows doubled
-// up against this book's own step numbering ("1. 1. Sit die vleis…").
-// Display-only (called at render time, wherever a method step is shown —
-// never on the saved text itself, so the drawer's own Method textarea still
-// shows exactly what was typed/pasted). Strips an optional leading "Stap"/
-// "Step" (either language), then digits, then one of ".", ")", ":" or "-",
-// then spaces — all from the very start of the step only, so a number
-// anywhere else in the sentence ("Bak vir 30 minute") is left alone.
-function stripLeadingStepNumber(text){
-  return String(text==null?'':text).replace(/^\s*(?:(?:stap|step)\s*)?\d+\s*[.):\-]\s*/i, '');
+// Guests often number or bullet their own Method/Ingredients lines before
+// pasting them in — "1. Sit die vleis…", "1) …", "Stap 1:", "Step 1 -",
+// "• 2 eggs" — which then shows doubled up against this book's own list
+// styling ("1. 1. Sit die vleis…"). Display-only everywhere below (called
+// at render time, never on the saved text itself, so the drawer's own
+// Ingredients/Method textareas still show exactly what was typed/pasted).
+//
+// Method gets the wider rule: optional "Stap"/"Step" (either language),
+// digits, one of ".", ")", ":" or "-", then spaces — a number anywhere
+// else in the sentence ("Bak vir 30 minute") is left alone either way.
+function stripLeadingMethodMarker(text){
+  text = String(text==null?'':text);
+  const numbered = text.replace(/^\s*(?:(?:stap|step)\s*)?\d+\s*[.):\-]\s*/i, '');
+  if(numbered!==text) return numbered;
+  return text.replace(/^\s*[•–\-*·]\s*/, '');
+}
+// Ingredients need a narrower rule than Method — "2 eiers" and "2-3 cups"
+// are real quantities at the start of a line and must be left exactly
+// alone, so a leading number only counts as a guest's own list marker here
+// when it's immediately followed by ". " or ")" (never a bare space, a
+// colon, or a dash — all common right after a real quantity).
+function stripLeadingIngredientMarker(text){
+  text = String(text==null?'':text);
+  const numbered = text.replace(/^\s*\d+(?:\.\s+|\)\s*)/, '');
+  if(numbered!==text) return numbered;
+  return text.replace(/^\s*[•–\-*·]\s*/, '');
+}
+
+// A line in Ingredients or Method that reads as its own little sub-heading
+// ("Vir die vulsel:", "TOPPING") rather than a real item: it ends with ":"
+// and is reasonably short, or it's short and written fully in capitals.
+// Kept conservative (the same ~40-char cap either way) so a long, genuinely
+// shouted ingredient line doesn't get mistaken for a heading.
+const SUBHEADING_MAX_LEN = 40;
+function isSubheadingLine(text){
+  const t = String(text==null?'':text).trim();
+  if(!t || t.length>SUBHEADING_MAX_LEN) return false;
+  if(t.endsWith(':')) return true;
+  // "fully in capitals" means actual shouted words ("TOPPING"), not an
+  // incidental single capital letter riding along on a number ("350°F") —
+  // require at least two real letters before treating an all-caps line as
+  // a heading, so a lone oven temperature on its own line isn't mistaken
+  // for one.
+  const letters = t.match(/[a-zA-ZÀ-ÖØ-öø-ÿ]/g) || [];
+  if(letters.length<2) return false;
+  const hasLower = /[a-zà-öø-ÿ]/.test(t);
+  return !hasLower;
+}
+// Shared by every Ingredients-rendering call site (there are 3 — the main
+// renderRecipePages path and the two half-page-sharing layouts) so a
+// sub-heading and the marker-stripping above only need implementing once.
+function ingredientListItemsHtml(ingredients){
+  if(!ingredients.length) return '<li style="opacity:.4;">No ingredients listed</li>';
+  return ingredients.map(raw=>{
+    if(isSubheadingLine(raw)) return `<li class="list-subheading">${escapeHtml(String(raw).trim())}</li>`;
+    return `<li>${escapeHtml(formatFractions(stripLeadingIngredientMarker(raw)))}</li>`;
+  }).join('');
+}
+// Same, for Method — a heading also resets the visible step count back to
+// 1 for whatever comes after it, per Mash's spec ("Vir die vulsel:" /
+// "FILLING" starts a fresh numbered sub-list of its own).
+function methodListItemsHtml(method){
+  if(!method.length) return '<li data-num="1" style="opacity:.4;">No method listed</li>';
+  let n = 0;
+  return method.map(raw=>{
+    if(isSubheadingLine(raw)){ n=0; return `<li class="list-subheading">${escapeHtml(String(raw).trim())}</li>`; }
+    n++;
+    return `<li data-num="${n}">${escapeHtml(formatFractions(sentenceCase(stripLeadingMethodMarker(raw))))}</li>`;
+  }).join('');
 }
 
 // Common baking/cooking fractions, typed as plain "1/2" etc., print as a
@@ -4141,8 +4246,8 @@ function gapFillerHtml(gapFiller, hostId){
     const labelIngredients = labelIngredientsFor(r);
     const labelMethod = labelMethodFor(r);
     const scriptClass = isScriptFont(s.fonts.recipeNames) ? ' script-face' : '';
-    const ingHtml = `<ul class="ing-list">${r.ingredients.length ? r.ingredients.map(i=>`<li>${escapeHtml(formatFractions(i))}</li>`).join('') : '<li style="opacity:.4;">No ingredients listed</li>'}</ul>`;
-    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${r.method.map((m,i)=>`<li data-num="${i+1}">${escapeHtml(formatFractions(sentenceCase(stripLeadingStepNumber(m))))}</li>`).join('')}</ol>` : '';
+    const ingHtml = `<ul class="ing-list">${ingredientListItemsHtml(r.ingredients)}</ul>`;
+    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : '';
     return `<div class="gap-filler recipe-absorb" data-recipe-id="${r.id}" data-host-id="${hostId}">
       <button type="button" class="gf-unpair-btn app-only" data-role="unpair-recipe" title="Remove from this page">&times;</button>
       <div class="gf-recipe-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
@@ -4443,6 +4548,11 @@ function renderShell(){
   const def = STEP_DEFS.find(s=>s.id===activeStep) || EXTRA_PAGES[activeStep];
   document.getElementById('mainTitle').textContent = def.title;
   document.getElementById('mainDesc').textContent = def.desc;
+  // Reset here, not just on the Export step itself, so the "N things to
+  // check" badge never lingers in the header after navigating away from
+  // Export — renderExport (the only step that uses it) re-shows it fresh.
+  const headerBadge = document.getElementById('mainHeaderBadge');
+  if(headerBadge) headerBadge.hidden = true;
 
   const demoBanner = document.getElementById('demoPreviewBanner');
   demoBanner.hidden = !demoPreviewActive;
@@ -4479,6 +4589,209 @@ function computeWarnings(){
   });
   if(!state.settings.brideName) warns.push({level:'warn', text:'No bride name set for the cover (Design tab).'});
   return warns;
+}
+
+// ---- "Before you print" checklist (Export tab, round 2026-12-12) --------
+// Nine automatic checks that scan the saved book for things worth a glance
+// before it goes to the printer — never errors, just gentle nudges, so the
+// copy and icons throughout stay deliberately calm (see the CSS comment
+// above .chk-summary). Each check returns the matching recipes' ids in
+// state.recipes order, so "Show me →" always cycles in a stable sequence.
+
+const AFR_COMMON_WORDS = ['en','die','met','koppie','eetlepel','teelepel','bak','meng','vir','van','is','se','deur','word','sout','suiker'];
+const ENG_COMMON_WORDS = ['and','the','with','cup','tablespoon','teaspoon','bake','mix','for','add','minutes','sugar','salt'];
+// A word list match-counter shared by both the content-language and (via
+// simpler literal comparisons) the label-language checks below — plain
+// word-boundary counting is plenty for telling Afrikaans and English apart
+// at the "common little words" level Mash described, without needing a
+// real language-detection library.
+function countWordHits(lowerText, words){
+  let n = 0;
+  words.forEach(w=>{
+    const esc = w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const hits = lowerText.match(new RegExp('\\b'+esc+'\\b','g'));
+    if(hits) n += hits.length;
+  });
+  return n;
+}
+function detectContentLanguage(text){
+  const lower = ' '+String(text||'').toLowerCase()+' ';
+  const af = countWordHits(lower, AFR_COMMON_WORDS);
+  const en = countWordHits(lower, ENG_COMMON_WORDS);
+  if(!af && !en) return null; // not enough signal either way — never flag
+  if(af===en) return null;
+  return af>en ? 'afrikaans' : 'english';
+}
+const AFR_LABEL_WORDS = ['bestanddele','metode','bedien','met liefde'];
+const ENG_LABEL_WORDS = ['ingredients','method','serves','with love'];
+function effectiveLabelLanguage(r){
+  const vals = [
+    r.labelIngredients || state.settings.labelIngredients,
+    r.labelMethod || state.settings.labelMethod,
+    r.labelServes || state.settings.labelServes,
+    r.labelWithLove || state.settings.labelWithLove
+  ].map(v=>String(v||'').trim().toLowerCase());
+  let af=0, en=0;
+  vals.forEach(v=>{ if(AFR_LABEL_WORDS.includes(v)) af++; else if(ENG_LABEL_WORDS.includes(v)) en++; });
+  if(!af && !en) return null;
+  return af>=en ? 'afrikaans' : 'english';
+}
+function checkLanguageMismatch(){
+  const matches=[];
+  state.recipes.forEach(r=>{
+    const labelLang = effectiveLabelLanguage(r);
+    if(!labelLang) return;
+    const contentLang = detectContentLanguage([r.ingredients.join(' '), r.method.join(' ')].join(' '));
+    if(contentLang && contentLang!==labelLang) matches.push(r.id);
+  });
+  return matches;
+}
+function checkDoubleNumbering(){
+  const matches=[];
+  state.recipes.forEach(r=>{
+    const hit = r.ingredients.some(l=>stripLeadingIngredientMarker(l)!==l) || r.method.some(l=>stripLeadingMethodMarker(l)!==l);
+    if(hit) matches.push(r.id);
+  });
+  return matches;
+}
+const PASTED_HEADING_WORDS = ['ingredients','bestanddele','method','metode','directions','instructions'];
+function looksLikePastedHeading(line){
+  const t = String(line||'').trim().toLowerCase().replace(/:$/,'');
+  return PASTED_HEADING_WORDS.includes(t);
+}
+function checkPastedHeadings(){
+  const matches=[];
+  state.recipes.forEach(r=>{
+    if((r.ingredients[0] && looksLikePastedHeading(r.ingredients[0])) || (r.method[0] && looksLikePastedHeading(r.method[0]))) matches.push(r.id);
+  });
+  return matches;
+}
+function checkStrangeCharacters(){
+  const matches=[];
+  state.recipes.forEach(r=>{
+    const all = [r.name, r.contributor, r.serves, r.message].concat(r.ingredients, r.method).join(' ');
+    if(/[ñÑ]|Â|Ã|â€|�/.test(all)) matches.push(r.id);
+  });
+  return matches;
+}
+function checkFahrenheit(){
+  const matches=[];
+  state.recipes.forEach(r=>{
+    const all = [r.ingredients.join(' '), r.method.join(' ')].join(' ');
+    if(/°\s*F\b/i.test(all) || /\b(3\d{2}|4[0-7]\d)\s*°?\s*(F\b|grade\s*F\b)/i.test(all)) matches.push(r.id);
+  });
+  return matches;
+}
+function checkMissingParts(){
+  const matches=[];
+  state.recipes.forEach(r=>{
+    if(!r.ingredients.length || !r.method.length || !String(r.serves||'').trim()) matches.push(r.id);
+  });
+  return matches;
+}
+// "x" or "xx" only counts as a sign-off kiss when it's its own trailing
+// word ("Jancke x", "Liefde xx") — a name that simply ends in the letter x
+// ("Alex", "Max") must never be caught by this.
+function checkGreetingInName(){
+  const matches=[];
+  state.recipes.forEach(r=>{
+    const c = String(r.contributor||'').trim();
+    if(!c) return;
+    if(/liefde|love|baie/i.test(c) || /(^|\s)x+$/i.test(c) || c.includes(',')) matches.push(r.id);
+  });
+  return matches;
+}
+function checkDuplicateNames(){
+  const seen = {}; const dupIds = new Set();
+  state.recipes.forEach(r=>{
+    const key = String(r.name||'').trim().toLowerCase();
+    if(!key) return;
+    if(seen[key]!=null){ dupIds.add(seen[key]); dupIds.add(r.id); }
+    else seen[key]=r.id;
+  });
+  return state.recipes.filter(r=>dupIds.has(r.id)).map(r=>r.id);
+}
+// Photo sharpness reuses the exact dpi maths from the reposition modal's
+// own low-resolution warning (updateQualityWarning in openImageReposition)
+// — cover-fit scale against the photo's real printed size in mm, derated
+// by the saved zoom — just worked out ahead of time for every recipe photo
+// at once instead of live while dragging one slider. Images load async, so
+// results are cached by src+frame+zoom and `onReady` re-renders the Export
+// tab once a newly-loaded photo's real dimensions are known.
+const photoDpiCache = {};
+function getPhotoDpi(src, rw, rh, zoom, onReady){
+  if(!src || !rw || !rh) return null;
+  const key = src+'__'+rw+'x'+rh+'__'+zoom;
+  const cached = photoDpiCache[key];
+  if(cached!==undefined) return cached==='loading' ? null : cached;
+  photoDpiCache[key] = 'loading';
+  const img = new Image();
+  img.onload = ()=>{
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    photoDpiCache[key] = (nw && nh) ? 25.4/(zoom*Math.max(rw/nw, rh/nh)) : null;
+    if(onReady) onReady();
+  };
+  img.onerror = ()=>{ photoDpiCache[key] = null; if(onReady) onReady(); };
+  img.src = src;
+  return null;
+}
+function checkLowResPhotos(onReady){
+  const matches=[];
+  state.recipes.forEach(r=>{
+    let soft = false;
+    if(r.recipeImage){
+      const def = layoutDef(r.layout);
+      if(def.imgW && def.imgH){
+        const dpi = getPhotoDpi(r.recipeImage, def.imgW, def.imgH, imgZoom(r.recipeImagePosition), onReady);
+        if(dpi!=null && dpi<150) soft = true;
+      }
+    }
+    if(!soft && r.guestImage){
+      const dpi = getPhotoDpi(r.guestImage, 33, 33, imgZoom(r.guestImagePosition), onReady);
+      if(dpi!=null && dpi<150) soft = true;
+    }
+    if(soft) matches.push(r.id);
+  });
+  return matches;
+}
+
+const PREPRINT_CHECK_DEFS = [
+  {id:'language', zero:'No language mix-ups found.', text:n=>`${n} recipe${n===1?'':'s'} where the words don't match the Ingredients/Method language.`, run:checkLanguageMismatch},
+  {id:'numbering', zero:'No leftover numbering or bullets found in the saved text.', text:n=>`${n} recipe${n===1?'':'s'} still ${n===1?'has':'have'} numbering or bullets saved in the text (hidden in print, but worth tidying).`, run:checkDoubleNumbering},
+  {id:'pastedHeadings', zero:'No pasted section headings found.', text:n=>`${n} recipe${n===1?'':'s'} start${n===1?'s':''} Ingredients or Method with a heading like "Ingredients:" pasted in.`, run:checkPastedHeadings},
+  {id:'strangeChars', zero:'No strange characters found.', text:n=>`${n} recipe${n===1?'':'s'} ${n===1?'has':'have'} a character that may not have pasted in correctly (like ñ or â€).`, run:checkStrangeCharacters},
+  {id:'fahrenheit', zero:'No Fahrenheit temperatures found.', text:n=>`${n} recipe${n===1?'':'s'} mention${n===1?'s':''} a temperature in Fahrenheit.`, run:checkFahrenheit},
+  {id:'missingParts', zero:'Every recipe has ingredients, a method and a serving size.', text:n=>`${n} recipe${n===1?'':'s'} ${n===1?'is':'are'} missing ingredients, a method, or a serving size.`, run:checkMissingParts},
+  {id:'greeting', zero:'No greetings found where a name should be.', text:n=>`${n} recipe${n===1?'':'s'} ${n===1?'has':'have'} something like a greeting in the contributor's name.`, run:checkGreetingInName},
+  {id:'lowResPhotos', zero:'All photos look sharp enough to print.', text:n=>`${n} recipe${n===1?'':'s'} ${n===1?'has':'have'} a photo that may look soft or blurry when printed.`, run:checkLowResPhotos, async:true},
+  {id:'dupNames', zero:'No recipe names are repeated.', text:n=>`${n} recipe${n===1?'':'s'} share${n===1?'s':''} the same name as another.`, run:checkDuplicateNames},
+];
+function computePreprintChecks(onReady){
+  return PREPRINT_CHECK_DEFS.map(def=>{
+    const matches = def.async ? def.run(onReady) : def.run();
+    return {id:def.id, zero:def.zero, text:def.text, matches};
+  });
+}
+const PREPRINT_TICK_DEFS = [
+  {id:'names', label:'Names on the cover and in the book are spelt correctly'},
+  {id:'photosCropped', label:'Each photo is cropped well (no cut-off heads, food in the middle)'},
+  {id:'messages', label:'Messages have been read through once'},
+  {id:'credit', label:'Recipes from a book or magazine credit the source'},
+  {id:'pagedPreview', label:'I paged through the whole book in Preview (ideally someone else too)'},
+  {id:'pageCount', label:'I asked my printer about page count (multiple of 4?) and cover margins (bleed)'},
+  {id:'proof', label:"I'll ask the printer for a proof before printing everything"},
+];
+// Cycles "Show me →" to the next matching recipe each click — builder-
+// session-only (never saved), so it simply resets to the first match again
+// next time the book is reopened.
+let preprintCheckCursor = {};
+function preprintShowMeNext(checkId, matches){
+  if(!matches.length) return;
+  const i = (preprintCheckCursor[checkId]||0) % matches.length;
+  preprintCheckCursor[checkId] = i+1;
+  activeStep = 'recipes';
+  render();
+  openRecipeDrawer(matches[i]);
 }
 
 function render(){
@@ -8954,8 +9267,8 @@ function renderHalfSplitPage(top, bottom, startFolio, c, bandText, gapFiller){
     // rather than once for the whole page.
     const labelIngredients = labelIngredientsFor(r);
     const labelMethod = labelMethodFor(r);
-    const ingHtml = `<ul class="ing-list">${r.ingredients.length ? r.ingredients.map(i=>`<li>${escapeHtml(formatFractions(i))}</li>`).join('') : '<li style="opacity:.4;">No ingredients listed</li>'}</ul>`;
-    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${r.method.map((m,i)=>`<li data-num="${i+1}">${escapeHtml(formatFractions(sentenceCase(stripLeadingStepNumber(m))))}</li>`).join('')}</ol>` : '';
+    const ingHtml = `<ul class="ing-list">${ingredientListItemsHtml(r.ingredients)}</ul>`;
+    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : '';
     return `<div class="half-slot" data-recipe-id="${r.id}">
       <div class="half-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
       <div class="half-content">
@@ -9001,8 +9314,8 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, gapFiller){
   const rbHeight = state.settings.recipeBandHeight!=null ? state.settings.recipeBandHeight : 30;
   const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText}; --rb-height:${rbHeight}mm;`;
   const bandScriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' class="script-face"' : '';
-  const ingList = (twoCol)=>`<ul class="ing-list ${twoCol?'two-col':''}">${r.ingredients.map(i=>`<li>${escapeHtml(formatFractions(i))}</li>`).join('') || '<li style="opacity:.4;">No ingredients listed</li>'}</ul>`;
-  const methList = (twoCol, extraAttrs='')=>`<ol class="method-list ${twoCol?'two-col':''}" ${extraAttrs}>${r.method.length ? r.method.map((m,i)=>`<li data-num="${i+1}">${escapeHtml(formatFractions(sentenceCase(stripLeadingStepNumber(m))))}</li>`).join('') : '<li data-num="1" style="opacity:.4;">No method listed</li>'}</ol>`;
+  const ingList = (twoCol)=>`<ul class="ing-list ${twoCol?'two-col':''}">${ingredientListItemsHtml(r.ingredients)}</ul>`;
+  const methList = (twoCol, extraAttrs='')=>`<ol class="method-list ${twoCol?'two-col':''}" ${extraAttrs}>${methodListItemsHtml(r.method)}</ol>`;
   // No guest photo: skip the circle placeholder entirely rather than
   // showing an empty one — a recipe with no guest+bride photo (common; not
   // every contributor sends one) reads oddly with a big blank grey circle
@@ -9289,7 +9602,39 @@ function renderExport(body, actions){
   actions.innerHTML = '';
   const warnings = computeWarnings();
   const paywalled = needsPaywall();
+  const preprintChecks = computePreprintChecks(()=>{ if(activeStep==='export') render(); });
+  const activeCheckCount = preprintChecks.filter(c=>c.matches.length>0).length;
+  const badge = document.getElementById('mainHeaderBadge');
+  if(badge){
+    if(activeCheckCount>0){
+      badge.hidden = false;
+      badge.textContent = `${activeCheckCount} thing${activeCheckCount===1?'':'s'} to check`;
+    } else {
+      badge.hidden = true;
+    }
+  }
   body.innerHTML = `
+    <div class="card">
+      <h3>Before you print${activeCheckCount>0 ? ` <span class="chk-summary">${activeCheckCount} thing${activeCheckCount===1?'':'s'} to check</span>` : ''}</h3>
+      <p class="hint">A few friendly things worth a glance before this goes to the printer — just suggestions, and none of them will stop your download.</p>
+      <div class="chk-auto-list">
+        ${preprintChecks.map(c=>`
+          <div class="chk-row ${c.matches.length?'':'ok'}">
+            <span class="chk-icon">${c.matches.length?'•':'✓'}</span>
+            <span class="chk-text">${c.matches.length?escapeHtml(c.text(c.matches.length)):escapeHtml(c.zero)}</span>
+            ${c.matches.length?`<a href="#" class="chk-showme" data-check="${c.id}">Show me &rarr;</a>`:''}
+          </div>`).join('')}
+      </div>
+      <div class="chk-manual-list">
+        <p class="hint" style="margin-top:14px; margin-bottom:2px;">Things to check yourself:</p>
+        ${PREPRINT_TICK_DEFS.map(t=>`
+          <label class="chk-tick-row">
+            <input type="checkbox" data-tick="${t.id}" ${state.settings.preprintChecks[t.id]?'checked':''}>
+            <span>${escapeHtml(t.label)}</span>
+          </label>`).join('')}
+      </div>
+    </div>
+
     ${isHosted() ? '' : `
     <div class="grid-2">
       <div class="card" style="padding-bottom:34px;">
@@ -9402,6 +9747,22 @@ function renderExport(body, actions){
     setTimeout(()=>{ document.getElementById('bookPages').style.zoom=1; window.print(); }, 200);
   };
   document.getElementById('btnPrinterQuote').onclick = openPrinterQuoteBuilder;
+
+  document.querySelectorAll('.chk-showme').forEach(a=>{
+    a.onclick = e=>{
+      e.preventDefault();
+      const check = preprintChecks.find(c=>c.id===a.dataset.check);
+      if(check) preprintShowMeNext(check.id, check.matches);
+    };
+  });
+  // Tick-box state only, same as the cover-spread card's own checkboxes
+  // just above (fSpineShowTitle/fCoverGuides) — not undo-tracked, since
+  // it's book-prep bookkeeping rather than content that belongs in undo
+  // history, but it does live under state.settings so it's still part of
+  // every save/load (project file, and ftGetBook for the hosted bridge).
+  document.querySelectorAll('[data-tick]').forEach(cb=>{
+    cb.onchange = ()=>{ state.settings.preprintChecks[cb.dataset.tick] = cb.checked; };
+  });
 
   wireCoverSpreadCard();
 }
