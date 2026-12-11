@@ -129,7 +129,7 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/recipes"><img src="logo.png" alt="Tableau"><span>Family Table</span></a>
+  <a class="brand" href="/recipe-book" title="About Family Table"><img src="logo.png" alt="Tableau"><span>Family Table</span></a>
   <span class="who" id="who"></span>
   <button class="btn btn-line btn-sm hidden" id="signOut">Sign out</button>
 </header>
@@ -3015,7 +3015,7 @@ function progressData(){
     en:  {title:'Recipe book for ', sofar:'Recipes so far', sec:'Section', n:'Recipes', need:'What we need', which:'Recipes already in',
           none:'Still needed!', few:'More welcome', ok:'Lots already', send:'Send yours here', by:'Please send it by ', total:' recipes so far'},
     af:  {title:'Resepteboek vir ', sofar:'Resepte tot dusver', sec:'Afdeling', n:'Resepte', need:'Wat ons nodig het', which:'Resepte wat reeds in is',
-          none:'Nog nodig!', few:'Meer welkom', ok:'Klaar baie', send:'Stuur joune hier', by:'Stuur dit asseblief teen ', total:' resepte tot dusver'}
+          none:'Nog nodig!', few:'Meer welkom', ok:'Reeds baie', send:'Stuur joune hier', by:'Stuur dit asseblief teen ', total:' resepte tot dusver'}
   };
   const w = L === 'af' ? W.af : W.en, w2 = L === 'both' ? W.af : null;
   const t = k => w2 ? w[k] + ' / ' + w2[k] : w[k];
