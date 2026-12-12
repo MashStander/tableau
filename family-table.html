@@ -834,6 +834,31 @@ table.data-table tr.cat-group-row td{
 table.data-table tr.cat-group-row:first-child td{border-top:none;}
 table.data-table .icon-btn[disabled]{opacity:0.3; cursor:default;}
 
+/* "+ Add a page here" hover row, between recipes in the Recipes tab list
+   (and at the start of each category) — see pageInsertAddRowHtml(). Kept
+   nearly invisible until hovered so a list that's mostly about recipes
+   doesn't read as cluttered; the thin line gives a quiet hint it's there. */
+table.data-table tr.insert-add-row td{
+  padding:0; border-bottom:none; height:9px; position:relative;
+}
+table.data-table tr.insert-add-row td::before{
+  content:''; position:absolute; left:10px; right:10px; top:50%;
+  border-top:1px dashed var(--line); opacity:0; transition:opacity .12s;
+}
+table.data-table tr.insert-add-row:hover td::before{opacity:1;}
+table.data-table tr.insert-add-row .insert-add-link{
+  display:block; width:100%; text-align:center; background:none; border:none; cursor:pointer;
+  font-size:11.5px; color:var(--sage-deep); padding:2px 0; opacity:0; transition:opacity .12s;
+}
+table.data-table tr.insert-add-row:hover .insert-add-link{opacity:1;}
+table.data-table tr.insert-add-row:hover td{background:none;}
+
+/* An existing full-page insert, shown inline where it actually sits in the
+   book — same data as the Design tab's own list (state.pageInserts), just
+   visible here too. See pageInsertTableRowHtml(). */
+table.data-table tr.page-insert-row-table td{background:#faf7ee;}
+table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color:var(--muted);}
+
 .badge{
   display:inline-flex; align-items:center; gap:5px;
   font-size:10.5px; font-weight:600; letter-spacing:.03em; text-transform:uppercase;
@@ -1132,14 +1157,14 @@ table.data-table .icon-btn[disabled]{opacity:0.3; cursor:default;}
 .lpt-text{flex:1; display:flex; flex-direction:column; gap:2px; min-width:0;}
 .lpt-label{font-weight:600; font-size:14px;}
 .lpt-change{font-size:12px; color:var(--muted);}
-.layout-picker-modal{width:720px; max-width:94vw; max-height:88vh; overflow-y:auto;}
+.layout-picker-modal{width:900px; max-width:94vw; max-height:88vh; overflow-y:auto;}
 .lp-group{margin-top:16px;}
 .lp-group:first-of-type{margin-top:0;}
 .lp-group-title{
   font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
   color:var(--muted); margin-bottom:8px;
 }
-.lp-group-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(86px, 1fr)); gap:10px;}
+.lp-group-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(108px, 1fr)); gap:12px;}
 .lp-card{
   display:flex; flex-direction:column; align-items:center; gap:6px;
   background:var(--paper); border:1.5px solid var(--line); border-radius:8px;
@@ -1147,14 +1172,17 @@ table.data-table .icon-btn[disabled]{opacity:0.3; cursor:default;}
 }
 .lp-card:hover{border-color:var(--accent); transform:translateY(-1px);}
 .lp-card.active{border-color:var(--accent-deep, var(--accent)); background:var(--panel);}
-/* Gently dimmed, never disabled — a photo layout stays pickable even before
-   a dish photo's uploaded, it just doesn't show much more than a soft
-   placeholder until then (same message the drawer's own note already gives). */
+/* Gently dimmed, never disabled — only "Big photo spread" ever dims (the
+   dish photo isn't sharp enough to print full-bleed yet), per Mash's spec.
+   Every other tile is already a real render of this recipe, so there's
+   nothing further to warn about — a missing photo just shows as the real
+   soft placeholder, right there in the tile. */
 .lp-card.dimmed{opacity:.45;}
 .lp-card.dimmed:hover{opacity:.75;}
-.lp-card-thumb{width:70px; height:100px; display:flex; align-items:center; justify-content:center; font-size:30px;}
+.lp-card-thumb{width:94px; height:124px; display:flex; align-items:flex-start; justify-content:center; font-size:30px; overflow:hidden;}
+.lp-card-thumb .mini-preview-outer.lp-mini{box-shadow:0 0 0 1px rgba(40,32,10,0.18); pointer-events:none;}
 .lp-card-label{font-size:11px; line-height:1.3; text-align:center; color:var(--ink,#2b2b26);}
-@media (max-width: 640px){.layout-picker-modal{width:94vw;} .lp-group-grid{grid-template-columns:repeat(auto-fill, minmax(76px, 1fr));}}
+@media (max-width: 640px){.layout-picker-modal{width:94vw;} .lp-group-grid{grid-template-columns:repeat(auto-fill, minmax(88px, 1fr));}}
 .drawer-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; gap:14px;}
 .drawer-head h3{font-size:20px;}
 .close-x{background:none; border:none; font-size:22px; color:var(--muted); cursor:pointer; line-height:1;}
@@ -1726,14 +1754,6 @@ body.drawer-open .fab-save{display:none;}
 .pg-recipe-standard > .band-slot{flex:none;}
 .pg-recipe-standard > .recipe-content{flex:1 0 auto;}
 .pg-recipe-standard > .quote-box{flex:none;}
-/* A half-plain ("spacious") page sits at its own natural height instead of
-   growing to fill the page — like a spread's page 2 — so any real leftover
-   space below it stays measurable and available for a gap filler, rather
-   than recipe-content's flex-grow silently swallowing it. This applies
-   whether or not a filler ends up there: it has to hold during
-   measureHalfPlainGaps()'s off-screen render too, before any filler has
-   been decided, or the gap would always measure as zero. */
-.pg-recipe-standard > .recipe-content.spacious{flex:none;}
 .rc-top{display:flex; gap:8mm; margin-bottom:6mm;}
 .rc-top.rc-top-right{flex-direction:row-reverse;}
 .rc-top .rc-photo{width:52mm; height:78mm; display:block; overflow:hidden; border-radius:2px; flex:none;}
@@ -1764,10 +1784,15 @@ body.drawer-open .fab-save{display:none;}
 .half-split-page .half-content .sec-h{font-size:14pt; margin-bottom:2mm;}
 .half-split-page .half-content .ing-list, .half-split-page .half-content .method-list{font-size:9pt; line-height:1.5;}
 .half-split-page .half-content .serves-line{font-size:9.5pt; margin-top:2mm;}
-.recipe-content.spacious{font-size:11pt;}
-.recipe-content.spacious .ing-list, .recipe-content.spacious .method-list{line-height:2.05;}
-.recipe-content.spacious .sec-h{margin-top:5mm;}
-.recipe-content.spacious .sec-h:first-child{margin-top:0;}
+/* "Two short recipes on a page" (layout 5): a small photo beside that half's
+   own ingredients, same idea as the full-page "Photo beside" layout just
+   scaled down — half-top-right flips it to the other side, per that
+   recipe's OWN r.layoutFlip. */
+.half-top{display:flex; gap:5mm; margin-bottom:3mm;}
+.half-top.half-top-right{flex-direction:row-reverse;}
+.half-top.no-photo{display:block;}
+.half-top .half-ing{flex:1; min-width:0;}
+.rc-photo-small{width:34mm; height:48mm; display:block; overflow:hidden; border-radius:2px; flex:none;}
 .sec-h{
   font-family:var(--f-heading, 'Mrs Saint Delafield', cursive); font-size:var(--sz-sectionHeadings, 24pt); color:var(--b-accent-deep, var(--b-accent)); margin-bottom:3mm; font-weight:400;
 }
@@ -1778,7 +1803,7 @@ body.drawer-open .fab-save{display:none;}
 .method-list li{padding-left:6mm; position:relative; margin-bottom:2.6mm; break-inside:avoid;}
 .method-list li:before{
   /* numbered via a data-num attribute (not a CSS counter) so a step keeps its correct
-     number even when the list is later split across two pages by flowSpreadMethodPages() */
+     number even when the list is later split onto a generated continuation page by flowRecipePagesIn() */
   content:attr(data-num)"."; position:absolute; left:0; font-weight:600; color:var(--b-accent-deep, var(--b-accent));
 }
 .method-list.two-col{columns:2; column-gap:8mm;}
@@ -1828,62 +1853,73 @@ body.drawer-open .fab-save{display:none;}
 .quote-box.no-photo .qb-text{flex:none; max-width:130mm;}
 
 .method-page .recipe-content{padding-top:11mm;}
+/* A generated continuation page (any layout that overflows its own page —
+   see flowRecipePagesIn()) is a flex column so whatever gets moved onto it
+   (carried-over method steps, the serves line, the guest quote) sits neatly
+   from the top rather than needing a guessed fixed height. */
+.pg-recipe.method-page{display:flex; flex-direction:column; height:100%; box-sizing:border-box;}
+.pg-recipe.method-page > .band-slot,
+.pg-recipe.method-page > .recipe-content,
+.pg-recipe.method-page > [data-p2-quote-slot]{flex:none;}
 
-/* half-page gap fillers: dropped into the leftover space at the bottom of a
-   spread recipe's page 2, below whatever real content (moved-over method
-   steps, serves line, guest quote) is already there. Page 2 becomes a flex
-   column so the filler can claim exactly whatever room is actually left and
-   centre itself within it, however big or small that turns out to be —
-   rather than needing to guess a fixed size that either overflows or leaves
-   the page looking just as empty as before. */
-.pg-recipe.method-page.spread-p2{display:flex; flex-direction:column; height:100%; box-sizing:border-box;}
-.pg-recipe.method-page.spread-p2 > .band-slot,
-.pg-recipe.method-page.spread-p2 > .recipe-content,
-.pg-recipe.method-page.spread-p2 > [data-p2-quote-slot]{flex:none;}
-.gap-filler{
-  position:relative;
-  flex:1 1 auto; min-height:0; margin:0 14mm; padding-top:6mm;
-  display:flex; flex-direction:column; justify-content:center; align-items:center;
+/* "continues on next page" footer (any 1-page-capable layout) — hidden by
+   default, revealed by flowRecipePagesIn() only once page 1 is found to
+   genuinely overflow onto a generated continuation page. */
+.continues-footer{
+  /* Pinned to the same fixed-height frame as .pg-num (absolute, anchored to
+     .sheet-inner/.sheet, both position:relative with a fixed 297mm height)
+     rather than sitting in normal flow. A recipe whose content overflows the
+     page pushes everything after it in normal flow — including this footer —
+     down past the visible page bounds; flowRecipePagesIn() re-measures the
+     overflow limit against this footer's own top once revealed, so if the
+     footer isn't pinned, that re-measurement reads a bogus, overflow-pushed
+     position and the whole "move the overflow onto page 2" step silently
+     finds nothing to move. Keeping it position:absolute like .pg-num (which
+     is itself immune to this, which is how this got noticed) keeps its top
+     constant regardless of how far the content above it overflows.
+  */
+  position:absolute; left:14mm; right:14mm; bottom:16mm;
+  font-size:9pt; font-style:italic; opacity:.65; text-align:right;
 }
-.gap-filler.collage .gf-grid{display:flex; flex-wrap:wrap; gap:4mm; justify-content:center; align-items:center; width:100%;}
-.gap-filler.collage .gf-grid img{flex:1 1 45mm; min-width:38mm; max-width:75mm; height:55mm; object-fit:cover; border-radius:2px;}
-.gap-filler.quote{text-align:center; padding:6mm 8mm 0; cursor:pointer; align-items:center;}
-.gap-filler.quote.align-left{text-align:left; align-items:flex-start;}
-.gap-filler.quote .gf-text{font-family:var(--f-signature, 'Mrs Saint Delafield', cursive); font-size:19pt; font-style:italic; line-height:1.7; color:var(--b-text);}
-.gap-filler.recipe-absorb{justify-content:flex-start; align-items:stretch; padding-top:6mm; margin:0 14mm;}
-.gap-filler.recipe-absorb .gf-recipe-band{
-  background:var(--b-accent, #8a9878); color:var(--b-band-text,#fff);
-  padding:4mm 14mm; text-align:center; margin:0 -14mm 5mm;
+/* "– CONTINUED" beside the recipe name on a continuation page's band. */
+.recipe-band h2 [data-continued-label]{font-weight:400; opacity:.85;}
+
+/* "Recipe in parts" (layout 3): each part gets its own small script heading,
+   an optional small photo beside its ingredients (r.partPhotos[i]), and its
+   own Method list restarting its numbering. Parts move onto a generated
+   continuation page as a whole unit if page 1 runs out of room (not split
+   line-by-line within one part). */
+.recipe-parts-content .recipe-part + .recipe-part{margin-top:7mm;}
+.recipe-part-top{display:flex; gap:5mm; margin-bottom:2mm;}
+.recipe-part-top.no-photo{display:block;}
+.recipe-part-top .recipe-part-text{flex:1; min-width:0;}
+.rc-photo-part{width:34mm; height:34mm; display:block; overflow:hidden; border-radius:2px; flex:none;}
+.part-h{
+  font-family:var(--f-heading, 'Mrs Saint Delafield', cursive); font-size:15pt; color:var(--b-accent-deep, var(--b-accent)); margin-bottom:2mm; font-weight:400;
 }
-.gap-filler.recipe-absorb .gf-recipe-band h3{margin:0; font-family:var(--f-recipe-name,'Jost',sans-serif); font-weight:500; letter-spacing:.06em; text-transform:uppercase; font-size:15pt;}
-.gap-filler.recipe-absorb .gf-recipe-band h3.script-face{letter-spacing:.01em; text-transform:none; font-weight:400;}
-.gap-filler.recipe-absorb .sec-h{font-size:14pt; margin-bottom:2mm;}
-.gap-filler.recipe-absorb .ing-list, .gap-filler.recipe-absorb .method-list{font-size:9pt; line-height:1.5;}
-.gap-filler.recipe-absorb .serves-line{font-size:9.5pt; margin-top:2mm;}
-/* A hand-designed collage — see COLLAGE_LAYOUTS and openCollageEditor(). The
-   grid itself is shared between the real printed page and the editor's own
-   preview (see collageGridHtml()), so what someone designs is exactly what
-   ends up on the page. */
-/* .gap-filler is itself a centring flex box (see the base rule above), which
-   left its child sized to its own intrinsic content rather than to the real
-   available space — harmless for a flex-wrap photo strip or a line of quote
-   text, but fatal for a CSS grid using fr row tracks, which need a genuine
-   definite height to divide up or they all collapse to auto-sized-by-content
-   instead of the intended proportions. Switching to a plain block box here
-   lets .cc-grid's height:100% resolve against .gap-filler's own (already
-   definite, from its flex-grow up in the page) height correctly. */
-/* A hand-designed collage gets a clean 1cm white border on every side
-   instead of sharing the base rule's asymmetric spacing (14mm sides, no
-   top/bottom padding at all) — that asymmetry is what let the recipe above
-   read as squashed right up against the photos, or the collage look like it
-   was crowding the page number below. box-sizing:border-box means this
-   padding is carved out of the space .gap-filler already flex-grows to fill
-   (never added on top of it), so the collage still can't overflow past the
-   page's own reserved footer area no matter how little room is left. */
-.gap-filler.custom-collage{
-  padding:10mm; box-sizing:border-box; display:block; border-top:none; margin:0; cursor:pointer;
+.part-h.script-face{font-style:italic;}
+
+/* "Big photo spread" (layout 6): a full-bleed dish photo filling its own
+   physical page opposite the recipe text page — sized to the full A4 sheet
+   with bleed, same as the cover/divider pages already do. */
+.pg-photo-spread{position:relative; height:100%; box-sizing:border-box; background:#111;}
+.pg-photo-spread img{display:block; width:100%; height:100%; object-fit:cover;}
+.pg-photo-spread.placeholder{background:linear-gradient(180deg, #f2efea, #d6cfbe);}
+.pg-photo-spread .spread-pg-num{color:#fff; opacity:.85; mix-blend-mode:difference;}
+
+/* "Handwritten original" (layout 7): the handwritten card photo sits
+   slightly rotated with a soft shadow on a light paper-coloured page, with
+   an editable script title above it ("Ouma's Recipe" by default). */
+.pg-handwritten{height:100%; box-sizing:border-box; padding:22mm 18mm; background:#faf6ec; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+.pg-handwritten .hw-title{font-family:var(--f-signature, 'Mrs Saint Delafield', cursive); font-size:22pt; margin-bottom:10mm; color:var(--b-accent-deep, #8a9878);}
+.pg-handwritten .hw-title.script-face{font-style:italic;}
+.pg-handwritten .hw-card{
+  width:150mm; height:190mm; max-width:100%; overflow:hidden; border-radius:2px; transform:rotate(-1.5deg);
+  box-shadow:0 10px 26px rgba(0,0,0,.22), 0 2px 6px rgba(0,0,0,.12);
 }
-.gap-filler.custom-collage .cc-grid{height:100%;}
+.pg-handwritten .hw-card img{display:block; width:100%; height:100%; object-fit:cover;}
+.pg-handwritten .hw-card.placeholder{background:linear-gradient(180deg, #f2efea, #d6cfbe);}
+
 .cc-grid{display:grid; gap:4mm; width:100%;}
 .cc-cell{position:relative; overflow:hidden; border-radius:2px; background:var(--panel, #f3efe4);}
 .cc-cell img{display:block; width:100%; height:100%;}
@@ -1893,46 +1929,6 @@ body.drawer-open .fab-save{display:none;}
 .cc-cell-btn.cc-reposition{top:4px; right:28px;}
 .cc-cell-btn.cc-remove{top:4px; right:4px;}
 .cc-cell-btn:hover{background:rgba(30,28,20,.9);}
-/* A genuinely leftover gap with nothing chosen for it yet — the "Half-page
-   filler" invitation box, matching Mash's own mockup: an explanatory line
-   plus three separate click-to-add actions (quote, collage, or another
-   half-page recipe from this category). Visible only while working in the
-   app — app-only is already hidden in print, same mechanism as the sidebar
-   and toolbar, so a recipe nobody ever decorated just prints as quiet blank
-   space, exactly like before. */
-.gap-filler.filler-invite{
-  display:block; box-sizing:border-box; border:1px dashed var(--line); border-radius:8px;
-  padding:10mm; margin:0; background:rgba(138,152,120,.05);
-}
-.filler-invite-title{font-size:11.5pt; font-weight:600; color:var(--b-text);}
-.filler-invite-title .filler-invite-sub{font-weight:400; opacity:.7; font-size:10pt;}
-.filler-invite-desc{font-size:9.5pt; line-height:1.55; opacity:.8; margin:2mm 0 5mm;}
-.filler-invite-row{display:flex; justify-content:space-between; align-items:center; gap:8mm; margin-top:2.5mm;}
-.filler-invite-row span{font-size:9.5pt; font-weight:600;}
-.filler-invite-row button{
-  font-family:inherit; font-size:9pt; padding:2.5mm 5mm; border:1px solid var(--line); border-radius:5px;
-  background:#fff; cursor:pointer; white-space:nowrap; color:var(--b-text); transition:border-color .15s, color .15s;
-}
-.filler-invite-row button:hover{border-color:var(--accent, #8a9878); color:var(--accent, #8a9878);}
-/* The little "unpair" control on a recipe brought in via "Add another
-   half-page recipe" — app-only, so it never shows up in the exported PDF,
-   and stopPropagation'd in JS so it doesn't also open the guest recipe's
-   own editor when clicked. */
-.gf-unpair-btn{
-  position:absolute; top:3mm; right:3mm; z-index:2; width:6mm; height:6mm; padding:0; line-height:6mm; text-align:center;
-  border:none; border-radius:50%; background:rgba(30,28,20,.7); color:#fff; font-size:9pt; cursor:pointer;
-}
-.gf-unpair-btn:hover{background:rgba(182,80,63,.9);}
-.gap-filler.recipe-absorb{position:relative;}
-/* A solo half-page recipe (no pairing partner) leaves its other half blank —
-   when there's a filler for it, drop the dashed top border (the half-slot
-   divider above already separates it) and give it its own top/bottom
-   breathing room instead of borrowing the spread-page gap's spacing. */
-.half-slot.half-filler{padding:0;}
-/* Two half-page recipes stacked on one page already get their own dashed
-   line between them (see .half-slot + .half-slot below), so the filler
-   here just needs its own top/bottom breathing room, no extra line. */
-.half-slot.half-filler .gap-filler{margin:0; padding:8mm 14mm;}
 
 /* print */
 @media print{
@@ -3008,9 +3004,10 @@ function needsPaywall(){ return isHosted() && !window.FT_HOST.paid; }
 // chance to share a sheet rather than every text-only recipe eating a
 // full page on its own.
 function autoLayoutFor(r){
-  if(r.recipeImage) return 'top-center';
+  if(r.handwrittenImage) return 'handwritten';
+  if(r.recipeImage) return 'photo-beside';
   const lineCount = (r.ingredients?r.ingredients.length:0) + (r.method?r.method.length:0);
-  return lineCount <= 10 ? 'half-plain' : 'full-plain';
+  return lineCount <= 10 ? 'two-on-page' : 'no-photo';
 }
 // Item 5: "Deleting a recipe in hosted mode removes it from the book only.
 // The bridge marks it 'hidden' in the database, so the guest's original is
@@ -3103,7 +3100,9 @@ window.addEventListener('resize', ()=>{
 // FT_HOST.uploadImage(dataUrl, kind) and returns the storage URL it
 // resolves with instead, so state never holds base64 in hosted mode (a
 // design with tens of MB of base64 can't be autosaved). `kind` is one of
-// 'cover' | 'divider' | 'intro' | 'contents' | 'recipe' | 'guest' | 'insert',
+// 'cover' | 'divider' | 'intro' | 'contents' | 'recipe' | 'guest' | 'insert' |
+// 'recipepart' | 'handwritten' (the last two added for the 2026-12-12 layout
+// rewrite's "Recipe in parts" part photos and "Handwritten original" card),
 // exactly as FT_HOST.uploadImage expects.
 async function processUploadedImage(file, kind){
   const dataUrl = await downscaleImage(file);
@@ -3213,14 +3212,7 @@ function ftLoadBook(data){
   }
   if(Array.isArray(data.categories) && data.categories.length) loaded.settings.categories = data.categories.slice();
   if(!loaded.settings.brideName && data.honoree) loaded.settings.brideName = data.honoree;
-  loaded.recipes = (Array.isArray(data.recipes) ? data.recipes : []).map(r=>{
-    const rec = Object.assign({
-      ingredients:[], method:[], message:'', serves:'', recipeImage:null, guestImage:null,
-      labelIngredients:'', labelMethod:'', labelServes:''
-    }, r);
-    if(!rec.layout) rec.layout = autoLayoutFor(rec);
-    return rec;
-  });
+  loaded.recipes = (Array.isArray(data.recipes) ? data.recipes : []).map(normalizeLoadedRecipe);
   state = loaded;
   lastSavedSnapshot = JSON.stringify(state);
   initUndoHistory();
@@ -3353,6 +3345,46 @@ function methodListItemsHtml(method){
     n++;
     return `<li data-num="${n}">${escapeHtml(formatFractions(sentenceCase(stripLeadingMethodMarker(raw))))}</li>`;
   }).join('');
+}
+
+// "Recipe in parts" layout (round, 2026-12-12): splits a recipe's Ingredients
+// and Method into parts at each detected sub-heading (isSubheadingLine), then
+// pairs an Ingredients segment with a Method segment under the same heading
+// text, so "Vir die vulsel:" in Ingredients and in Method become one part
+// with both halves. Any lines before the first heading in either list form
+// their own unheaded first part — and a recipe with no sub-headings at all
+// is simply one big unheaded part, so this layout still renders sensibly
+// without ever looking broken. A heading that appears in only one of the two
+// lists still gets its own part (the other half just stays empty for it).
+// r.partPhotos[i] (an optional {image, position}) aligns to the returned
+// array BY INDEX, in the order parts come out here — editing a recipe's own
+// sub-headings later (reordering, renaming, adding one) can shift which
+// photo pairs with which part; see the project notes for this trade-off.
+function splitRecipeIntoParts(r){
+  function segmentsOf(lines){
+    const segs = []; let cur = {heading:null, lines:[]};
+    (lines||[]).forEach(line=>{
+      if(isSubheadingLine(line)){
+        if(cur.lines.length || cur.heading!=null) segs.push(cur);
+        cur = {heading:String(line).trim(), lines:[]};
+      } else {
+        cur.lines.push(line);
+      }
+    });
+    if(cur.lines.length || cur.heading!=null) segs.push(cur);
+    return segs;
+  }
+  const order = [];
+  const byKey = {};
+  function keyOf(h){ return h==null ? '\0none' : h.trim().toLowerCase().replace(/:$/,''); }
+  function ensure(h){
+    const k = keyOf(h);
+    if(!byKey[k]){ byKey[k] = {heading:h, ingredients:[], method:[]}; order.push(k); }
+    return byKey[k];
+  }
+  segmentsOf(r.ingredients).forEach(seg=>{ ensure(seg.heading).ingredients = seg.lines; });
+  segmentsOf(r.method).forEach(seg=>{ ensure(seg.heading).method = seg.lines; });
+  return order.map(k=>byKey[k]);
 }
 
 // Common baking/cooking fractions, typed as plain "1/2" etc., print as a
@@ -3708,7 +3740,7 @@ const CSV_HEADER_LABELS = {
   ingredients:"Ingredients (one per line)", method:"Method (one step per line)",
   message:"Special Message to Bride", serves:"Serves (optional)",
   recipeImageFilename:"Recipe Photo Filename", guestImageFilename:"Guest+Bride Photo Filename",
-  layout:"Layout (half-plain / full-plain / top-center / top-left / top-right / top-left-2col / top-right-2col / top-center-2col / top-split / half-split / spread-center)",
+  layout:"Layout (photo-beside / photo-top / recipe-parts / no-photo / two-on-page / photo-spread / handwritten)",
   // Optional -- same per-recipe wording override as the "Custom wording for
   // this recipe" fields in the recipe editor (see rawRecipeLabel()). Left
   // blank, a recipe just uses the book-wide word set from Design, same as a
@@ -3759,7 +3791,8 @@ function recipesFromCSVRows(rows){
       method: linesOf(get('method')),
       message: get('message'),
       serves: get('serves'),
-      recipeImage: null, guestImage: null,
+      recipeImage: null, guestImage: null, layoutFlip:false, partPhotos:[],
+      handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:'',
       _pendingRecipeImgName: get('recipeImageFilename') || (slug+'-dish.jpg'),
       _pendingGuestImgName: get('guestImageFilename') || (slug+'-guest.jpg'),
       layout: LAYOUT_DEFS.some(l=>l.id===(get('layout')||'').toLowerCase()) ? get('layout').toLowerCase() : DEFAULT_LAYOUT,
@@ -3770,44 +3803,86 @@ function recipesFromCSVRows(rows){
 }
 
 /* ---------------------------- recipe page layouts ---------------------------- */
+// Round, 2026-12-12 — "start over": replaces the previous 22-layout set
+// entirely, per Mash's own printed book. Exactly 7 real layouts (never a
+// grid of near-duplicates again), chosen from a picker of REAL mini renders
+// of the recipe being edited rather than wireframes (see layoutPickerTileHtml
+// below). `flippable:true` means the layout honours r.layoutFlip — ONE shared
+// flip per recipe that follows it across every flippable layout it's used
+// with (Mash's call: simpler than a separate flip per layout). imgW/imgH are
+// in mm and match the sizes in her own book; `type` drives which branch of
+// renderRecipePages builds the page.
 const LAYOUT_DEFS = [
-  {id:'half-plain',    label:'Standard half page, no image',                pages:1, type:'text',   short:'Half page'},
-  {id:'half-split',    label:'Half page, no image, ingredients (1/3) + method (2/3) side by side', pages:1, type:'half-split', short:'Half page · split'},
-  {id:'half-left',     label:'Half page, image left, ingredients beside it',  pages:1, type:'side-half', short:'Half page · image left',  imgW:38, imgH:52, side:'left'},
-  {id:'half-right',    label:'Half page, image right, ingredients beside it', pages:1, type:'side-half', short:'Half page · image right', imgW:38, imgH:52, side:'right'},
-  {id:'half-left-square',  label:'Half page, square image left, ingredients beside it',  pages:1, type:'side-half', short:'Half page · square image left',  imgW:50, imgH:50, side:'left'},
-  {id:'half-right-square', label:'Half page, square image right, ingredients beside it', pages:1, type:'side-half', short:'Half page · square image right', imgW:50, imgH:50, side:'right'},
-  {id:'half-top-landscape', label:'Half page, small landscape image top centred, ingredients & method below', pages:1, type:'side-half', short:'Half page · landscape header', imgW:65, imgH:53, topImage:true},
-  {id:'half-top-split', label:'Half page, landscape image top centred, ingredients (1/3) + method (2/3) below, side by side', pages:1, type:'side-half', short:'Half page · landscape + split', imgW:55, imgH:45, topImage:true, splitBelow:true},
-  {id:'half-square-split', label:'Half page, small square image + ingredients in left column (1/3), method in right column (2/3)', pages:1, type:'side-half', short:'Half page · square + split', imgW:50, imgH:50, imgInIngCol:true},
-  {id:'full-plain',    label:'Standard 1 page, no image',                   pages:1, type:'text',   short:'No image'},
-  {id:'top-center',    label:'Standard 1 page, image top centred',          pages:1, type:'hero',   short:'Image · centred',  imgW:81,  imgH:66},
-  {id:'top-center-square', label:'1 page, square image top centred',        pages:1, type:'hero',   short:'Image · centred square', imgW:85, imgH:85},
-  {id:'top-center-large',  label:'1 page, large landscape image top centred (full-width hero)', pages:1, type:'hero', short:'Image · large hero', imgW:140, imgH:114},
-  {id:'top-left',      label:'Standard 1 page, image top left',             pages:1, type:'side',   short:'Image · left',     imgW:52,  imgH:78, side:'left'},
-  {id:'top-right',     label:'Standard 1 page, image top right',            pages:1, type:'side',   short:'Image · right',    imgW:52,  imgH:78, side:'right'},
-  {id:'top-left-large',  label:'1 page, large portrait image top left',     pages:1, type:'side',   short:'Image · left · large', imgW:68, imgH:102, side:'left'},
-  {id:'top-right-large', label:'1 page, large portrait image top right',    pages:1, type:'side',   short:'Image · right · large', imgW:68, imgH:102, side:'right'},
-  {id:'top-left-2col',   label:'1 page, image top left, ingredients in 2 columns',    pages:1, type:'side', short:'Image · left · 2-col ing',   imgW:52,  imgH:78, side:'left',  ingTwoCol:true},
-  {id:'top-right-2col',  label:'1 page, image top right, ingredients in 2 columns',   pages:1, type:'side', short:'Image · right · 2-col ing',  imgW:52,  imgH:78, side:'right', ingTwoCol:true},
-  {id:'top-center-2col', label:'1 page, image top centred, ingredients in 2 columns below', pages:1, type:'hero', short:'Image · 2-col ing below', imgW:81, imgH:66, ingTwoCol:true},
-  {id:'top-split',     label:'1 page, image top, ingredients (1/3) + method (2/3) below, side by side', pages:1, type:'split', short:'Image · ing/method split', imgW:81, imgH:66},
-  {id:'spread-center', label:'2-page spread, image top centred',            pages:2, type:'spread',  short:'2-page spread',   imgW:92.25, imgH:75},
+  {id:'photo-beside', label:'Photo beside',              pages:1, type:'photo-beside', short:'Photo beside',         imgW:52, imgH:78, flippable:true},
+  {id:'photo-top',    label:'Photo on top',               pages:1, type:'photo-top',    short:'Photo on top',         imgW:92, imgH:66},
+  {id:'recipe-parts', label:'Recipe in parts',            pages:1, type:'recipe-parts', short:'Recipe in parts',      imgW:34, imgH:34},
+  {id:'no-photo',     label:'No photo',                   pages:1, type:'no-photo',     short:'No photo'},
+  {id:'two-on-page',  label:'Two short recipes on a page', pages:1, type:'two-on-page', short:'Two on a page',       imgW:34, imgH:48, flippable:true},
+  {id:'photo-spread', label:'Big photo spread',           pages:2, type:'photo-spread', short:'Big photo spread',    imgW:210, imgH:297, flippable:true},
+  {id:'handwritten',  label:'Handwritten original',        pages:2, type:'handwritten',  short:'Handwritten original', imgW:150, imgH:190},
 ];
-const DEFAULT_LAYOUT = 'full-plain';
+const DEFAULT_LAYOUT = 'no-photo';
 function layoutDef(id){ return LAYOUT_DEFS.find(l=>l.id===id) || LAYOUT_DEFS.find(l=>l.id===DEFAULT_LAYOUT); }
 
-// Layout picker (round, 2026-12-11): grouped the way Mash asked for it — an
-// "Auto" card first, then every real LAYOUT_DEFS id bucketed into one of
-// these four groups. Kept as an explicit id list (rather than inferring
-// groups from `type`) so the grouping is exactly what she signed off on and
-// doesn't silently reshuffle if LAYOUT_DEFS's internal `type` values change.
+// Picker grouping, exactly as Mash asked for it: 1 page / Half page / 2 pages.
 const LAYOUT_GROUPS = [
-  {title:'No photo', ids:['full-plain']},
-  {title:'Photo, 1 page', ids:['top-center','top-center-square','top-center-large','top-left','top-right','top-left-large','top-right-large','top-left-2col','top-right-2col','top-center-2col','top-split']},
-  {title:'Half page', ids:['half-plain','half-split','half-left','half-right','half-left-square','half-right-square','half-top-landscape','half-top-split','half-square-split']},
-  {title:'2-page spread', ids:['spread-center']},
+  {title:'1 page', ids:['photo-beside','photo-top','recipe-parts','no-photo']},
+  {title:'Half page', ids:['two-on-page']},
+  {title:'2 pages', ids:['photo-spread','handwritten']},
 ];
+
+// Every old LAYOUT_DEFS id (round-11-Dec's 22-layout set) mapped to the
+// nearest new one, exactly per Mash's own mapping, so an existing book keeps
+// rendering sensibly the moment it's opened in this version — never a blank
+// or broken page. Old side-image layouts keep their side as the new shared
+// r.layoutFlip (right-side old ids -> flip:true); nothing else carries over
+// (the old per-layout image-shape distinctions like "square" or "large" have
+// no equivalent here — Photo beside/Photo on top each have one fixed size).
+const OLD_LAYOUT_TO_NEW = {
+  'half-plain':'two-on-page', 'half-split':'two-on-page', 'half-left':'two-on-page', 'half-right':'two-on-page',
+  'half-left-square':'two-on-page', 'half-right-square':'two-on-page', 'half-top-landscape':'two-on-page',
+  'half-top-split':'two-on-page', 'half-square-split':'two-on-page',
+  'full-plain':'no-photo',
+  'top-center':'photo-top', 'top-center-square':'photo-top', 'top-center-large':'photo-top',
+  'top-center-2col':'photo-top', 'top-split':'photo-top', 'spread-center':'photo-top',
+  'top-left':'photo-beside', 'top-right':'photo-beside', 'top-left-large':'photo-beside', 'top-right-large':'photo-beside',
+  'top-left-2col':'photo-beside', 'top-right-2col':'photo-beside',
+};
+const OLD_LAYOUT_FLIP_RIGHT = new Set(['top-right','top-right-large','top-right-2col','half-right','half-right-square']);
+// Call once per recipe object right after it's loaded (ftLoadBook, CSV
+// import, project-file load) — mutates `rec.layout` in place to a new id,
+// and sets rec.layoutFlip when the old id's own side implied one, but only
+// ever on an old id: a layout id already in LAYOUT_DEFS (or null/unset, left
+// for autoLayoutFor to resolve) passes straight through untouched.
+function migrateLayoutId(rec){
+  const oldId = rec.layout;
+  if(!oldId || LAYOUT_DEFS.some(l=>l.id===oldId)) return;
+  const mapped = OLD_LAYOUT_TO_NEW[oldId] || DEFAULT_LAYOUT;
+  if(rec.layoutFlip==null && OLD_LAYOUT_FLIP_RIGHT.has(oldId)) rec.layoutFlip = true;
+  rec.layout = mapped;
+}
+
+// Shared by ftLoadBook (the Tableau host bridge) AND "Load project" (a
+// locally-saved .json project file) — both can hand us recipes saved under
+// old layout ids from before the 7-layout rewrite, and both need the exact
+// same defaults-plus-migration treatment so a project file loaded locally
+// isn't silently treated differently from the hosted bridge's own data.
+function normalizeLoadedRecipe(r){
+  const rec = Object.assign({
+    ingredients:[], method:[], message:'', serves:'', recipeImage:null, guestImage:null,
+    labelIngredients:'', labelMethod:'', labelServes:'',
+    // layoutFlip starts out null (not false) so migrateLayoutId() above can
+    // still tell "never set" apart from "explicitly false" and infer it from
+    // an old right-side layout id (e.g. 'top-right') — normalized to a real
+    // boolean right after migration runs.
+    layoutFlip:null, partPhotos:[], handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:''
+  }, r);
+  migrateLayoutId(rec);
+  rec.layoutFlip = !!rec.layoutFlip;
+  if(!rec.layout) rec.layout = autoLayoutFor(rec);
+  if(!Array.isArray(rec.partPhotos)) rec.partPhotos = [];
+  return rec;
+}
 
 // A handful of evenly-spaced horizontal "text" lines inside a box — just
 // enough for the eye to read as "there's text here", not actual content.
@@ -3825,62 +3900,54 @@ function ldLines(x,y,w,h,count){
   return out;
 }
 
-// Small schematic "what this looks like" diagram for one layout — a photo
-// block (if any) positioned per def.side/topImage/imgInIngCol, plus a few
-// text lines standing in for ingredients/method, laid out stacked, as two
-// side-by-side columns (def.splitBelow / type 'split'/'half-split'), or as
-// a 2-up ingredients block (def.ingTwoCol). Driven entirely by the fields
-// LAYOUT_DEFS already carries, so a layout added there later gets a
-// reasonable diagram for free instead of needing its own hand-drawn icon.
-// Not a pixel-accurate mockup — just enough to spot the shape at a glance,
-// which is the whole point (replacing reading 22 text descriptions).
+// Small schematic "what this looks like" diagram for one layout — used only
+// for the drawer's own "Page layout" trigger button thumb now (the picker
+// modal itself shows real mini renders instead, per Mash's spec). Driven
+// directly off def.type, one shape per new layout, rather than the old
+// generic side/topImage/splitBelow fields the 22-layout system used (those
+// no longer exist on LAYOUT_DEFS). Not a pixel-accurate mockup — just enough
+// to spot the shape at a glance.
 function layoutDiagramSvg(def){
-  if(def.pages===2){
-    const pw=28, ph=40, gap=4, W=pw*2+gap, H=ph;
-    const onePage = (x)=>{
-      const imgH = ph*0.36;
-      return `<rect x="${x}" y="0" width="${pw}" height="${ph}" rx="2" class="ld-page"/>`+
-        `<rect x="${x+3}" y="3" width="${pw-6}" height="${imgH}" rx="1" class="ld-photo"/>`+
-        ldLines(x+3, 3+imgH+3, pw-6, ph-imgH-9, 4);
-    };
-    return `<svg viewBox="0 0 ${W} ${H}" class="layout-diagram" aria-hidden="true">${onePage(0)}${onePage(pw+gap)}</svg>`;
+  if(def.type==='photo-spread' || def.type==='handwritten'){
+    const pw=24, ph=36, gap=3, W=pw*2+gap, H=ph;
+    return `<svg viewBox="0 0 ${W} ${H}" class="layout-diagram" aria-hidden="true">
+      <rect x="0" y="0" width="${pw}" height="${ph}" rx="2" class="ld-photo"/>
+      <rect x="${pw+gap}" y="0" width="${pw}" height="${ph}" rx="2" class="ld-page"/>
+      ${ldLines(pw+gap+3, 4, pw-6, ph-8, 4)}
+    </svg>`;
   }
-  const isHalf = /^half/.test(def.id);
-  const W = isHalf?72:56, H = isHalf?40:76, pad=4;
-  let cx=pad, cy=pad, cw=W-pad*2, ch=H-pad*2;
+  const W=56, H=76, pad=4;
+  const cx=pad, cy=pad, cw=W-pad*2, ch=H-pad*2;
   let body = `<rect x="0" y="0" width="${W}" height="${H}" rx="3" class="ld-page"/>`;
-
-  const imagePos = def.imgW ? (def.side || (def.imgInIngCol ? 'inIngCol' : 'top')) : null;
-  if(imagePos==='top'){
-    const imgH = ch * (def.id.includes('large')?0.46:0.36);
+  if(def.type==='photo-beside'){
+    const imgW = cw*0.42, topH = ch*0.52;
+    body += `<rect x="${cx}" y="${cy}" width="${imgW}" height="${topH}" rx="2" class="ld-photo"/>`;
+    body += ldLines(cx+imgW+3, cy, cw-imgW-3, topH, 3);
+    body += ldLines(cx, cy+topH+3, cw, ch-topH-3, 4);
+  } else if(def.type==='photo-top'){
+    const imgH = ch*0.36;
     body += `<rect x="${cx}" y="${cy}" width="${cw}" height="${imgH}" rx="2" class="ld-photo"/>`;
-    cy += imgH+3; ch -= imgH+3;
-  } else if(imagePos==='left' || imagePos==='right'){
-    const imgW = cw * (def.id.includes('large')?0.46:0.36);
-    const x = imagePos==='left' ? cx : cx+cw-imgW;
-    body += `<rect x="${x}" y="${cy}" width="${imgW}" height="${ch}" rx="2" class="ld-photo"/>`;
-    if(imagePos==='left') cx += imgW+3;
-    cw -= imgW+3;
-  }
-
-  const twoCol = !!def.splitBelow || def.type==='half-split' || def.type==='split';
-  if(twoCol){
-    const ingW = cw*0.33, methW = cw-ingW-3;
-    if(imagePos==='inIngCol'){
-      const sq = Math.min(ingW, ch*0.42);
-      body += `<rect x="${cx}" y="${cy}" width="${sq}" height="${sq}" rx="1" class="ld-photo"/>`;
-      body += ldLines(cx, cy+sq+2, ingW, ch-sq-2, 2);
-    } else {
-      body += ldLines(cx, cy, ingW, ch, 3);
-    }
-    body += ldLines(cx+ingW+3, cy, methW, ch, 4);
-  } else if(def.ingTwoCol){
-    const halfW = (cw-3)/2, ingH = ch*0.4;
-    body += ldLines(cx, cy, halfW, ingH, 2);
-    body += ldLines(cx+halfW+3, cy, halfW, ingH, 2);
-    body += ldLines(cx, cy+ingH+3, cw, ch-ingH-3, 3);
+    const ingW = cw*0.33, midY = cy+imgH+3, midH = ch-imgH-3;
+    body += ldLines(cx, midY, ingW, midH, 3);
+    body += ldLines(cx+ingW+3, midY, cw-ingW-3, midH, 4);
+  } else if(def.type==='recipe-parts'){
+    const sq = ch*0.26;
+    body += `<rect x="${cx}" y="${cy}" width="${sq}" height="${sq}" rx="1" class="ld-photo"/>`;
+    body += ldLines(cx+sq+3, cy, cw-sq-3, sq, 2);
+    body += ldLines(cx, cy+sq+4, cw, ch*0.3, 3);
+    body += ldLines(cx, cy+sq+ch*0.34+6, cw, ch*0.3, 3);
+  } else if(def.type==='two-on-page'){
+    const halfH = (ch-3)/2, imgW = cw*0.32;
+    body += `<rect x="${cx}" y="${cy}" width="${imgW}" height="${halfH*0.8}" rx="1" class="ld-photo"/>`;
+    body += ldLines(cx+imgW+3, cy, cw-imgW-3, halfH*0.8, 2);
+    body += `<line x1="${cx}" y1="${cy+halfH+1.5}" x2="${cx+cw}" y2="${cy+halfH+1.5}" class="ld-line" stroke-dasharray="2,1"/>`;
+    body += ldLines(cx, cy+halfH+5, cw, halfH-5, 2);
   } else {
-    body += ldLines(cx, cy, cw, ch, 5);
+    // no-photo: ingredients in two columns, method below.
+    const halfW = (cw-3)/2, ingH = ch*0.4;
+    body += ldLines(cx, cy, halfW, ingH, 3);
+    body += ldLines(cx+halfW+3, cy, halfW, ingH, 3);
+    body += ldLines(cx, cy+ingH+3, cw, ch-ingH-3, 4);
   }
   return `<svg viewBox="0 0 ${W} ${H}" class="layout-diagram" aria-hidden="true">${body}</svg>`;
 }
@@ -3899,151 +3966,58 @@ function orderedCategoriesWithRecipes(){
   return cats.concat(stray);
 }
 
-/* ---------------------------- half-page gap filling ---------------------------- */
-// A 2-page "spread" recipe only spills onto page 2 as far as its own content
-// needs to — see flowSpreadMethodPagesIn() — so short recipes on that layout
-// can leave real empty space at the bottom of page 2. This section figures out
-// how much (by actually rendering the recipe off-screen at true size and
-// measuring it, the same way the on-screen flow itself is measured) and, in
-// compileBook() below, decides what fills that space: first choice is a short
-// "half-split" recipe from the same section that would otherwise get a
-// half-empty page of its own, second choice is a photo collage or quote from
-// the Design tab's filler library, and if neither is available the space is
-// simply left as graceful blank space.
-const MM_PER_PX = 1 / 3.7795275591;
-// Below this, there's no meaningful leftover space to bother offering a
-// filler for at all — the "Half-page filler" invitation itself doesn't even
-// show. This used to gate the automatic pool-fill system (90mm — big enough
-// for a proper photo collage); now that filling a gap is always a deliberate
-// choice made per-recipe in Preview rather than something automatic, the bar
-// only needs to rule out a genuinely negligible sliver, not "is this roomy."
-const GAP_FILL_THRESHOLD_MM = 20;
-// The hard ceiling on what can be typed into a filler quote at all — sized to
-// the biggest slot a quote can ever land in (a spacious half-plain page with
-// very little of its own content). Whether a given quote actually fits a
-// *specific* slot is decided separately at book-compile time, per slot, by
-// maxQuoteCharsForGapMM() below — this is just the upper bound on typing.
-const FILLER_QUOTE_MAX_LEN = 500;
-// A quote's own font (19pt italic, line-height 1.7) works out to roughly
-// 11.4mm per line, and a cursive/script face like this one fits roughly 35
-// characters across a page-width line. Used to figure out, per slot, how
-// long a quote can be before it risks running past the space it's dropped
-// into — a small spread-recipe gap can only take a short quote even though a
-// spacious half-plain page could easily fit a much longer one.
-const QUOTE_MM_PER_LINE = 11.4;
-const QUOTE_CHARS_PER_LINE = 35;
-function maxQuoteCharsForGapMM(gapMM){
-  const lines = Math.floor((gapMM||0) / QUOTE_MM_PER_LINE);
-  return Math.max(60, Math.floor(lines * QUOTE_CHARS_PER_LINE * 0.85)); // 15% safety margin for uneven line lengths
-}
-// A solo half-split recipe's blank other half isn't individually measured
-// (unlike a spread's page-2 gap or a half-plain page's leftover space) — its
-// size is fixed by the page layout, so this is a conservative estimate of
-// its usable height for quote-length purposes.
-const HALF_SPLIT_FILLER_MM = 110;
-let _gapMeasureCache = {key:null, result:null};
-let _halfPlainGapCache = {key:null, result:null};
+/* ---------------------------- page-overflow prediction ---------------------------- */
+// Before compileBook() can hand out folio numbers, it needs to know which
+// recipes will actually need a generated continuation page — that's one more
+// page to count. This renders every continuation-eligible recipe (every
+// layout except "Two short recipes on a page" — see renderTwoOnPage) off-
+// screen at true (210x297mm, unzoomed) size, with its continuation-page shell
+// present, runs the exact same flowRecipePagesIn() the real preview/export
+// uses, and checks whether anything actually landed on that shell. Because
+// it's the identical render+flow pipeline either way, this prediction and the
+// real page's own later overflow are always consistent with each other.
+let _overflowMeasureCache = {key:null, result:null};
 
-// Everything that can actually change where a spread recipe's content breaks
-// or how big page 2's leftover space is — used as a cache key so typing into
-// unrelated fields (bride's name, an intro paragraph, ...) doesn't trigger a
-// re-measure.
-function gapMeasureSignature(spreadRecipes){
+// Everything that can actually change whether a recipe's content overflows
+// its page — used as a cache key so typing into unrelated fields (bride's
+// name, an intro paragraph, ...) doesn't trigger a re-measure.
+function overflowMeasureSignature(recipes){
   const s = state.settings;
   return JSON.stringify({
-    recipes: spreadRecipes.map(r=>({id:r.id, ing:r.ingredients, meth:r.method, serves:r.serves, message:r.message, contributor:r.contributor, guestImage: !!r.guestImage, labelIngredients:r.labelIngredients, labelMethod:r.labelMethod, labelServes:r.labelServes, labelWithLove:r.labelWithLove})),
+    recipes: recipes.map(r=>({id:r.id, layout:r.layout, flip:!!r.layoutFlip, ing:r.ingredients, meth:r.method, serves:r.serves, message:r.message, contributor:r.contributor, recipeImage: !!r.recipeImage, guestImage: !!r.guestImage, partPhotos:(r.partPhotos||[]).map(p=>!!(p&&p.image)), handwrittenImage: !!r.handwrittenImage, handwrittenTitle:r.handwrittenTitle, labelIngredients:r.labelIngredients, labelMethod:r.labelMethod, labelServes:r.labelServes, labelWithLove:r.labelWithLove})),
     fonts: s.fonts, sizes: s.sizes, recipeBandHeight: s.recipeBandHeight,
     labelIngredients: s.labelIngredients, labelMethod: s.labelMethod, labelServes: s.labelServes, labelWithLove: s.labelWithLove
   });
 }
-
-// Renders every 2-page "spread" recipe off-screen at true (210x297mm, unzoomed)
-// size, runs the same content-flow logic used for the real preview, then
-// measures how much space is left below the real content on page 2, above the
-// page number. Returns {recipeId: gapSizeInMM} — only recipes with a genuinely
-// fillable gap (>= GAP_FILL_THRESHOLD_MM) are included.
-function measureSpreadGaps(){
-  const spreadRecipes = state.recipes.filter(r=>layoutDef(r.layout).type==='spread');
-  if(!spreadRecipes.length) return {};
-  const sig = gapMeasureSignature(spreadRecipes);
-  if(_gapMeasureCache.key === sig) return _gapMeasureCache.result;
+function measureOverflowNeeds(){
+  const candidates = state.recipes.filter(r=>layoutDef(r.layout).type!=='two-on-page');
+  if(!candidates.length) return {};
+  const sig = overflowMeasureSignature(candidates);
+  if(_overflowMeasureCache.key === sig) return _overflowMeasureCache.result;
 
   const c = activeColors();
   const bandText = c.heading || contrastText(c.accentDeep || c.accent);
   const holder = document.createElement('div');
   holder.setAttribute('style', `position:fixed; left:-10000px; top:0; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}`);
-  holder.innerHTML = spreadRecipes.map(r=>renderRecipePages(r, r.layout, 1, c, bandText)).join('');
+  // Always render WITH a (dummy-folio) continuation shell so there's
+  // somewhere for overflow to land if there is any — whether that shell
+  // actually gets used is exactly the question being measured.
+  holder.innerHTML = candidates.map(r=>renderRecipePages(r, r.layout, 1, c, bandText, 1)).join('');
   document.body.appendChild(holder);
 
-  flowSpreadMethodPagesIn(holder);
+  flowRecipePagesIn(holder);
 
   const result = {};
-  spreadRecipes.forEach(r=>{
-    const p2 = holder.querySelector(`.pg-recipe.spread-p2[data-recipe-id="${CSS.escape(r.id)}"]`);
+  candidates.forEach(r=>{
+    const p2 = holder.querySelector(`[data-continues-recipe-id="${CSS.escape(r.id)}"]`);
     if(!p2) return;
-    const pgNum = p2.querySelector(':scope > .pg-num');
-    if(!pgNum) return;
-    const limit = pgNum.getBoundingClientRect().top - 6;
-    let contentBottom = 0;
     const contentEl = p2.querySelector('[data-p2-content]');
-    if(contentEl && contentEl.children.length) contentBottom = Math.max(contentBottom, contentEl.getBoundingClientRect().bottom);
     const quoteSlot = p2.querySelector('[data-p2-quote-slot]');
-    if(quoteSlot && quoteSlot.children.length) contentBottom = Math.max(contentBottom, quoteSlot.getBoundingClientRect().bottom);
-    if(!contentBottom){
-      const band = p2.querySelector('.band-slot');
-      contentBottom = band ? band.getBoundingClientRect().bottom : limit;
-    }
-    const gapPx = Math.max(0, limit - contentBottom);
-    const gapMM = gapPx * MM_PER_PX;
-    if(gapMM >= GAP_FILL_THRESHOLD_MM) result[r.id] = gapMM;
+    if((contentEl && contentEl.children.length) || (quoteSlot && quoteSlot.children.length)) result[r.id] = true;
   });
 
   document.body.removeChild(holder);
-  _gapMeasureCache = {key: sig, result};
-  return result;
-}
-
-// Same idea as measureSpreadGaps(), for the other layouts that can leave
-// real empty space behind: "half-plain" (a full physical page, but with
-// generous line-height meant to read as roughly half a page of content) and
-// the "side-half" image layouts (half-left/half-right — same idea, plus a
-// small image beside the ingredients), both of which turn out shorter than
-// their page more often than not. Unlike a spread's page 2, neither of these
-// layouts ever dynamically re-flows content, so they can be measured
-// directly off a single static render rather than needing
-// flowSpreadMethodPagesIn() first.
-function measureHalfPlainGaps(){
-  const recipes = state.recipes.filter(r=>r.layout==='half-plain' || layoutDef(r.layout).type==='side-half');
-  if(!recipes.length) return {};
-  const sig = gapMeasureSignature(recipes);
-  if(_halfPlainGapCache.key === sig) return _halfPlainGapCache.result;
-
-  const c = activeColors();
-  const bandText = c.heading || contrastText(c.accentDeep || c.accent);
-  const holder = document.createElement('div');
-  holder.setAttribute('style', `position:fixed; left:-10000px; top:0; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}`);
-  holder.innerHTML = recipes.map(r=>renderRecipePages(r, r.layout, 1, c, bandText)).join('');
-  document.body.appendChild(holder);
-
-  const result = {};
-  recipes.forEach(r=>{
-    const pg = holder.querySelector(`.pg-recipe-standard[data-recipe-id="${CSS.escape(r.id)}"]`);
-    if(!pg) return;
-    const pgNum = pg.querySelector(':scope > .pg-num');
-    if(!pgNum) return;
-    const limit = pgNum.getBoundingClientRect().top - 6;
-    let contentBottom = 0;
-    const content = pg.querySelector(':scope > .recipe-content');
-    if(content) contentBottom = Math.max(contentBottom, content.getBoundingClientRect().bottom);
-    const quoteBox = pg.querySelector(':scope > .quote-box');
-    if(quoteBox) contentBottom = Math.max(contentBottom, quoteBox.getBoundingClientRect().bottom);
-    const gapPx = Math.max(0, limit - contentBottom);
-    const gapMM = gapPx * MM_PER_PX;
-    if(gapMM >= GAP_FILL_THRESHOLD_MM) result[r.id] = gapMM;
-  });
-
-  document.body.removeChild(holder);
-  _halfPlainGapCache = {key: sig, result};
+  _overflowMeasureCache = {key: sig, result};
   return result;
 }
 
@@ -4170,18 +4144,6 @@ const COLLAGE_LAYOUTS = [
 ];
 function collageLayoutById(id){ return COLLAGE_LAYOUTS.find(l=>l.id===id) || null; }
 
-// A person-designed gapCollage on a recipe is only usable once its layout
-// still exists and every one of that layout's frames has a real photo —
-// anything less (mid-edit, or a layout removed in a future version) falls
-// back to the automatic pool fill rather than printing a half-built collage.
-function isGapCollageComplete(gapCollage){
-  if(!gapCollage) return false;
-  const layout = collageLayoutById(gapCollage.layoutId);
-  if(!layout) return false;
-  const cells = gapCollage.cells;
-  return Array.isArray(cells) && cells.length===layout.cells.length && cells.every(c=>c && c.image);
-}
-
 // Renders one collage — used both for the real book page and, at a smaller
 // size, for the live preview inside the collage editor — so what a person
 // designs is exactly what prints.
@@ -4210,58 +4172,6 @@ function collageGridHtml(layout, cells, opts){
   return `<div class="cc-grid" style="grid-template-columns:${layout.gridCols}; grid-template-rows:${layout.gridRows};">${cellsHtml}</div>`;
 }
 
-// Builds the actual HTML dropped into a leftover gap, below whatever real
-// content is there — a person-designed custom collage, another half-page
-// recipe invited to share the page, a typed quote/anecdote, or (when
-// nothing's been chosen yet) the "Half-page filler" invitation box with its
-// three click-to-add actions, which never shows up in print.
-// hostId is the recipe that OWNS this leftover space (not necessarily the
-// same as the recipe being displayed, for the 'recipe' branch) — carried as
-// data-host-id so a click anywhere in the filler (an action button, an
-// already-populated collage/quote, or the unpair control) can resolve back
-// to whose gap it is, regardless of which recipe's content is showing.
-function gapFillerHtml(gapFiller, hostId){
-  if(!gapFiller) return '';
-  const s = state.settings;
-  if(gapFiller.type==='custom-collage'){
-    const layout = collageLayoutById(gapFiller.layoutId);
-    if(!layout) return '';
-    return `<div class="gap-filler custom-collage" data-host-id="${hostId}">${collageGridHtml(layout, gapFiller.cells)}</div>`;
-  }
-  if(gapFiller.type==='quote'){
-    const alignClass = gapFiller.quote.align==='left' ? ' align-left' : '';
-    return `<div class="gap-filler quote${alignClass}" data-host-id="${hostId}"><div class="gf-text">${escapeHtml(gapFiller.quote.text)}</div></div>`;
-  }
-  if(gapFiller.type==='empty'){
-    return `<div class="gap-filler filler-invite app-only" data-host-id="${hostId}">
-      <div class="filler-invite-title">Half-page filler <span class="filler-invite-sub">(for this leftover space)</span></div>
-      <p class="filler-invite-desc">Fill this space with a little photo collage (maybe a scanned handwritten recipe from someone dear to you, for sentiment), a quote or wisdom, or an anecdote or two. Or add another existing half-page recipe from this category to share the page.</p>
-      <div class="filler-invite-row"><span>Quotes, wisdom &amp; anecdotes</span><button type="button" data-filler-action="quote">+ Click to add</button></div>
-      <div class="filler-invite-row"><span>Photo collages</span><button type="button" data-filler-action="collage">+ Click to add</button></div>
-      <div class="filler-invite-row"><span>Add another half page recipe from this category</span><button type="button" data-filler-action="recipe">+ Click to add</button></div>
-    </div>`;
-  }
-  if(gapFiller.type==='recipe'){
-    const r = gapFiller.recipe;
-    const labelIngredients = labelIngredientsFor(r);
-    const labelMethod = labelMethodFor(r);
-    const scriptClass = isScriptFont(s.fonts.recipeNames) ? ' script-face' : '';
-    const ingHtml = `<ul class="ing-list">${ingredientListItemsHtml(r.ingredients)}</ul>`;
-    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : '';
-    return `<div class="gap-filler recipe-absorb" data-recipe-id="${r.id}" data-host-id="${hostId}">
-      <button type="button" class="gf-unpair-btn app-only" data-role="unpair-recipe" title="Remove from this page">&times;</button>
-      <div class="gf-recipe-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
-      <div class="rc-split">
-        <div class="rc-split-ing"><div class="sec-h">${labelIngredients}</div>${ingHtml}</div>
-        <div class="rc-split-method">${methHtml}${servesLineHtml(r)}</div>
-      </div>
-    </div>`;
-  }
-  return '';
-}
-
-// A "half-page recipe" for the purposes of sharing a page with another one —
-// either layout that's meant to read as roughly half a page of content.
 // The Contents list always shows a recipe's name in "Capitalize Each Word"
 // style, regardless of how it's capitalized everywhere else in the book —
 // recipe headers on their own pages intentionally stay in full caps (that's
@@ -4274,19 +4184,16 @@ function gapFillerHtml(gapFiller, hostId){
 function titleCaseForContents(str){
   return String(str||'').toLowerCase().replace(/(^|[\s\-\/])([^\s\-\/])/g, (m, sep, ch)=> sep + ch.toUpperCase());
 }
-function halfPageEligible(r){
-  return r.layout==='half-plain' || layoutDef(r.layout).type==='half-split' || layoutDef(r.layout).type==='side-half';
-}
 
 function compileBook(){
   const orderedCats = orderedCategoriesWithRecipes();
-  // Recipe ids are unique across the whole book, so a spread recipe and a
-  // half-plain recipe never collide in this merged map even though they're
-  // measured by two different functions.
-  const gapMM = Object.assign({}, measureSpreadGaps(), measureHalfPlainGaps());
+  // Which recipes will need a generated continuation page — found by
+  // measureOverflowNeeds() rendering every continuation-eligible recipe
+  // off-screen first, since a continuation page needs its own folio number.
+  const overflowNeeds = measureOverflowNeeds();
 
   let folio = state.settings.startPageNumber;
-  const flow = []; // {type, category?, recipe?, pages, startFolio, gapFiller?}
+  const flow = []; // {type, category?, recipe?, pages, startFolio, continuesFolio?, top?, bottom?}
   const tocEntries = [];
 
   orderedCats.forEach(cat=>{
@@ -4308,47 +4215,6 @@ function compileBook(){
       });
     };
 
-    // A half-split recipe's blank bottom half is fixed-size by the page
-    // layout itself (exactly half the page, whether filled or not), so it's
-    // always available for a filler regardless of measurement. A spread's
-    // page 2, or a half-plain recipe's own page, only qualifies once a real,
-    // measured leftover gap has been found for it.
-    function hasFillableGap(r){
-      const def = layoutDef(r.layout);
-      if(def.type==='half-split') return true;
-      if(def.type==='spread' || r.layout==='half-plain' || def.type==='side-half') return !!gapMM[r.id];
-      return false;
-    }
-
-    // Every half-page-eligible recipe now decides its own leftover space,
-    // by hand, directly in Preview — a custom photo collage, a typed
-    // quote/anecdote, or another half-page recipe from this same category
-    // invited to share the page (see the "Add another half page recipe"
-    // action). Nothing is picked automatically any more. Resolve the
-    // invite->guest claims first, in book order, so if two hosts somehow
-    // ended up pointing at the same guest (shouldn't happen via the picker
-    // UI, but saved data can drift), the earlier host in the book wins and
-    // the later one just falls back to whatever else it has.
-    const claimedGuestIds = new Set();
-    const guestByHost = new Map(); // host.id -> guest recipe object
-    recipesInCat.forEach(r=>{
-      if(!hasFillableGap(r) || !r.gapRecipeId) return;
-      const guest = state.recipes.find(x=>x.id===r.gapRecipeId);
-      if(!guest || guest.id===r.id || guest.category!==cat) return;
-      if(!halfPageEligible(guest)) return;
-      if(claimedGuestIds.has(guest.id)) return;
-      claimedGuestIds.add(guest.id);
-      guestByHost.set(r.id, guest);
-    });
-
-    function resolvedFiller(r){
-      const guest = guestByHost.get(r.id);
-      if(guest) return {type:'recipe', recipe:guest};
-      if(isGapCollageComplete(r.gapCollage)) return {type:'custom-collage', layoutId:r.gapCollage.layoutId, cells:r.gapCollage.cells};
-      if(r.gapQuote && (r.gapQuote.text||'').trim()) return {type:'quote', quote:{text:r.gapQuote.text, align:r.gapQuote.align||'center'}};
-      return {type:'empty'};
-    }
-
     const dividerFolio = folio;
     flow.push({type:'divider', category:cat, startFolio:dividerFolio});
     folio += 1;
@@ -4357,31 +4223,44 @@ function compileBook(){
     // Inserts placed at the very start of this category (before its first recipe).
     pushInsertsAfter(null);
 
-    // --- Main pass: build the flow in the recipes' original order. A guest
-    // recipe invited into someone else's leftover space gets no page of its
-    // own — its TOC entry points at its host's page instead. ---
-    recipesInCat.forEach(r=>{
-      if(claimedGuestIds.has(r.id)){ pushInsertsAfter(r.id); return; }
+    // "Two short recipes on a page" auto-pairing: a recipe on this layout
+    // that hasn't already been claimed as someone else's partner looks
+    // forward (in book order, within this same category) for the next
+    // not-yet-paired "two-on-page" recipe to share its page with. No
+    // partner found anywhere ahead → a "calm single half page" of its own
+    // (renderTwoOnPage handles bottom=null). This is the only automatic
+    // pairing in the new layout system — the old manual gap-filler/pairing
+    // UI was retired on 2026-12-12 (see project notes).
+    const pairedIds = new Set();
+
+    // --- Main pass: build the flow in the recipes' original order. ---
+    recipesInCat.forEach((r, idx)=>{
+      if(pairedIds.has(r.id)){ pushInsertsAfter(r.id); return; }
 
       const def = layoutDef(r.layout);
-      if(def.type==='half-split'){
-        const gapFiller = resolvedFiller(r);
-        flow.push({type:'half-split-page', top:r, bottom:null, startFolio:folio, gapFiller});
+
+      if(def.type==='two-on-page'){
+        let partner = null;
+        for(let j=idx+1;j<recipesInCat.length;j++){
+          const cand = recipesInCat[j];
+          if(layoutDef(cand.layout).type==='two-on-page' && !pairedIds.has(cand.id)){ partner = cand; break; }
+        }
+        if(partner) pairedIds.add(partner.id);
+        flow.push({type:'two-on-page', top:r, bottom:partner, startFolio:folio});
         tocEntries.push({type:'recipe', label:titleCaseForContents(r.name), folio});
-        if(gapFiller.type==='recipe') tocEntries.push({type:'recipe', label:titleCaseForContents(gapFiller.recipe.name), folio});
+        if(partner) tocEntries.push({type:'recipe', label:titleCaseForContents(partner.name), folio});
         folio += 1;
         pushInsertsAfter(r.id);
+        if(partner) pushInsertsAfter(partner.id);
         return;
       }
 
+      const continues = !!overflowNeeds[r.id];
       const flowItem = {type:'recipe', recipe:r, layout:def.id, startFolio:folio, pages:def.pages};
-      if(hasFillableGap(r)) flowItem.gapFiller = resolvedFiller(r);
+      if(continues) flowItem.continuesFolio = folio + def.pages;
       flow.push(flowItem);
       tocEntries.push({type:'recipe', label:titleCaseForContents(r.name), folio});
-      if(flowItem.gapFiller && flowItem.gapFiller.type==='recipe'){
-        tocEntries.push({type:'recipe', label:titleCaseForContents(flowItem.gapFiller.recipe.name), folio: folio + def.pages - 1});
-      }
-      folio += def.pages;
+      folio += def.pages + (continues ? 1 : 0);
       pushInsertsAfter(r.id);
     });
   });
@@ -4734,6 +4613,18 @@ function getPhotoDpi(src, rw, rh, zoom, onReady){
   img.onerror = ()=>{ photoDpiCache[key] = null; if(onReady) onReady(); };
   img.src = src;
   return null;
+}
+// The "Big photo spread" layout's own sharpness gate (round, 2026-12-12):
+// only selectable once the dish photo would print sharp at full A4 with
+// bleed — Mash's own figures (>=200dpi, ~1650x2350px after cropping) reduce
+// to exactly the same cover-fit dpi math as getPhotoDpi above, just against
+// the full page frame (210x297mm) instead of a small inline photo frame.
+// Returns true (never blocks) while the image is still loading — onReady,
+// when given, re-renders whatever's showing once the real answer is known.
+function photoSpreadDpiOk(r, onReady){
+  if(!r.recipeImage) return false;
+  const dpi = getPhotoDpi(r.recipeImage, 210, 297, imgZoom(r.recipeImagePosition), onReady);
+  return dpi==null ? true : dpi >= 200;
 }
 function checkLowResPhotos(onReady){
   const matches=[];
@@ -5455,7 +5346,7 @@ const SAMPLE_RECIPE = {
   contributor:'Margot',
   guestImage:null,
   recipeImage:ASSET_BASE+'sample-recipe-photo.jpg',
-  layout:'top-center'
+  layout:'photo-beside'
 };
 
 /* mini-preview scaffolding: wraps a page's inner html at true size (210x297mm)
@@ -5485,7 +5376,7 @@ function refreshDesignPreviews(){
   const cont = document.getElementById('contentsMiniPreview');
   if(cont) cont.innerHTML = miniPreviewWrap(contentsPageHtml(c, SAMPLE_TOC_CHUNK, true, contentsStripForPage(0)), c);
   const rec = document.getElementById('recipeMiniPreview');
-  if(rec) rec.innerHTML = miniPreviewWrapRaw(renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'full-plain', 1, c, bandText), c);
+  if(rec) rec.innerHTML = miniPreviewWrapRaw(renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'no-photo', 1, c, bandText), c);
   const div = document.getElementById('dividerMiniPreview');
   if(div) div.innerHTML = miniPreviewWrap(dividerPageHtml(c, ROLE_PREVIEW_TEXT.categoryDivider, {image: SAMPLE_DIVIDER_IMAGE}), c);
   positionCover1NameSub();
@@ -6554,7 +6445,6 @@ function renderDesign(body, actions){
         <button type="button" class="btn secondary small" id="btnResetSizes">Reset all font sizes</button>
       </div>
       <p class="hint">Order recipe sections and dividers will appear in. Empty categories (no recipes assigned) are skipped automatically — no need to delete them. Each category can have its own divider-page photo — 📷 to upload your own, or tap one of the two sample photos alongside it (hover a photo first to see it bigger).</p>
-      <p class="hint">Looking for half-page fillers? Any recipe with real leftover space now offers a "Half-page filler" box right where it appears in Preview — design a photo collage, add a quote or anecdote, or invite another half-page recipe to share the page, one gap at a time.</p>
       <div class="category-list" id="categoryList"></div>
       <div class="row" style="margin-top:12px; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="btnAddCategory">+ Add category</button>
@@ -7152,13 +7042,21 @@ function renderPageInsertList(){
 // a brand-new one (the collage/scan editors save completely differently,
 // so switching type after content's been added would just throw it away);
 // category and "insert after which recipe" can be changed any time.
-function openPageInsertPositionModal({insert, onSave}){
+// presetPosition ({category, afterRecipeId}) lets a caller open the "add a
+// new page" flow (insert left null, so the type picker still shows) with a
+// specific spot already chosen — used by the Recipes tab's "+ Add a page
+// here" hover links so the position someone clicked is the position that's
+// already selected, not just whatever category happens to be first.
+function openPageInsertPositionModal({insert, onSave, presetPosition}){
   const isNew = !insert;
   const s = state.settings;
   const cats = s.categories.filter(cat=>state.recipes.some(r=>r.category===cat));
   let type = insert ? insert.type : 'collage';
-  let category = (insert && cats.includes(insert.category)) ? insert.category : (cats[0] || '');
-  let afterRecipeId = insert ? insert.afterRecipeId : null;
+  let category = insert && cats.includes(insert.category) ? insert.category
+    : (presetPosition && cats.includes(presetPosition.category)) ? presetPosition.category
+    : (cats[0] || '');
+  let afterRecipeId = insert ? insert.afterRecipeId
+    : (presetPosition ? presetPosition.afterRecipeId : null);
   if(afterRecipeId && !state.recipes.some(r=>r.id===afterRecipeId && r.category===category)) afterRecipeId = null;
 
   const backdrop = document.createElement('div');
@@ -7295,7 +7193,7 @@ function renderSampleRecipeForPairing(key, c, bandText){
   let html = '', varsStyle = '';
   try{
     applyFontPairing(key);
-    html = renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'full-plain', 1, c, bandText);
+    html = renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'no-photo', 1, c, bandText);
     varsStyle = `${fontVarsStyle()} ${sizeVarsStyle()}`;
   } finally {
     s.fonts = savedFonts; s.sizes = savedSizes; s.fontPairing = savedPairing;
@@ -7353,6 +7251,42 @@ function openFontPairingPreview(key){
   backdrop.onclick = e=>{ if(e.target===backdrop) close(); };
 }
 
+// A page-insert's label text for the Recipes tab's own list (mirrors the
+// Design tab's icon/wording so the two places read the same way).
+function pageInsertTypeLabel(insert){
+  return insert.type==='collage' ? '🖼 Photo collage, full page' : '📝 Handwritten scan, full page';
+}
+
+// One row for an existing full-page insert, shown inline in the Recipes
+// list exactly where it sits in the book (see renderRecipes()) — so an
+// insert is no longer visible/editable only from the Design tab's own
+// separate list (that list is untouched; this is purely an additional view
+// onto the same state.pageInserts data). "Move" reopens the same position
+// modal the Design tab uses; delete uses the same confirm+undo+toast.
+function pageInsertTableRowHtml(insert){
+  const canEditContent = insert.type==='collage';
+  return `<tr class="page-insert-row-table" data-insert-id="${insert.id}">
+    <td colspan="5" class="pi-row-label">${pageInsertTypeLabel(insert)}</td>
+    <td style="white-space:nowrap;">
+      ${canEditContent ? `<button type="button" class="icon-btn" data-role="edit-insert" data-insert-id="${insert.id}" title="Edit this page">&#9998;</button>` : ''}
+      <button type="button" class="icon-btn" data-role="move-insert" data-insert-id="${insert.id}" title="Move this page">&#8645;</button>
+    </td>
+    <td><button type="button" class="icon-btn" data-role="delete-insert" data-insert-id="${insert.id}" title="Delete this page">&times;</button></td>
+  </tr>`;
+}
+
+// The "+ Add a page here" hover row — one between every pair of recipes and
+// at the start of each category (see renderRecipes()). Deliberately subtle
+// (invisible until hovered; see .insert-add-row CSS) so it doesn't clutter a
+// list that's mostly about recipes. Opens the same "add a full-page insert"
+// flow as the Design tab's own "+ Add full-page insert" button, just with
+// this exact spot already selected.
+function pageInsertAddRowHtml(cat, afterRecipeId){
+  return `<tr class="insert-add-row" data-cat="${escapeHtml(cat)}" data-after="${afterRecipeId||''}">
+    <td colspan="7"><button type="button" class="insert-add-link">+ Add a page here</button></td>
+  </tr>`;
+}
+
 /* ======================= RECIPES TAB ======================= */
 // The guest-form-link reminder card used to repeat here too (round 3,
 // 2026-11-28: removed) — it only ever showed its "you haven't set a link
@@ -7395,7 +7329,15 @@ function renderRecipes(body, actions){
   tbody.innerHTML = orderedCats.map(cat=>{
     const recipesInCat = state.recipes.filter(r=>r.category===cat);
     const catHeadRow = `<tr class="cat-group-row"><td colspan="6">${escapeHtml(cat)}</td></tr>`;
-    const rows = recipesInCat.map((r,i)=>{
+    // Full-page inserts (state.pageInserts — untouched by this feature) are
+    // shown inline, at the exact position they'll print: right after the
+    // recipe they're pinned to, or at the very start of the category when
+    // afterRecipeId is null. See pageInsertTableRowHtml()/pageInsertAddRowHtml().
+    const catInserts = state.pageInserts.filter(pi=>pi.category===cat);
+    const insertsAt = (afterRecipeId)=> catInserts
+      .filter(pi=>(pi.afterRecipeId||null)===(afterRecipeId||null))
+      .map(pageInsertTableRowHtml).join('');
+    const recipeRowHtml = (r,i)=>{
       const def = layoutDef(r.layout);
       const missing = (!r.ingredients.length || !r.method.length);
       const atTop = i===0, atBottom = i===recipesInCat.length-1;
@@ -7411,7 +7353,11 @@ function renderRecipes(body, actions){
         </td>
         <td><button class="icon-btn" data-del="${r.id}" title="Delete">✕</button></td>
       </tr>`;
-    }).join('');
+    };
+    let rows = insertsAt(null) + pageInsertAddRowHtml(cat, null);
+    recipesInCat.forEach((r,i)=>{
+      rows += recipeRowHtml(r,i) + insertsAt(r.id) + pageInsertAddRowHtml(cat, r.id);
+    });
     return catHeadRow + rows;
   }).join('');
 
@@ -7438,6 +7384,66 @@ function renderRecipes(body, actions){
       if(btn.disabled) return;
       moveRecipeInCategory(btn.dataset.id, btn.dataset.move==='up' ? -1 : 1);
       render();
+    };
+  });
+
+  // "+ Add a page here" — opens the same full-page-insert flow as the
+  // Design tab's own button, with this exact category/position preselected.
+  tbody.querySelectorAll('.insert-add-row .insert-add-link').forEach(btn=>{
+    btn.onclick = e=>{
+      e.stopPropagation();
+      const tr = btn.closest('tr');
+      const cat = tr.dataset.cat;
+      const afterRecipeId = tr.dataset.after || null;
+      openPageInsertPositionModal({
+        insert:null,
+        presetPosition:{category:cat, afterRecipeId},
+        onSave:({type, category, afterRecipeId})=>{
+          if(!category) return;
+          state.pageInserts.push({
+            id:uid(), type, category, afterRecipeId,
+            layoutId:null, cells:[],
+            scanImage:null, scanImagePosition:null, caption:''
+          });
+          render();
+          undoCaptureStep();
+          toast('Full-page insert added.');
+        }
+      });
+    };
+  });
+  // Existing inserts shown inline — same actions as the Design tab's list.
+  tbody.querySelectorAll('[data-role="move-insert"]').forEach(btn=>{
+    btn.onclick = e=>{
+      e.stopPropagation();
+      const insert = state.pageInserts.find(x=>x.id===btn.dataset.insertId);
+      if(!insert) return;
+      openPageInsertPositionModal({
+        insert,
+        onSave:({category, afterRecipeId})=>{
+          insert.category = category;
+          insert.afterRecipeId = afterRecipeId;
+          render();
+        }
+      });
+    };
+  });
+  tbody.querySelectorAll('[data-role="edit-insert"]').forEach(btn=>{
+    btn.onclick = e=>{
+      e.stopPropagation();
+      openPageInsertCollageEditor(btn.dataset.insertId);
+    };
+  });
+  tbody.querySelectorAll('[data-role="delete-insert"]').forEach(btn=>{
+    btn.onclick = e=>{
+      e.stopPropagation();
+      if(!confirm('Delete this full-page insert? This removes its photos too.')) return;
+      const i = state.pageInserts.findIndex(x=>x.id===btn.dataset.insertId);
+      if(i===-1) return;
+      state.pageInserts.splice(i,1);
+      render();
+      undoCaptureStep();
+      toast('Full-page insert deleted.', {actionLabel:'Undo', onAction:performUndo});
     };
   });
 }
@@ -7490,9 +7496,10 @@ function openRecipeDrawer(id){
   const isNew = !id;
   const r = isNew ? {
     id: isHosted() ? window.FT_HOST.newId() : uid(), category: state.settings.categories[0]||'Miscellaneous', name:'', contributor:'',
-    ingredients:[], method:[], message:'', serves:'', recipeImage:null, guestImage:null, layout:DEFAULT_LAYOUT,
-    labelIngredients:'', labelMethod:'', labelServes:'', labelWithLove:''
-  } : state.recipes.find(x=>x.id===id);
+    ingredients:[], method:[], message:'', serves:'', recipeImage:null, guestImage:null, layout:DEFAULT_LAYOUT, layoutFlip:false,
+    labelIngredients:'', labelMethod:'', labelServes:'', labelWithLove:'',
+    partPhotos:[], handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:''
+  } : (()=>{ const found = state.recipes.find(x=>x.id===id); if(found && !Array.isArray(found.partPhotos)) found.partPhotos=[]; return found; })();
 
   const root = document.getElementById('drawerRoot');
   root.innerHTML = `
@@ -7562,7 +7569,30 @@ function openRecipeDrawer(id){
                 <span class="lpt-change">Change layout &rsaquo;</span>
               </span>
             </button>
-            <span class="note">Pick whichever fits this recipe's length and whether you have a dish photo — change it any time. Layouts with an image need a recipe photo uploaded above to show anything but a soft placeholder. "Half page" works best for genuinely short recipes (a handful of ingredients and steps) and doesn't show a guest photo/message — if this recipe sits next to another half-page recipe in the same category, they'll automatically share one page; otherwise it gets a page to itself with room to spare below it. Use the ↑/↓ arrows in the Recipes list to control which recipe that is.</span>
+            <span class="note">Pick whichever fits this recipe's length and whether you have a dish photo — change it any time. A layout with an image needs a recipe photo uploaded above to show anything but a soft placeholder. "Two short recipes on a page" works best for genuinely short recipes — it'll automatically pair with another short recipe in the same category, or sit alone with room to spare below it if none fits. Long recipes continue onto an extra page automatically, whatever layout they're on.</span>
+          </div>
+
+          <div class="field" id="dFlipField" style="display:none;">
+            <label class="toggle-row" style="display:flex; align-items:center; gap:8px; font-weight:400;">
+              <input type="checkbox" id="dLayoutFlip" ${r.layoutFlip?'checked':''}>
+              <span>Flip — show the photo on the other side</span>
+            </label>
+          </div>
+
+          <div class="field" id="dPartPhotosField" style="display:none;">
+            <label>Photos for each part (optional)</label>
+            <span class="hint" style="display:block; margin-bottom:8px;">Shown beside each part's own heading — leave any blank to show that part with no photo.</span>
+            <div class="grid-2" id="dPartPhotosGrid"></div>
+          </div>
+
+          <div class="field">
+            <label>Handwritten recipe card</label>
+            <span class="hint" style="display:block; margin-bottom:8px;">A photo of the original handwritten card, if you have one — upload it even before picking a layout; if you add one, we'll suggest the "Handwritten original" layout.</span>
+            <div class="upload-tile" id="hwImgTile">
+              ${r.handwrittenImage?`<img src="${r.handwrittenImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}`:`<span>Click or drop a photo</span>`}
+              <input type="file" accept="image/*" id="hwImgInput">
+            </div>
+            <div class="field" style="margin-top:8px;"><label>Card title</label><input type="text" id="dHandwrittenTitle" value="${escapeHtml(r.handwrittenTitle||'')}" placeholder="Ouma&rsquo;s Recipe"></div>
           </div>
 
         </div>
@@ -7648,6 +7678,8 @@ function openRecipeDrawer(id){
     r.labelWithLove = document.getElementById('dLabelWithLove').value.trim();
     r.message = document.getElementById('dMessage').value.trim();
     r.layout = document.getElementById('dLayout').value;
+    r.layoutFlip = !!document.getElementById('dLayoutFlip').checked;
+    r.handwrittenTitle = document.getElementById('dHandwrittenTitle').value.trim();
     if(isNew) state.recipes.push(r);
     toast('Saved ✓');
     return true;
@@ -7714,6 +7746,11 @@ function openRecipeDrawer(id){
       guestImage: r.guestImage,
       guestImagePosition: r.guestImagePosition,
       layout: document.getElementById('dLayout').value,
+      layoutFlip: !!document.getElementById('dLayoutFlip').checked,
+      partPhotos: r.partPhotos || [],
+      handwrittenImage: r.handwrittenImage,
+      handwrittenImagePosition: r.handwrittenImagePosition,
+      handwrittenTitle: document.getElementById('dHandwrittenTitle').value.trim(),
     };
   }
   let drawerPreviewRAF = null;
@@ -7743,7 +7780,7 @@ function openRecipeDrawer(id){
     // it (it re-measures what's left on page 1 and can wrongly decide nothing
     // overflowed). Only ever let the latest one actually run.
     if(drawerPreviewRAF) cancelAnimationFrame(drawerPreviewRAF);
-    drawerPreviewRAF = requestAnimationFrame(()=>{ flowSpreadMethodPages(); drawerPreviewRAF = null; });
+    drawerPreviewRAF = requestAnimationFrame(()=>{ flowRecipePagesIn(document); drawerPreviewRAF = null; });
   }
   // Opens the exact current preview (post-flow — see the rAF above) as big
   // as fits the screen, A4 proportions kept. Clones the live .mini-preview-
@@ -7819,8 +7856,11 @@ function openRecipeDrawer(id){
     window.addEventListener('resize', layout);
   }
   document.getElementById('drawerRecipePreviewPages').addEventListener('click', openRecipePreviewEnlarge);
-  ['dName','dContributor','dIngredients','dMethod','dMessage','dLabelIngredients','dLabelMethod','dLabelServes','dLabelWithLove'].forEach(id=>{
+  ['dName','dContributor','dMessage','dLabelIngredients','dLabelMethod','dLabelServes','dLabelWithLove'].forEach(id=>{
     document.getElementById(id).oninput = updateDrawerPreview;
+  });
+  ['dIngredients','dMethod'].forEach(id=>{
+    document.getElementById(id).oninput = ()=>{ updateDrawerPreview(); refreshAuxLayoutFields(); };
   });
   ['dCategory','dServes'].forEach(id=>{
     document.getElementById(id).onchange = updateDrawerPreview;
@@ -7838,67 +7878,85 @@ function openRecipeDrawer(id){
   // Mirrors autoLayoutFor(r) (used when a recipe arrives from the host with
   // no layout at all) but reads the drawer's own live, possibly-unsaved
   // fields — so picking "Auto" reflects a photo just uploaded or text just
-  // typed in this session, not only what's already saved on r.
+  // typed in this session, not only what's already saved on r. A handwritten
+  // card upload takes priority over everything else, per Mash's spec ("if a
+  // handwritten card is uploaded, suggest this layout").
   function resolveAutoLayout(){
-    if(r.recipeImage) return 'top-center';
+    if(r.handwrittenImage) return 'handwritten';
+    if(r.recipeImage) return 'photo-beside';
     const lineCount = linesOf(document.getElementById('dIngredients').value).length + linesOf(document.getElementById('dMethod').value).length;
-    return lineCount <= 10 ? 'half-plain' : 'full-plain';
+    return lineCount <= 10 ? 'two-on-page' : 'no-photo';
   }
-  // hasPhoto gently dims (never disables — still clickable, per spec) any
-  // layout that needs a recipe photo when this recipe doesn't have one yet,
-  // so a dish photo added later still shows correctly without re-picking.
-  function layoutPickerCardHtml(def, currentId, hasPhoto){
-    const needsPhoto = !!def.imgW;
-    const dimmed = needsPhoto && !hasPhoto;
-    const title = dimmed ? `${def.label} — needs a recipe photo uploaded above to show more than a soft placeholder` : def.label;
-    return `<button type="button" class="lp-card ${def.id===currentId?'active':''} ${dimmed?'dimmed':''}" data-id="${def.id}" title="${escapeHtml(title)}">
-      <span class="lp-card-thumb">${layoutDiagramSvg(def)}</span>
+  // The picker's tiles are real mini renders of the recipe being edited in
+  // each candidate layout (not wireframes, per Mash's spec) — built the
+  // exact same way the live drawer preview itself is (renderRecipePages +
+  // miniPreviewWrapRaw), just smaller and for every layout at once. Only
+  // "Big photo spread" can be dimmed (never disabled — still clickable),
+  // when the dish photo isn't sharp enough to print full-bleed at A4.
+  function layoutPickerTileHtml(id, currentId, draft, c, bandText, onReady){
+    const def = layoutDef(id);
+    let dimmed = false, title = def.label;
+    if(def.type==='photo-spread' && !photoSpreadDpiOk(draft, onReady)){
+      dimmed = true;
+      title = 'Photo too small for a full page: it would print blurry';
+    }
+    const rawHtml = renderRecipePages(draft, id, 1, c, bandText);
+    const firstPage = rawHtml.split(/(?=<div class="sheet-wrap">)/).filter(s=>s.trim())[0] || rawHtml;
+    return `<button type="button" class="lp-card ${id===currentId?'active':''} ${dimmed?'dimmed':''}" data-id="${id}" title="${escapeHtml(title)}">
+      <span class="lp-card-thumb"><span class="mini-preview-outer lp-mini" style="--mp-scale:0.11;">${miniPreviewWrapRaw(firstPage, c)}</span></span>
       <span class="lp-card-label">${escapeHtml(def.short)}</span>
     </button>`;
   }
   function openLayoutPicker(currentId, onPick){
-    const hasPhoto = !!r.recipeImage;
+    const draft = currentDraftRecipe();
+    const c = activeColors();
+    const bandText = c.heading || contrastText(c.accentDeep || c.accent);
     const host = document.createElement('div');
     host.className = 'reposition-backdrop layout-picker-backdrop';
-    const groupsHtml = LAYOUT_GROUPS.map(g=>`
-      <div class="lp-group">
-        <div class="lp-group-title">${escapeHtml(g.title)}</div>
-        <div class="lp-group-grid">${g.ids.map(id=>layoutPickerCardHtml(layoutDef(id), currentId, hasPhoto)).join('')}</div>
-      </div>`).join('');
-    host.innerHTML = `
-      <div class="reposition-modal layout-picker-modal">
-        <div class="drawer-head" style="margin-bottom:6px;">
-          <h3>Choose a layout</h3>
-          <button type="button" class="close-x" id="lpClose">&times;</button>
-        </div>
-        <span class="hint" style="display:block; margin-bottom:14px;">Hover any card for its full description.</span>
+    function renderPicker(){
+      const onReady = ()=>{ if(document.body.contains(host)) renderPicker(); };
+      const groupsHtml = LAYOUT_GROUPS.map(g=>`
         <div class="lp-group">
-          <div class="lp-group-title">Auto</div>
-          <div class="lp-group-grid">
-            <button type="button" class="lp-card" data-id="auto" title="Picks a sensible layout for you based on whether this recipe has a photo and how long it is.">
-              <span class="lp-card-thumb layout-diagram-auto">✨</span>
-              <span class="lp-card-label">Auto</span>
-            </button>
+          <div class="lp-group-title">${escapeHtml(g.title)}</div>
+          <div class="lp-group-grid">${g.ids.map(id=>layoutPickerTileHtml(id, currentId, draft, c, bandText, onReady)).join('')}</div>
+        </div>`).join('');
+      host.innerHTML = `
+        <div class="reposition-modal layout-picker-modal">
+          <div class="drawer-head" style="margin-bottom:6px;">
+            <h3>Choose a layout</h3>
+            <button type="button" class="close-x" id="lpClose">&times;</button>
           </div>
-        </div>
-        ${groupsHtml}
-      </div>`;
+          <span class="hint" style="display:block; margin-bottom:14px;">Hover any card for its full description. Every tile shows this recipe as it'll actually look.</span>
+          <div class="lp-group">
+            <div class="lp-group-title">Auto</div>
+            <div class="lp-group-grid">
+              <button type="button" class="lp-card" data-id="auto" title="Picks a sensible layout for you based on whether this recipe has a photo (or a handwritten card) and how long it is.">
+                <span class="lp-card-thumb layout-diagram-auto">✨</span>
+                <span class="lp-card-label">Auto</span>
+              </button>
+            </div>
+          </div>
+          ${groupsHtml}
+        </div>`;
+      host.querySelector('#lpClose').onclick = close;
+      host.querySelectorAll('.lp-card').forEach(btn=>{
+        btn.onclick = ()=>{
+          const id = btn.dataset.id==='auto' ? resolveAutoLayout() : btn.dataset.id;
+          onPick(id);
+          close();
+        };
+      });
+    }
     document.body.appendChild(host);
     const close = ()=> host.remove();
     host.onclick = e=>{ if(e.target===host) close(); };
-    host.querySelector('#lpClose').onclick = close;
-    host.querySelectorAll('.lp-card').forEach(btn=>{
-      btn.onclick = ()=>{
-        const id = btn.dataset.id==='auto' ? resolveAutoLayout() : btn.dataset.id;
-        onPick(id);
-        close();
-      };
-    });
+    renderPicker();
   }
   document.getElementById('dLayoutTrigger').onclick = ()=>{
     openLayoutPicker(document.getElementById('dLayout').value, (id)=>{
       document.getElementById('dLayout').value = id;
       refreshLayoutTrigger();
+      refreshAuxLayoutFields();
       updateDrawerPreview();
     });
   };
@@ -7951,11 +8009,15 @@ function openRecipeDrawer(id){
   }
 
   // The frame a recipe photo actually crops to depends on whichever layout is
-  // currently picked (a full-plain layout has no photo frame at all) — read
-  // it fresh each time the reposition modal opens rather than once up front,
-  // so switching layouts before repositioning still shows the right shape.
+  // currently picked ("No photo" has no photo frame at all) — read it fresh
+  // each time the reposition modal opens rather than once up front, so
+  // switching layouts before repositioning still shows the right shape.
   function currentRecipePhotoRatio(){
     const def = layoutDef(document.getElementById('dLayout').value);
+    // "Recipe in parts" doesn't show the main dish photo at all (only the
+    // per-part photos below) — def.imgW/imgH here are sized for those part
+    // photos, not this one, so fall back to a plain generic ratio instead.
+    if(def.type==='recipe-parts') return '4/3';
     return (def.imgW && def.imgH) ? `${def.imgW}/${def.imgH}` : '4/3';
   }
   function wireRepositionButton(tileId, getSrc, getPos, getRatio, title, setPos){
@@ -7981,6 +8043,75 @@ function openRecipeDrawer(id){
   wireRecipePhotoReposition();
   wireGuestPhotoReposition();
 
+  // Flip toggle (layouts 1/5/6 only — see def.flippable) and the "Handwritten
+  // recipe card" slot, which is always offered regardless of the currently
+  // chosen layout (per Mash's spec: "this upload is a must, even when the
+  // layout isn't chosen yet").
+  function wireHandwrittenReposition(){
+    wireRepositionButton('hwImgTile', ()=>r.handwrittenImage, ()=>r.handwrittenImagePosition, ()=>'150/190', 'Reposition handwritten card', pos=>{ r.handwrittenImagePosition = pos; });
+  }
+  wireUpload('hwImgInput','hwImgTile', v=>{
+    r.handwrittenImage = v; r.handwrittenImagePosition = null;
+    // A handwritten card just arrived — suggest the layout built for it,
+    // unless this recipe is already using it.
+    if(document.getElementById('dLayout').value !== 'handwritten'){
+      toast('Handwritten card added — want to use the "Handwritten original" layout?', {actionLabel:'Use it', onAction:()=>{
+        document.getElementById('dLayout').value = 'handwritten';
+        refreshLayoutTrigger();
+        refreshAuxLayoutFields();
+        updateDrawerPreview();
+      }});
+    }
+  }, wireHandwrittenReposition, 'handwritten');
+  wireHandwrittenReposition();
+  document.getElementById('dLayoutFlip').onchange = updateDrawerPreview;
+
+  // "Recipe in parts" per-part photo slots — rebuilt whenever the part split
+  // could have changed (a new/renamed/removed sub-heading in Ingredients or
+  // Method). r.partPhotos[i] aligns to splitRecipeIntoParts()'s own order by
+  // index; existing photos are kept as long as their index still exists.
+  function renderPartPhotosGrid(){
+    const grid = document.getElementById('dPartPhotosGrid');
+    if(!grid) return;
+    const draftIng = linesOf(document.getElementById('dIngredients').value);
+    const draftMeth = linesOf(document.getElementById('dMethod').value);
+    const parts = splitRecipeIntoParts({ingredients:draftIng, method:draftMeth});
+    if(!Array.isArray(r.partPhotos)) r.partPhotos = [];
+    grid.innerHTML = parts.map((part,i)=>{
+      const photo = r.partPhotos[i];
+      const label = part.heading ? escapeHtml(String(part.heading).replace(/:$/,'')) : `Part ${i+1}`;
+      return `<div class="field" style="margin-bottom:0;">
+        <label style="text-transform:none; font-weight:400; font-size:11px;">${label}</label>
+        <div class="upload-tile" id="partImgTile_${i}">
+          ${photo&&photo.image?`<img src="${photo.image}">${repositionButtonHtml()}${removePhotoButtonHtml()}`:`<span>Click or drop a photo</span>`}
+          <input type="file" accept="image/*" id="partImgInput_${i}">
+        </div>
+      </div>`;
+    }).join('');
+    parts.forEach((part,i)=>{
+      const wireThisReposition = ()=>{
+        wireRepositionButton(`partImgTile_${i}`, ()=>(r.partPhotos[i]||{}).image, ()=>(r.partPhotos[i]||{}).position, ()=>'34/34', 'Reposition part photo', pos=>{ if(r.partPhotos[i]) r.partPhotos[i].position = pos; });
+      };
+      wireUpload(`partImgInput_${i}`, `partImgTile_${i}`, v=>{ r.partPhotos[i] = {image:v, position:null}; }, wireThisReposition, 'recipepart');
+      wireThisReposition();
+    });
+  }
+  // Shows/hides the flip toggle and the part-photos grid for whichever
+  // layout is currently picked, and (re)builds the part-photos grid when
+  // relevant — called on load, after every layout change, and after every
+  // Ingredients/Method edit (the part split can shift).
+  function refreshAuxLayoutFields(){
+    const def = layoutDef(document.getElementById('dLayout').value);
+    document.getElementById('dFlipField').style.display = def.flippable ? '' : 'none';
+    const partsField = document.getElementById('dPartPhotosField');
+    if(def.type==='recipe-parts'){
+      partsField.style.display = '';
+      renderPartPhotosGrid();
+    } else {
+      partsField.style.display = 'none';
+    }
+  }
+
   document.getElementById('btnAiPrompt').onclick = ()=>{
     const liveName = (document.getElementById('dName').value||'').trim() || r.name;
     const liveIngredients = (document.getElementById('dIngredients').value||'').split('\n').map(s=>s.trim()).filter(Boolean);
@@ -8003,6 +8134,7 @@ function openRecipeDrawer(id){
     if(doSaveRecipe()){ close(); render(); }
   };
 
+  refreshAuxLayoutFields();
   updateDrawerPreview();
 }
 
@@ -8030,220 +8162,11 @@ function jumpToFolio(folio){
   setTimeout(()=>target.classList.remove('jump-flash'), 1200);
 }
 
-// Lets someone hand-design the photo collage for one specific leftover gap,
-// reached by clicking directly on that gap in Preview: pick one of the
-// fixed layouts, click each frame to assign a photo from that section's
-// filler pool (or upload a new one on the spot), then fine-position each
-// photo with the same reposition control used everywhere else in the app.
-// Saving always wins over the automatic pool fill for that exact gap;
-// removing the custom collage hands it back to the automatic system.
-function openCollageEditor(recipeId){
-  const r = state.recipes.find(x=>x.id===recipeId);
-  if(!r) return;
-  const existing = r.gapCollage;
-  let layoutId = (existing && collageLayoutById(existing.layoutId)) ? existing.layoutId : null;
-  let cells = [];
-  const syncCellsToLayout = ()=>{
-    const layout = collageLayoutById(layoutId);
-    const count = layout ? layout.cells.length : 0;
-    const prior = cells;
-    cells = new Array(count).fill(null).map((_,i)=> prior[i] || null);
-  };
-  if(layoutId && existing && Array.isArray(existing.cells)){
-    cells = existing.cells.map(c=> c ? {image:c.image, position:c.position} : null);
-  }
-  syncCellsToLayout();
-  let activeCellIndex = null;
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'reposition-backdrop collage-editor-backdrop';
-  document.body.appendChild(backdrop);
-
-  function close(){ backdrop.remove(); }
-
-  function refreshBookBehindModal(){
-    const scrollY = window.scrollY;
-    render();
-    requestAnimationFrame(()=>window.scrollTo(0, scrollY));
-  }
-
-  function photoPoolHtml(){
-    const pool = state.settings.fillerPhotos.filter(p=>p.category===r.category);
-    if(!pool.length) return '<p class="hint" style="margin:4px 0 0;">No photos loaded for this section yet — upload one below to get started.</p>';
-    // Each thumbnail carries its own small permanent-delete control — the
-    // only place a photo can be removed from this shared library now that
-    // there's no separate Design-tab page for it. Deleting here only
-    // removes it from future picks; any collage that already used it keeps
-    // its own copy of the image data, so nothing already saved changes.
-    return `<div class="cc-pool-grid">${pool.map(p=>`<span class="cc-pool-thumb-wrap">
-      <button type="button" class="cc-pool-thumb${activeCellIndex==null?' disabled':''}" data-photo-id="${p.id}"><img src="${p.image}"></button>
-      <button type="button" class="cc-pool-thumb-del" data-del-photo-id="${p.id}" title="Delete this photo permanently">&times;</button>
-    </span>`).join('')}</div>`;
-  }
-
-  function layoutPickerHtml(){
-    const groups = ['3 photos','4 photos','5 photos','6 photos'];
-    return groups.map(g=>`
-      <div class="cc-layout-group">
-        <div class="cc-layout-group-label">${g}</div>
-        <div class="cc-layout-options">
-          ${COLLAGE_LAYOUTS.filter(l=>l.group===g).map(l=>`
-            <button type="button" class="cc-layout-option${layoutId===l.id?' selected':''}" data-layout-id="${l.id}">
-              <div class="cc-layout-thumb">${collageGridHtml(l, [], {extraCellClass:'cc-layout-cell'})}</div>
-              <div class="cc-layout-option-label">${escapeHtml(l.label)}</div>
-              <div class="cc-layout-option-hint">${escapeHtml(l.hint)}</div>
-            </button>`).join('')}
-        </div>
-      </div>`).join('');
-  }
-
-  function renderEditor(){
-    const layout = collageLayoutById(layoutId);
-    backdrop.innerHTML = `
-      <div class="reposition-modal collage-editor-modal">
-        <h3>Design a collage — ${escapeHtml(r.name)}</h3>
-        <p class="hint">Pick a layout, then click a frame and a photo below to fill it.</p>
-        ${layout ? `
-          <div class="cc-editor-body">
-            <div class="cc-editor-preview">${collageGridHtml(layout, cells, {editable:true})}</div>
-            <div class="cc-editor-side">
-              <button type="button" class="btn secondary small" id="ccChangeLayout">&larr; Change layout</button>
-              <div class="cc-pool-label">Your photos for ${escapeHtml(r.category)}</div>
-              ${photoPoolHtml()}
-              <label class="btn secondary small" style="cursor:pointer; margin-top:8px; align-self:flex-start;">+ Upload a new photo<input type="file" accept="image/*" id="ccUpload" style="display:none;"></label>
-              <p class="hint" style="margin-top:10px;">${activeCellIndex!=null ? 'Click a photo above to fill the selected frame.' : 'Click an empty frame in the collage to select it.'}</p>
-            </div>
-          </div>
-        ` : `<div class="cc-layout-picker">${layoutPickerHtml()}</div>`}
-        <div class="row">
-          ${existing ? `<button type="button" class="btn secondary small" id="ccRemove" style="margin-right:auto;">Remove custom collage</button>` : ''}
-          <button type="button" class="btn secondary small" id="ccCancel">Cancel</button>
-          ${layout ? `<button type="button" class="btn accent small" id="ccSave" ${cells.every(c=>c&&c.image)?'':'disabled'}>Save collage</button>` : ''}
-        </div>
-      </div>`;
-    wire();
-  }
-
-  function openReposition(i){
-    const layout = collageLayoutById(layoutId);
-    const cellDef = layout.cells[i];
-    const ratio = cellDef.aspect==='portrait' ? '3/4' : '4/3';
-    const data = cells[i];
-    if(!data) return;
-    openImageReposition({
-      src: data.image, position: data.position, ratio, title:'Reposition photo', dpiCheck:false,
-      onSave: pos=>{ cells[i] = Object.assign({}, cells[i], {position:pos}); renderEditor(); }
-    });
-  }
-
-  function wire(){
-    const layout = collageLayoutById(layoutId);
-    backdrop.querySelectorAll('[data-layout-id]').forEach(btn=>{
-      btn.onclick = ()=>{
-        layoutId = btn.dataset.layoutId;
-        syncCellsToLayout();
-        activeCellIndex = null;
-        renderEditor();
-      };
-    });
-    const changeBtn = backdrop.querySelector('#ccChangeLayout');
-    if(changeBtn) changeBtn.onclick = ()=>{ layoutId = null; activeCellIndex = null; renderEditor(); };
-
-    if(layout){
-      backdrop.querySelectorAll('.cc-cell[data-cell-i]').forEach(cellEl=>{
-        cellEl.onclick = e=>{
-          if(e.target.closest('.cc-reposition') || e.target.closest('.cc-remove')) return;
-          activeCellIndex = parseInt(cellEl.dataset.cellI, 10);
-          renderEditor();
-        };
-      });
-      backdrop.querySelectorAll('.cc-reposition').forEach(btn=>{
-        btn.onclick = e=>{ e.stopPropagation(); openReposition(parseInt(btn.dataset.cellI, 10)); };
-      });
-      backdrop.querySelectorAll('.cc-remove').forEach(btn=>{
-        btn.onclick = e=>{
-          e.stopPropagation();
-          cells[parseInt(btn.dataset.cellI, 10)] = null;
-          renderEditor();
-        };
-      });
-      backdrop.querySelectorAll('.cc-pool-thumb').forEach(btn=>{
-        btn.onclick = ()=>{
-          if(activeCellIndex==null) return;
-          const photo = state.settings.fillerPhotos.find(p=>p.id===btn.dataset.photoId);
-          if(!photo) return;
-          const i = activeCellIndex;
-          cells[i] = {image:photo.image, position:{x:50,y:50}};
-          activeCellIndex = null;
-          renderEditor();
-          openReposition(i);
-        };
-      });
-      backdrop.querySelectorAll('.cc-pool-thumb-del').forEach(btn=>{
-        btn.onclick = e=>{
-          e.stopPropagation();
-          const id = btn.dataset.delPhotoId;
-          state.settings.fillerPhotos = state.settings.fillerPhotos.filter(p=>p.id!==id);
-          renderEditor();
-        };
-      });
-      const uploadInput = backdrop.querySelector('#ccUpload');
-      if(uploadInput) uploadInput.onchange = async e=>{
-        const f = e.target.files[0];
-        if(!f) return;
-        const uploadLabel = uploadInput.closest('label');
-        setUploadingState(uploadLabel, true);
-        let img;
-        try{
-          img = await processUploadedImage(f, 'recipe');
-        }catch(err){
-          setUploadingState(uploadLabel, false);
-          toast("Couldn't upload that photo. Please try again.");
-          return;
-        }
-        state.settings.fillerPhotos.push({id:uid(), category:r.category, image:img});
-        const i = activeCellIndex!=null ? activeCellIndex : cells.findIndex(c=>!c);
-        if(i>=0){
-          cells[i] = {image:img, position:{x:50,y:50}};
-          activeCellIndex = null;
-          renderEditor();
-          openReposition(i);
-        } else {
-          renderEditor();
-        }
-      };
-      const saveBtn = backdrop.querySelector('#ccSave');
-      if(saveBtn) saveBtn.onclick = ()=>{
-        if(!cells.every(c=>c&&c.image)) return;
-        r.gapCollage = {layoutId, cells: cells.map(c=>({image:c.image, position:c.position}))};
-        // A recipe's leftover space holds exactly one filler at a time —
-        // saving a collage here replaces whatever else it might have had.
-        r.gapQuote = null;
-        r.gapRecipeId = null;
-        close();
-        refreshBookBehindModal();
-      };
-    }
-
-    const removeBtn = backdrop.querySelector('#ccRemove');
-    if(removeBtn) removeBtn.onclick = ()=>{
-      r.gapCollage = null;
-      close();
-      refreshBookBehindModal();
-    };
-    backdrop.querySelector('#ccCancel').onclick = close;
-    backdrop.onclick = e=>{ if(e.target===backdrop) close(); };
-  }
-
-  renderEditor();
-}
-
-// Same collage-design flow as openCollageEditor, but for a full-page insert
-// rather than a recipe's leftover gap — kept as its own function rather than
-// generalising openCollageEditor further, since the two save to different
-// places (a page insert's own layoutId/cells, not a recipe's gapCollage) and
-// don't share the "only one filler type at a time" exclusivity rule a
-// recipe's gap has to enforce.
+// A full-page photo-collage editor — unrelated to any single recipe's own
+// layout; this designs the shared, independent "full-page insert" pages
+// (state.pageInserts) placed between/at the start of categories. See
+// COLLAGE_LAYOUTS/collageGridHtml above, which this shares with nothing else
+// now that the old per-recipe gap-filler collage editor has been retired.
 function openPageInsertCollageEditor(insertId){
   const insert = state.pageInserts.find(x=>x.id===insertId);
   if(!insert) return;
@@ -8436,268 +8359,598 @@ function openPageInsertCollageEditor(insertId){
   renderEditor();
 }
 
-// How much room a recipe's own leftover space actually measured at, for
-// tailoring the quote editor's character limit to it — a small spread gap
-// shouldn't invite someone to type a 400-character quote that will never
-// fit. Half-split's blank bottom half isn't dynamically measured (its size
-// is fixed by the page layout itself), so it falls back to a conservative
-// flat estimate, same as the rest of the filler system already does.
-function gapMMForRecipe(r){
-  const def = layoutDef(r.layout);
-  if(def.type==='spread') return measureSpreadGaps()[r.id];
-  if(r.layout==='half-plain' || def.type==='side-half') return measureHalfPlainGaps()[r.id];
-  return HALF_SPLIT_FILLER_MM;
-}
 
-// A small modal for typing a quote, blessing, or family anecdote directly
-// into one specific recipe's leftover space — replaces the old shared,
-// pre-loaded "Quotes, wisdom & anecdotes" pool from the Design tab with a
-// per-gap choice made right where it'll be seen, in Preview.
-function openQuoteEditor(recipeId){
-  const r = state.recipes.find(x=>x.id===recipeId);
-  if(!r) return;
-  const existing = r.gapQuote;
-  let text = existing && existing.text ? existing.text : '';
-  let align = (existing && existing.align==='left') ? 'left' : 'center';
-  const maxLen = Math.min(FILLER_QUOTE_MAX_LEN, Math.max(60, Math.round(maxQuoteCharsForGapMM(gapMMForRecipe(r) || HALF_SPLIT_FILLER_MM))));
+function renderPreview(body, actions){
+  actions.innerHTML = `<button class="btn accent" id="btnGoExport">Go to Export &rarr;</button>`;
+  const c = activeColors();
+  const bandText = c.heading || contrastText(c.accentDeep || c.accent);
 
-  const backdrop = document.createElement('div');
-  backdrop.className = 'reposition-backdrop quote-editor-backdrop';
-  document.body.appendChild(backdrop);
+  if(!state.recipes.length){
+    body.innerHTML = `<div class="empty-state"><h3>Nothing to preview yet</h3><p>Add recipes first, then come back here to see the finished book.</p></div>`;
+    document.getElementById('btnGoExport').onclick=()=>{activeStep='export'; render();};
+    return;
+  }
 
-  function close(){ backdrop.remove(); }
-  function refreshBookBehindModal(){
+  const book = compileBook();
+  const html = buildAllPagesHtml(book, c, bandText);
+
+  // Jump-to list: a divider page's folio for each category (so choosing the
+  // category itself jumps to its section-opener page), then every recipe in
+  // that section in book order — reusing tocEntries for the recipe names and
+  // folios (already correct, absorbed recipes included), and cross-referencing
+  // the divider flow items for each category's own folio.
+  const catFolios = {};
+  book.flow.forEach(item=>{ if(item.type==='divider') catFolios[item.category] = item.startFolio; });
+  let jumpOptionsHtml = '';
+  let openGroup = false;
+  book.tocEntries.forEach(e=>{
+    if(e.type==='category'){
+      if(openGroup) jumpOptionsHtml += '</optgroup>';
+      jumpOptionsHtml += `<optgroup label="${escapeHtml(e.label)}">`;
+      jumpOptionsHtml += `<option value="${catFolios[e.label]||''}">↳ Section start</option>`;
+      openGroup = true;
+    } else {
+      jumpOptionsHtml += `<option value="${e.folio}">${escapeHtml(e.label)}</option>`;
+    }
+  });
+  if(openGroup) jumpOptionsHtml += '</optgroup>';
+
+  body.innerHTML = `
+    <div class="preview-toolbar">
+      <div class="zoom-group">Zoom
+        <select id="zoomSel">
+          <option value="0.3">30%</option>
+          <option value="0.42">42%</option>
+          <option value="0.55">55%</option>
+          <option value="0.8">80%</option>
+          <option value="1">100%</option>
+        </select>
+      </div>
+      <div class="jump-group">
+        Jump to
+        <select id="jumpToSel">
+          <option value="">Section or recipe&hellip;</option>
+          ${jumpOptionsHtml}
+        </select>
+        <span style="opacity:.7;">or page</span>
+        <input type="number" id="jumpPageNum" min="1" max="${book.finalFolio}" placeholder="#">
+      </div>
+      <span class="spacer"></span>
+      <span style="font-size:12.5px; color:var(--muted);">${book.finalFolio} numbered pages &middot; ${state.recipes.length} recipes &middot; ${book.orderedCats.length} sections</span>
+    </div>
+    <div class="book-pages" id="bookPages" style="zoom:${previewZoom}; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}">${html}</div>
+  `;
+  document.getElementById('btnGoExport').onclick=()=>{activeStep='export'; render();};
+  const zoomSel = document.getElementById('zoomSel');
+  zoomSel.value = String(previewZoom);
+  zoomSel.onchange = e=>{ previewZoom=parseFloat(e.target.value); document.getElementById('bookPages').style.zoom=previewZoom; };
+
+  const jumpToSel = document.getElementById('jumpToSel');
+  jumpToSel.onchange = e=>{
+    if(e.target.value) jumpToFolio(e.target.value);
+    jumpToSel.value = '';
+  };
+  const jumpPageNum = document.getElementById('jumpPageNum');
+  jumpPageNum.onkeydown = e=>{
+    if(e.key==='Enter'){ jumpToFolio(jumpPageNum.value); jumpPageNum.value=''; jumpPageNum.blur(); }
+  };
+
+  // Click any recipe's page(s) in the preview to jump straight to editing
+  // it — every recipe page (and each half of a shared "Two on a page")
+  // carries its own recipe id, so this just finds the nearest one up the
+  // tree from the click.
+  function refreshPreviewInPlace(){
     const scrollY = window.scrollY;
     render();
     requestAnimationFrame(()=>window.scrollTo(0, scrollY));
   }
+  document.getElementById('bookPages').addEventListener('click', e=>{
+    const insertActionEl = e.target.closest('[data-page-insert-action]');
+    if(insertActionEl){
+      const insertId = insertActionEl.closest('[data-page-insert-id]').dataset.pageInsertId;
+      const insert = state.pageInserts.find(x=>x.id===insertId);
+      if(!insert) return;
+      const action = insertActionEl.dataset.pageInsertAction;
+      if(action==='design-collage'){
+        openPageInsertCollageEditor(insertId);
+      } else if(action==='upload-scan'){
+        const input = document.createElement('input');
+        input.type = 'file'; input.accept = 'image/*';
+        input.onchange = async ev=>{
+          const f = ev.target.files[0]; if(!f) return;
+          setUploadingState(insertActionEl, true);
+          try{
+            insert.scanImage = await processUploadedImage(f, 'insert');
+            insert.scanImagePosition = {x:50,y:50};
+            refreshPreviewInPlace();
+          }catch(err){
+            setUploadingState(insertActionEl, false);
+            toast("Couldn't upload that photo. Please try again.");
+          }
+        };
+        input.click();
+      } else if(action==='reposition-scan'){
+        openImageReposition({
+          src: insert.scanImage, position: insert.scanImagePosition, ratio: '190/267', title: 'Reposition scanned recipe',
+          fit: 'contain',
+          onSave: pos=>{ insert.scanImagePosition = pos; refreshPreviewInPlace(); }
+        });
+      }
+      return;
+    }
+    const target = e.target.closest('[data-recipe-id]');
+    if(!target) return;
+    const id = target.dataset.recipeId;
+    if(!state.recipes.some(r=>r.id===id)) return;
+    activeStep = 'recipes';
+    render();
+    openRecipeDrawer(id);
+  });
 
-  function renderEditor(){
-    backdrop.innerHTML = `
-      <div class="reposition-modal quote-editor-modal">
-        <h3>Add a quote or anecdote — ${escapeHtml(r.name)}</h3>
-        <p class="hint">A short quote, blessing, scripture verse, or family anecdote to fill this recipe's leftover space. This space fits roughly ${maxLen} characters.</p>
-        <div class="quote-editor-text-col">
-          <textarea id="gqText" rows="6" maxlength="${maxLen}" placeholder="A short quote, blessing, or anecdote&hellip;">${escapeHtml(text)}</textarea>
-          <span class="quote-count" id="gqCount">${text.length}/${maxLen}</span>
-        </div>
-        <div class="quote-align-row">
-          <span class="quote-align-label">Alignment on the page</span>
-          <div class="quote-align-toggle">
-            <button type="button" class="${align==='center'?'active':''}" data-align="center">Centred</button>
-            <button type="button" class="${align==='left'?'active':''}" data-align="left">Left-aligned</button>
-          </div>
-        </div>
-        <div class="row">
-          ${existing && existing.text ? `<button type="button" class="btn secondary small" id="gqRemove" style="margin-right:auto;">Remove quote</button>` : ''}
-          <button type="button" class="btn secondary small" id="gqCancel">Cancel</button>
-          <button type="button" class="btn accent small" id="gqSave" ${text.trim()?'':'disabled'}>Save quote</button>
-        </div>
-      </div>`;
-    wire();
-  }
-
-  function wire(){
-    const textEl = backdrop.querySelector('#gqText');
-    const countEl = backdrop.querySelector('#gqCount');
-    const saveBtn = backdrop.querySelector('#gqSave');
-    textEl.oninput = ()=>{
-      text = textEl.value;
-      countEl.textContent = `${text.length}/${maxLen}`;
-      countEl.classList.toggle('near-limit', text.length >= maxLen);
-      saveBtn.disabled = !text.trim();
-    };
-    backdrop.querySelectorAll('.quote-align-toggle button').forEach(btn=>{
-      btn.onclick = ()=>{
-        align = btn.dataset.align;
-        backdrop.querySelectorAll('.quote-align-toggle button').forEach(b=>b.classList.toggle('active', b===btn));
-      };
-    });
-    const removeBtn = backdrop.querySelector('#gqRemove');
-    if(removeBtn) removeBtn.onclick = ()=>{
-      r.gapQuote = null;
-      close();
-      refreshBookBehindModal();
-    };
-    backdrop.querySelector('#gqCancel').onclick = close;
-    saveBtn.onclick = ()=>{
-      const trimmed = text.trim();
-      if(!trimmed) return;
-      r.gapQuote = {text: trimmed, align};
-      // A recipe's leftover space holds exactly one filler at a time.
-      r.gapCollage = null;
-      r.gapRecipeId = null;
-      close();
-      refreshBookBehindModal();
-    };
-    backdrop.onclick = e=>{ if(e.target===backdrop) close(); };
-  }
-
-  renderEditor();
+  requestAnimationFrame(()=>{ flowRecipePagesIn(document); flagOverflows(); });
 }
 
-// Preset options for the AI photo-prompt builder — each is real, usable
-// descriptive text (not a placeholder label), so picking one and tweaking
-// it is faster than starting from a blank field. "Custom" always leaves
-// room to type something else entirely; the textarea itself is always the
-// actual source of truth for what lands in the generated prompt.
-const AI_PROMPT_PRESETS = {
-  style: [
-    'a rustic wooden table',
-    'a modern marble countertop',
-    'a bright, airy farmhouse kitchen table',
-    'an elegant linen-draped table setting',
-    'a festive dinner party with 8 friends sharing the meal',
-    'a casual outdoor picnic spread on a cozy blanket',
-    'an inviting outdoor table set under a leafy tree',
-  ],
-  vessel: [
-    'a heavy matte black cast-iron pot',
-    'a wide, shallow ceramic bowl',
-    'a rustic wooden serving board',
-    'a classic white dinner plate',
-    'a metal cooling rack placed over a folded white napkin',
-    'a classic square metal baking pan with caramelized edges',
-    'a vintage [insert color] ceramic dish with a crackled glaze',
-  ],
-  plating: [
-    'ingredients mixed evenly throughout',
-    'a side of sliced crusty bread',
-    'a light dusting of fresh herbs on top',
-    'neatly stacked with a drizzle of sauce over the top',
-    'ingredients artfully separated to highlight each component and texture',
-    'placed neatly atop a folded striped linen napkin',
-  ],
-  background: [
-    'whole spices like cinnamon sticks and star anise scattered on a weathered wooden board, a linen napkin to the side',
-    'fresh herbs and a wedge of lemon scattered nearby, soft natural shadows',
-    'a folded linen napkin and vintage cutlery to the side, muted neutral tones',
-    'raw prep ingredients and wooden kitchen utensils softly blurred',
-    'a lush, blooming flower garden with soft green foliage',
-    'a sunny beach table with driftwood and blurred ocean waves',
-    'a lively family dinner table with warm, mismatched tableware',
-  ],
-  lighting: [
-    'Top-down overhead shot, soft natural daylight streaming from the side, shallow depth of field, rich textures, authentic food styling, 8k resolution',
-    '45-degree angle, warm golden-hour light, shallow depth of field, cozy and inviting mood, 8k resolution',
-    'Low-angle macro close-up, sharp selective focus, dramatic deep shadows',
-    'Eye-level straight-on shot, warm candlelight glow, rich dark background',
-  ],
-};
+function flagOverflows(){
+  document.querySelectorAll('.sheet').forEach(sheet=>{
+    const inner = sheet.querySelector('.sheet-inner');
+    const overflowing = inner.scrollHeight > sheet.clientHeight + 2;
+    sheet.classList.toggle('overflowing', overflowing);
+    const wrap = sheet.closest('.sheet-wrap');
+    let flag = wrap.querySelector('.sheet-flag.auto');
+    if(overflowing && !wrap.querySelector('.sheet-flag')){
+      const f=document.createElement('span'); f.className='sheet-flag auto'; f.textContent='Content overflows page';
+      wrap.prepend(f);
+    }
+  });
+}
 
-// Builds a ready-to-paste AI image prompt from a recipe's own name and
-// ingredients, plus a handful of style choices — no image generation
-// happens here (nothing is sent anywhere), it just assembles the text the
-// person building the book can copy into whatever AI image tool they
-// already use, then upload the result like any other recipe photo.
-function openAiPromptBuilder({name, ingredients}){
-  const fields = {
-    style: AI_PROMPT_PRESETS.style[0],
-    ingredients: ingredients.slice(0,6).join(', ') || 'the recipe\'s key ingredients',
-    vessel: AI_PROMPT_PRESETS.vessel[0],
-    plating: AI_PROMPT_PRESETS.plating[0],
-    background: AI_PROMPT_PRESETS.background[0],
-    lighting: AI_PROMPT_PRESETS.lighting[0],
-  };
+function buildAllPagesHtml(book, c, bandText){
+  let out = '';
+  const s = state.settings;
 
-  const backdrop = document.createElement('div');
-  backdrop.className = 'reposition-backdrop';
-  document.body.appendChild(backdrop);
-  function close(){ backdrop.remove(); }
+  // cover
+  out += pageWrap(coverPageHtml(c), '', '', '');
 
-  function buildPrompt(){
-    return `High-quality, professional food photograph of ${name}, presented on ${fields.style}.
+  // contents (built after we know folios)
+  const tocPages = paginateTOC(book.tocEntries);
+  tocPages.forEach((chunk,i)=>{
+    out += pageWrap(contentsPageHtml(c, chunk, i===0, contentsStripForPage(i), contentsStripSideLeft(i, tocPages.length)), '', '', '');
+  });
 
-The Dish: Made with ${fields.ingredients}.
-
-Plating & Styling: Served in ${fields.vessel}, artfully arranged with ${fields.plating}.
-
-Background & Props: ${fields.background}.
-
-Composition & Lighting: ${fields.lighting}.`;
+  // intro page
+  if((s.introBody||'').trim() || s.introImage){
+    const introFolio = book.flow[0] ? book.flow[0].startFolio - 1 : s.startPageNumber;
+    out += pageWrap(`${introPageHtml(c, {})}
+      <div class="pg-num">${introFolio}</div>`, '', introFolio, '');
   }
 
-  function presetRowHtml(key, label){
-    return `
-      <div class="field">
-        <label>${escapeHtml(label)}</label>
-        <select data-preset-for="${key}">
-          ${AI_PROMPT_PRESETS[key].map((p,i)=>`<option value="${i}">${escapeHtml(p.length>70?p.slice(0,70)+'…':p)}</option>`).join('')}
-          <option value="custom">Custom…</option>
-        </select>
-        <textarea data-field="${key}" rows="2" style="margin-top:6px;">${escapeHtml(fields[key])}</textarea>
-      </div>`;
+  // flow: dividers + recipes
+  book.flow.forEach(item=>{
+    if(item.type==='divider'){
+      const img = s.categoryImages[item.category];
+      out += pageWrap(`
+        ${dividerPageHtml(c, item.category, {image: img})}
+        ${s.showDividerPageNumbers?`<div class="pg-num" style="color:#fff; opacity:.85;">${item.startFolio}</div>`:''}
+      `, '', item.startFolio, '');
+    } else if(item.type==='two-on-page'){
+      out += renderTwoOnPage(item.top, item.bottom, item.startFolio, c, bandText);
+    } else if(item.type==='page-insert'){
+      out += pageWrap(pageInsertPageHtml(item.insert, c, item.startFolio), '', item.startFolio, '');
+    } else {
+      out += renderRecipePages(item.recipe, item.layout, item.startFolio, c, bandText, item.continuesFolio);
+    }
+  });
+
+  return out;
+}
+
+// A recipe photo's own frame — used by every image layout below. cls is
+// 'rc-photo' (the small side-by-side frame) or 'rc-photo-hero' (the larger
+// top frame); both classes keep their existing sizing/spacing CSS on this
+// wrapper unchanged, with a plain fill-the-frame inner image doing the
+// actual cropping/zooming, clipped cleanly by the wrapper's overflow:hidden
+// rather than bleeding into the ingredients/method text below or beside it.
+function recipePhotoFrameHtml(cls, r, def, extraStyle){
+  extraStyle = extraStyle || '';
+  if(!r.recipeImage) return `<div class="${cls} placeholder" style="width:${def.imgW}mm; height:${def.imgH}mm; ${extraStyle}"></div>`;
+  return `<span class="${cls}" style="width:${def.imgW}mm; height:${def.imgH}mm; ${extraStyle}"><img class="rc-photo-img" src="${r.recipeImage}" style="object-position:${imgPos(r.recipeImagePosition)}; ${imgZoomStyle(r.recipeImagePosition)}"></span>`;
+}
+
+function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio){
+  const s = state.settings;
+  const labelIngredients = labelIngredientsFor(r);
+  const labelMethod = labelMethodFor(r);
+  const labelWithLove = labelWithLoveFor(r);
+  const def = layoutDef(layoutId);
+  const rbHeight = state.settings.recipeBandHeight!=null ? state.settings.recipeBandHeight : 30;
+  const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText}; --rb-height:${rbHeight}mm;`;
+  const bandScriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' class="script-face"' : '';
+  const ingList = (twoCol)=>`<ul class="ing-list ${twoCol?'two-col':''}">${ingredientListItemsHtml(r.ingredients)}</ul>`;
+  // data-flow-list="method" is on every Method list now (not just the old
+  // 2-page spread's) — see flowRecipePagesIn(): ANY one-page layout can now
+  // overflow onto a generated continuation page, not only the dedicated
+  // "Big photo spread".
+  const methList = (twoCol, extraAttrs='')=>`<ol class="method-list ${twoCol?'two-col':''}" data-flow-list="method" ${extraAttrs}>${methodListItemsHtml(r.method)}</ol>`;
+  const methodHeading = r.method.length ? `<div class="sec-h" data-flow-unit data-flow="method-h">${labelMethod}</div>` : '';
+  // No guest photo: skip the circle placeholder entirely rather than
+  // showing an empty one — a recipe with no guest+bride photo (common; not
+  // every contributor sends one) reads oddly with a big blank grey circle
+  // next to a one-line message. The text block centres itself in the space
+  // instead. Shared by the live drawer preview, the Preview tab and the
+  // exported PDF — all three go through this one function.
+  const hasGuestPhoto = !!r.guestImage;
+  const quoteBox = r.message || r.contributor ? `
+    <div class="quote-box ${hasGuestPhoto?'':'no-photo'}" data-flow-unit data-flow="quote">
+      ${hasGuestPhoto ? `<span class="qb-photo"><img class="qb-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
+      <div class="qb-text">
+        ${escapeHtml(r.message)}
+        ${r.contributor?`<div class="qb-sign">${labelWithLove}, ${escapeHtml(r.contributor)}</div>`:''}
+      </div>
+    </div>` : '';
+  // Shown (by flowRecipePagesIn, not here) only once page 1 is found to
+  // genuinely overflow — hidden by default so a recipe that fits cleanly
+  // never shows it. See that function for how the limit is re-measured
+  // against this footer's own top once it's revealed.
+  const continuesFooterHtml = `<div class="continues-footer" data-continues-footer hidden>continues on next page</div>`;
+  // The "continued" page generated for ANY layout that overflows its own
+  // page(s) — a lighter, quieter echo of page 1's banner rather than a
+  // second full-strength one (a 25%-opacity tint of the banner colour
+  // behind text set in that same solid colour), the recipe name shown
+  // smaller (75% of its usual size), and "– CONTINUED" beside it per
+  // Mash's spec. Generalized from the old 2-page spread's own page 2 to
+  // work for every layout — see flowRecipePagesIn().
+  function continuationPageHtml(folio){
+    const p2BandStyle = `background:${hexToRgba(c.accent, 25)}; color:${c.accent};`;
+    const p2NameSize = (sizeOf('recipeNames') * 0.75).toFixed(2);
+    return pageWrap(`
+      <div class="pg-recipe method-page" data-continues-recipe-id="${r.id}" style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band" style="${p2BandStyle}"><h2${bandScriptClass} style="font-size:${p2NameSize}pt;">${escapeHtml(r.name)} <span data-continued-label>&ndash; CONTINUED</span></h2></div></div>
+        <div class="recipe-content" data-p2-content></div>
+        <div data-p2-quote-slot></div>
+        <div class="pg-num">${folio}</div>
+      </div>`, '', folio, '');
   }
 
-  function render(){
-    backdrop.innerHTML = `
-      <div class="reposition-modal ai-prompt-modal">
-        <h3>Generate an AI photo prompt — ${escapeHtml(name)}</h3>
-        <p class="hint">Pick a starting point for each part, tweak the wording however you like, then copy the finished prompt into an AI image tool (ChatGPT, Midjourney, etc.). Nothing here is sent anywhere — this just writes the prompt text.</p>
-        <div class="ai-prompt-body">
-          <div class="ai-prompt-fields">
-            ${presetRowHtml('style', 'Style & setting')}
-            <div class="field">
-              <label>Key visual ingredients</label>
-              <textarea data-field="ingredients" rows="2">${escapeHtml(fields.ingredients)}</textarea>
-              <span class="hint">Pulled from this recipe's ingredient list — worth rewriting into something more visual, e.g. "tender chicken pieces simmered in a rich, velvety orange-curry sauce".</span>
+  /* ---- 1. Photo beside (⇄ flip): photo top-left (or right), one column of
+     ingredients beside it, method full width underneath. ---- */
+  if(def.type==='photo-beside'){
+    const imgTag = recipePhotoFrameHtml('rc-photo', r, def);
+    const flipRight = !!r.layoutFlip;
+    const p1 = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content">
+          <div class="rc-top ${flipRight?'rc-top-right':''}">
+            ${imgTag}
+            <div class="rc-ing">
+              <div class="sec-h">${labelIngredients}</div>
+              ${ingList(false)}
             </div>
-            ${presetRowHtml('vessel', 'Serving vessel')}
-            ${presetRowHtml('plating', 'Plating details')}
-            ${presetRowHtml('background', 'Background & props')}
-            ${presetRowHtml('lighting', 'Composition & lighting')}
           </div>
-          <div class="ai-prompt-output">
-            <label>Generated prompt</label>
-            <textarea id="aiPromptText" readonly>${escapeHtml(buildPrompt())}</textarea>
-            <button type="button" class="btn accent small" id="aiPromptCopy">Copy prompt</button>
-            <span class="hint" id="aiPromptCopiedNote" hidden>Copied!</span>
+          ${methodHeading}${r.method.length ? methList(false) : ''}
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+        </div>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${startFolio}</div>
+      </div>`, '', startFolio, '');
+    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+  }
+
+  /* ---- 2. Photo on top: photo centred at the top; ingredients left column,
+     method right column, side by side underneath. ---- */
+  if(def.type==='photo-top'){
+    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, def);
+    const p1 = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content">
+          ${imgTag}
+          <div class="rc-split">
+            <div class="rc-split-ing">
+              <div class="sec-h">${labelIngredients}</div>
+              ${ingList(false)}
+            </div>
+            <div class="rc-split-method">
+              ${methodHeading}${r.method.length ? methList(false) : ''}
+            </div>
           </div>
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
         </div>
-        <div class="row">
-          <button type="button" class="btn secondary small" id="aiPromptClose">Close</button>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${startFolio}</div>
+      </div>`, '', startFolio, '');
+    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+  }
+
+  /* ---- 3. Recipe in parts: split at each detected sub-heading, each part
+     with its own small script heading and an optional small photo beside it
+     (r.partPhotos[i], one slot per detected part). Whole parts move onto a
+     continuation page together if page 1 runs out of room (not split
+     line-by-line within a part) — a documented, acceptable simplification. ---- */
+  if(def.type==='recipe-parts'){
+    const parts = splitRecipeIntoParts(r);
+    const partsHtml = parts.map((part,i)=>{
+      const photoData = r.partPhotos && r.partPhotos[i];
+      const photo = photoData && photoData.image
+        ? `<span class="rc-photo-part"><img class="rc-photo-img" src="${photoData.image}" style="object-position:${imgPos(photoData.position)}; ${imgZoomStyle(photoData.position)}"></span>`
+        : '';
+      const headingHtml = part.heading ? `<div class="part-h${isScriptFont(state.settings.fonts.recipeNames)?' script-face':''}">${escapeHtml(String(part.heading).replace(/:$/,''))}</div>` : '';
+      const ingHtml = part.ingredients.length ? `<ul class="ing-list">${ingredientListItemsHtml(part.ingredients)}</ul>` : '';
+      const methHtml = part.method.length ? `<ol class="method-list">${methodListItemsHtml(part.method)}</ol>` : '';
+      return `<div class="recipe-part" data-flow-unit>
+        <div class="recipe-part-top ${photo?'':'no-photo'}">
+          ${photo}
+          <div class="recipe-part-text">${headingHtml}${ingHtml}</div>
         </div>
+        ${methHtml}
       </div>`;
-    wire();
+    }).join('');
+    const p1 = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content recipe-parts-content">
+          ${partsHtml}
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+        </div>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${startFolio}</div>
+      </div>`, '', startFolio, '');
+    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
   }
 
-  function refreshOutput(){
-    backdrop.querySelector('#aiPromptText').value = buildPrompt();
+  /* ---- 4. No photo: ingredients in two columns, method below. ---- */
+  if(def.type==='no-photo'){
+    const p1 = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content">
+          <div class="sec-h">${labelIngredients}</div>
+          ${ingList(true)}
+          ${methodHeading}${r.method.length ? methList(false) : ''}
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+        </div>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${startFolio}</div>
+      </div>`, '', startFolio, '');
+    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
   }
 
-  function wire(){
-    backdrop.querySelectorAll('[data-field]').forEach(el=>{
-      el.oninput = ()=>{
-        fields[el.dataset.field] = el.value;
-        refreshOutput();
-      };
-    });
-    backdrop.querySelectorAll('[data-preset-for]').forEach(sel=>{
-      sel.onchange = ()=>{
-        const key = sel.dataset.presetFor;
-        if(sel.value==='custom') return; // leave the textarea as-is for free typing
-        fields[key] = AI_PROMPT_PRESETS[key][parseInt(sel.value,10)];
-        backdrop.querySelector(`textarea[data-field="${key}"]`).value = fields[key];
-        refreshOutput();
-      };
-    });
-    backdrop.querySelector('#aiPromptCopy').onclick = async ()=>{
-      const text = backdrop.querySelector('#aiPromptText').value;
-      const note = backdrop.querySelector('#aiPromptCopiedNote');
-      try{
-        await navigator.clipboard.writeText(text);
-      }catch(err){
-        backdrop.querySelector('#aiPromptText').select();
-        document.execCommand('copy');
+  /* ---- 5. Two short recipes on a page: single-recipe preview only (drawer,
+     picker) — the real paired book page is built by renderTwoOnPage() via
+     compileBook's auto-pairing. Shown here exactly as it'll look alone (its
+     own half filled, the other blank) so the preview is never misleading.
+     No continuation support for this layout (see renderTwoOnPage). ---- */
+  if(def.type==='two-on-page'){
+    return renderTwoOnPage(r, null, startFolio, c, bandText);
+  }
+
+  /* ---- 6. Big photo spread (⇄ flip): a full-bleed dish photo opposite the
+     recipe page (styled like "No photo", since the dish photo is already
+     shown full-size on the facing page). Flip swaps which of the two pages
+     comes first; the continuation page (if any) always comes after both. ---- */
+  if(def.type==='photo-spread'){
+    const flipped = !!r.layoutFlip;
+    const dishImg = r.recipeImage
+      ? `<img src="${r.recipeImage}" style="object-position:${imgPos(r.recipeImagePosition)}; ${imgZoomStyle(r.recipeImagePosition)}">`
+      : '';
+    const photoFolio = flipped ? startFolio+1 : startFolio;
+    const recipeFolio = flipped ? startFolio : startFolio+1;
+    const photoPage = pageWrap(`
+      <div class="pg-photo-spread${dishImg?'':' placeholder'}" data-recipe-id="${r.id}">
+        ${dishImg}
+        <div class="pg-num spread-pg-num">${photoFolio}</div>
+      </div>`, '', photoFolio, '');
+    const recipePage = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content">
+          <div class="sec-h">${labelIngredients}</div>
+          ${ingList(true)}
+          ${methodHeading}${r.method.length ? methList(false) : ''}
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+        </div>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${recipeFolio}</div>
+      </div>`, '', recipeFolio, '');
+    const pages = flipped ? recipePage + photoPage : photoPage + recipePage;
+    return pages + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+  }
+
+  /* ---- 7. Handwritten original: left page = the handwritten card photo
+     (rotated, soft shadow, light paper background, editable script title);
+     right page = the typed recipe, "Photo beside" style if there's a dish
+     photo, else "No photo" — mirrors Auto's own precedence. Always
+     card-first (no flip, per spec). ---- */
+  const title = r.handwrittenTitle || 'Ouma’s Recipe';
+  const scanImg = r.handwrittenImage
+    ? `<img src="${r.handwrittenImage}" style="object-position:${imgPos(r.handwrittenImagePosition)}; ${imgZoomStyle(r.handwrittenImagePosition)}">`
+    : '';
+  const cardPage = pageWrap(`
+    <div class="pg-handwritten" data-recipe-id="${r.id}">
+      <div class="hw-title${isScriptFont(state.settings.fonts.recipeNames)?' script-face':''}">${escapeHtml(title)}</div>
+      <div class="hw-card${scanImg?'':' placeholder'}">${scanImg}</div>
+      <div class="pg-num">${startFolio}</div>
+    </div>`, '', startFolio, '');
+  const recipeFolio = startFolio+1;
+  const useBeside = !!r.recipeImage;
+  const recipeContentInner = useBeside ? `
+        <div class="rc-top">
+          ${recipePhotoFrameHtml('rc-photo', r, layoutDef('photo-beside'))}
+          <div class="rc-ing">
+            <div class="sec-h">${labelIngredients}</div>
+            ${ingList(false)}
+          </div>
+        </div>
+        ${methodHeading}${r.method.length ? methList(false) : ''}
+        ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}` : `
+        <div class="sec-h">${labelIngredients}</div>
+        ${ingList(true)}
+        ${methodHeading}${r.method.length ? methList(false) : ''}
+        ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}`;
+  const recipePage = pageWrap(`
+    <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+      <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+      <div class="recipe-content">${recipeContentInner}</div>
+      ${quoteBox}
+      ${continuesFooterHtml}
+      <div class="pg-num">${recipeFolio}</div>
+    </div>`, '', recipeFolio, '');
+  return cardPage + recipePage + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+}
+
+/* "Two short recipes on a page" (layout 5): two short recipes share one
+   physical page, each in its own half with a title band, an optional small
+   photo beside its ingredients, and its method below — or, when a recipe on
+   this layout has no partner short enough to share with (see compileBook's
+   auto-pairing pass), a "calm single half page": its own half filled, the
+   other left blank. The manual gap-filler system (collage/quote/invite-
+   another-recipe) this used to offer was retired on 2026-12-12 — see the
+   project notes — in favour of this simpler, fully automatic behaviour.
+   bottom may be null for that solo case. Each recipe keeps its OWN
+   r.layoutFlip (one shared flip per recipe, per Mash's choice), so a
+   photo'd half can show its photo on either side of that half's own
+   ingredients. No continuation-page support here — "short recipes" is the
+   whole premise of this layout, so an unusually long one just gets the
+   existing generic "Content overflows page" flag instead (flagOverflows). */
+function renderTwoOnPage(top, bottom, startFolio, c, bandText){
+  const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText};`;
+  const scriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' script-face' : '';
+  const def = layoutDef('two-on-page');
+  const halfSlot = (r)=>{
+    if(!r) return `<div class="half-slot blank"></div>`;
+    const labelIngredients = labelIngredientsFor(r);
+    const labelMethod = labelMethodFor(r);
+    const flipRight = !!r.layoutFlip;
+    const imgTag = r.recipeImage ? recipePhotoFrameHtml('rc-photo-small', r, def) : '';
+    const ingHtml = `<ul class="ing-list">${ingredientListItemsHtml(r.ingredients)}</ul>`;
+    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : '';
+    return `<div class="half-slot" data-recipe-id="${r.id}">
+      <div class="half-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
+      <div class="half-content">
+        <div class="half-top ${flipRight?'half-top-right':''} ${imgTag?'':'no-photo'}">
+          ${imgTag}
+          <div class="half-ing">
+            <div class="sec-h">${labelIngredients}</div>
+            ${ingHtml}
+          </div>
+        </div>
+        ${methHtml}
+        ${servesLineHtml(r)}
+      </div>
+    </div>`;
+  };
+  return pageWrap(`
+    <div class="pg-recipe half-split-page" style="${styleVars}">
+      ${halfSlot(top)}
+      ${halfSlot(bottom)}
+      <div class="pg-num">${startFolio}</div>
+    </div>`, '', startFolio, '');
+}
+
+// Generic page-overflow continuation — works for any recipe layout. Page-1
+// markup marks every movable chunk with data-flow-unit (a method heading, a
+// whole "recipe-parts" part, the serves line, the guest quote box) or, for
+// a Method list's own lines (the one place fine, line-by-line granularity
+// matters), with data-flow-list="method" on the <ol> itself so its <li>s are
+// picked up individually. Whichever of those doesn't fit above the page
+// number gets moved onto the matching continuation page — generalized from
+// the old 2-page "spread" layout's own page-1/page-2 flow (which only ever
+// worked for that one layout) to work for every layout, including the
+// dedicated 2-page ones (their own recipe-text page can overflow onto a 3rd
+// generated page too).
+function flowRecipePagesIn(root){
+  root.querySelectorAll('[data-recipe-page1]').forEach(p1=>{
+    const recipeId = p1.dataset.recipeId;
+    const p2 = root.querySelector(`[data-continues-recipe-id="${CSS.escape(recipeId)}"]`);
+    const pgNum1 = p1.querySelector(':scope > .pg-num');
+    const footer = p1.querySelector('[data-continues-footer]');
+    if(!p2 || !pgNum1) return;
+
+    const units = Array.from(p1.querySelectorAll('[data-flow-unit], [data-flow-list] > li'));
+    if(!units.length) return;
+
+    let limit = pgNum1.getBoundingClientRect().top - 6;
+    let splitIndex = units.findIndex(u=>u.getBoundingClientRect().bottom > limit);
+    if(splitIndex===-1){
+      if(footer) footer.hidden = true;
+      const label = p2.querySelector('[data-continued-label]');
+      if(label) label.remove();
+      return;
+    }
+
+    // Something overflows — reveal the "continues on next page" footer and
+    // re-measure against ITS top instead, since it now takes up real space
+    // of its own right above the page number.
+    if(footer){
+      footer.hidden = false;
+      limit = footer.getBoundingClientRect().top - 4;
+      const reSplit = units.findIndex(u=>u.getBoundingClientRect().bottom > limit);
+      splitIndex = reSplit===-1 ? units.length : reSplit;
+    }
+
+    const overflowing = units.slice(splitIndex);
+    const p2Content = p2.querySelector('[data-p2-content]');
+    const p2QuoteSlot = p2.querySelector('[data-p2-quote-slot]');
+    const listMap = new Map();
+    overflowing.forEach(node=>{
+      if(node.dataset && node.dataset.flow==='quote'){ p2QuoteSlot.appendChild(node); return; }
+      if(node.tagName==='LI'){
+        const origParent = node.parentElement;
+        let clone = listMap.get(origParent);
+        if(!clone){
+          clone = document.createElement(origParent.tagName);
+          clone.className = origParent.className;
+          p2Content.appendChild(clone);
+          listMap.set(origParent, clone);
+        }
+        clone.appendChild(node);
+      } else {
+        p2Content.appendChild(node);
       }
-      note.hidden = false;
-      setTimeout(()=>{ note.hidden = true; }, 2000);
-    };
-    backdrop.querySelector('#aiPromptClose').onclick = close;
-    backdrop.onclick = e=>{ if(e.target===backdrop) close(); };
-  }
+    });
+    // Drop any now-empty original Method list left behind on page 1.
+    p1.querySelectorAll('[data-flow-list]').forEach(list=>{ if(!list.querySelector('li')) list.remove(); });
+  });
+}
 
-  render();
+/* ======================= EXPORT TAB ======================= */
+// Wires up a "Load project" file input, wherever it appears — the Import tab
+// and the Export tab both offer one, sharing this exact same logic so a
+// saved-project fix only ever needs to be made in one place.
+function wireLoadProjectInput(inputId){
+  const input = document.getElementById(inputId);
+  if(!input) return;
+  input.onchange = e=>{
+    const f = e.target.files[0]; if(!f) return;
+    if(hasUnsavedChanges() && !confirm('Loading a project will replace what you\'re currently working on, and it looks like you have unsaved changes. Load anyway?')){
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = ev=>{
+      try{
+        const loaded = JSON.parse(ev.target.result);
+        if(!loaded.settings || !loaded.recipes) throw new Error('bad file');
+        applySettingsDefaults(loaded);
+        // A project saved before the 7-layout rewrite still has recipes on
+        // old layout ids (top-right, half-plain, ...) — migrate every one,
+        // exactly as ftLoadBook does for the hosted bridge, so a locally
+        // saved older book doesn't come back broken.
+        loaded.recipes = (Array.isArray(loaded.recipes) ? loaded.recipes : []).map(normalizeLoadedRecipe);
+        state = loaded;
+        lastSavedSnapshot = JSON.stringify(state);
+        initUndoHistory();
+        toast('Project loaded.');
+        activeStep='design'; render();
+      }catch(err){ alert('This file doesn\'t look like a saved project.'); }
+    };
+    reader.readAsText(f);
+  };
 }
 
 // Binding/finish/paper options a small commercial book printer would
@@ -8705,6 +8958,14 @@ Composition & Lighting: ${fields.lighting}.`;
 // referenced in the "Cover finishing & paper" card below) discusses them —
 // so what's suggested here lines up with what the printer already said,
 // rather than introducing a second, slightly different vocabulary.
+//
+// Restored 11 Dec (layout rewrite round): this const and openPrinterQuoteBuilder()
+// below were accidentally swept up in that round's 501-line deletion of the
+// retired gap-filler functions (gapMMForRecipe/openQuoteEditor/openPairRecipePicker)
+// — they sat immediately adjacent in the file and the deletion's start marker
+// was placed one function too early. Entirely unrelated to the layout/gap-filler
+// work; found via the regression test's sweep of every render path (the Export
+// tab was throwing "openPrinterQuoteBuilder is not defined" on every render).
 const PRINTER_QUOTE_PRESETS = {
   binding: [
     'Hardcover, casebound (recommended for a keepsake meant to last for years)',
@@ -8869,733 +9130,6 @@ ${sign}`;
   }
 
   render();
-}
-
-// A small modal listing every other half-page recipe in this category, so
-// one can be invited to share this page instead of getting its own — the
-// manual replacement for the old automatic "odd half-split recipe absorbed
-// into the nearest gap" behaviour. Picking one here is the only way two
-// half-page recipes end up sharing a page now.
-function openPairRecipePicker(hostId){
-  const host = state.recipes.find(x=>x.id===hostId);
-  if(!host) return;
-
-  // Any half-page recipe already invited into some OTHER host's leftover
-  // space isn't available to pick again until that host releases it.
-  const claimedIds = new Set(
-    state.recipes.filter(r=>r.id!==hostId && r.gapRecipeId).map(r=>r.gapRecipeId)
-  );
-  const candidates = state.recipes.filter(r=>
-    r.id!==hostId && r.category===host.category && halfPageEligible(r) && !claimedIds.has(r.id)
-  );
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'reposition-backdrop pair-picker-backdrop';
-  document.body.appendChild(backdrop);
-  function close(){ backdrop.remove(); }
-  function refreshBookBehindModal(){
-    const scrollY = window.scrollY;
-    render();
-    requestAnimationFrame(()=>window.scrollTo(0, scrollY));
-  }
-
-  backdrop.innerHTML = `
-    <div class="reposition-modal pair-picker-modal">
-      <h3>Add another half-page recipe — ${escapeHtml(host.name)}</h3>
-      <p class="hint">Pick another half-page recipe from "${escapeHtml(host.category)}" to share this page. It'll appear in the leftover space below and won't get a separate page of its own.</p>
-      ${candidates.length ? `
-        <div class="pair-picker-list">
-          ${candidates.map(r=>`
-            <button type="button" class="pair-picker-row" data-recipe-id="${r.id}">
-              <span class="pair-picker-name">${escapeHtml(r.name)}</span>
-              <span class="pair-picker-layout">${escapeHtml(layoutDef(r.layout).short||'')}</span>
-            </button>`).join('')}
-        </div>
-      ` : `<p class="hint">No other half-page recipes are available in this section right now — every one is either this page's own recipe or already paired elsewhere.</p>`}
-      <div class="row">
-        ${host.gapRecipeId ? `<button type="button" class="btn secondary small" id="ppRemove" style="margin-right:auto;">Remove paired recipe</button>` : ''}
-        <button type="button" class="btn secondary small" id="ppCancel">Cancel</button>
-      </div>
-    </div>`;
-
-  backdrop.querySelectorAll('.pair-picker-row').forEach(btn=>{
-    btn.onclick = ()=>{
-      host.gapRecipeId = btn.dataset.recipeId;
-      // A recipe's leftover space holds exactly one filler at a time.
-      host.gapCollage = null;
-      host.gapQuote = null;
-      close();
-      refreshBookBehindModal();
-    };
-  });
-  const removeBtn = backdrop.querySelector('#ppRemove');
-  if(removeBtn) removeBtn.onclick = ()=>{
-    host.gapRecipeId = null;
-    close();
-    refreshBookBehindModal();
-  };
-  backdrop.querySelector('#ppCancel').onclick = close;
-  backdrop.onclick = e=>{ if(e.target===backdrop) close(); };
-}
-
-function renderPreview(body, actions){
-  actions.innerHTML = `<button class="btn accent" id="btnGoExport">Go to Export &rarr;</button>`;
-  const c = activeColors();
-  const bandText = c.heading || contrastText(c.accentDeep || c.accent);
-
-  if(!state.recipes.length){
-    body.innerHTML = `<div class="empty-state"><h3>Nothing to preview yet</h3><p>Add recipes first, then come back here to see the finished book.</p></div>`;
-    document.getElementById('btnGoExport').onclick=()=>{activeStep='export'; render();};
-    return;
-  }
-
-  const book = compileBook();
-  const html = buildAllPagesHtml(book, c, bandText);
-
-  // Jump-to list: a divider page's folio for each category (so choosing the
-  // category itself jumps to its section-opener page), then every recipe in
-  // that section in book order — reusing tocEntries for the recipe names and
-  // folios (already correct, absorbed recipes included), and cross-referencing
-  // the divider flow items for each category's own folio.
-  const catFolios = {};
-  book.flow.forEach(item=>{ if(item.type==='divider') catFolios[item.category] = item.startFolio; });
-  let jumpOptionsHtml = '';
-  let openGroup = false;
-  book.tocEntries.forEach(e=>{
-    if(e.type==='category'){
-      if(openGroup) jumpOptionsHtml += '</optgroup>';
-      jumpOptionsHtml += `<optgroup label="${escapeHtml(e.label)}">`;
-      jumpOptionsHtml += `<option value="${catFolios[e.label]||''}">↳ Section start</option>`;
-      openGroup = true;
-    } else {
-      jumpOptionsHtml += `<option value="${e.folio}">${escapeHtml(e.label)}</option>`;
-    }
-  });
-  if(openGroup) jumpOptionsHtml += '</optgroup>';
-
-  body.innerHTML = `
-    <div class="preview-toolbar">
-      <div class="zoom-group">Zoom
-        <select id="zoomSel">
-          <option value="0.3">30%</option>
-          <option value="0.42">42%</option>
-          <option value="0.55">55%</option>
-          <option value="0.8">80%</option>
-          <option value="1">100%</option>
-        </select>
-      </div>
-      <div class="jump-group">
-        Jump to
-        <select id="jumpToSel">
-          <option value="">Section or recipe&hellip;</option>
-          ${jumpOptionsHtml}
-        </select>
-        <span style="opacity:.7;">or page</span>
-        <input type="number" id="jumpPageNum" min="1" max="${book.finalFolio}" placeholder="#">
-      </div>
-      <span class="spacer"></span>
-      <span style="font-size:12.5px; color:var(--muted);">${book.finalFolio} numbered pages &middot; ${state.recipes.length} recipes &middot; ${book.orderedCats.length} sections</span>
-    </div>
-    <div class="book-pages" id="bookPages" style="zoom:${previewZoom}; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}">${html}</div>
-  `;
-  document.getElementById('btnGoExport').onclick=()=>{activeStep='export'; render();};
-  const zoomSel = document.getElementById('zoomSel');
-  zoomSel.value = String(previewZoom);
-  zoomSel.onchange = e=>{ previewZoom=parseFloat(e.target.value); document.getElementById('bookPages').style.zoom=previewZoom; };
-
-  const jumpToSel = document.getElementById('jumpToSel');
-  jumpToSel.onchange = e=>{
-    if(e.target.value) jumpToFolio(e.target.value);
-    jumpToSel.value = '';
-  };
-  const jumpPageNum = document.getElementById('jumpPageNum');
-  jumpPageNum.onkeydown = e=>{
-    if(e.key==='Enter'){ jumpToFolio(jumpPageNum.value); jumpPageNum.value=''; jumpPageNum.blur(); }
-  };
-
-  // Click any recipe's page(s) in the preview to jump straight to editing it —
-  // every recipe page (and each half of a shared half-page, and an invited
-  // recipe's spot inside another recipe's leftover gap) carries its own
-  // recipe id, so this just finds the nearest one up the tree from the click.
-  // A leftover-gap filler routes to whichever editor matches what it
-  // currently holds instead: the three "+ Click to add" actions on the
-  // invitation box, an already-populated collage or quote (click anywhere to
-  // reopen its editor), or the small "x" on an invited recipe's spot to
-  // unpair it — a click anywhere else on that invited recipe's own content
-  // still opens *that* recipe for editing, same as any other recipe page.
-  function refreshPreviewInPlace(){
-    const scrollY = window.scrollY;
-    render();
-    requestAnimationFrame(()=>window.scrollTo(0, scrollY));
-  }
-  document.getElementById('bookPages').addEventListener('click', e=>{
-    const inviteBtn = e.target.closest('[data-filler-action]');
-    if(inviteBtn){
-      const gapEl = inviteBtn.closest('.gap-filler');
-      const hostId = gapEl && gapEl.dataset.hostId;
-      if(hostId && state.recipes.some(r=>r.id===hostId)){
-        const action = inviteBtn.dataset.fillerAction;
-        if(action==='quote') openQuoteEditor(hostId);
-        else if(action==='collage') openCollageEditor(hostId);
-        else if(action==='recipe') openPairRecipePicker(hostId);
-      }
-      return;
-    }
-    const unpairBtn = e.target.closest('[data-role="unpair-recipe"]');
-    if(unpairBtn){
-      const gapEl = unpairBtn.closest('.gap-filler');
-      const hostId = gapEl && gapEl.dataset.hostId;
-      const host = hostId && state.recipes.find(r=>r.id===hostId);
-      if(host){ host.gapRecipeId = null; refreshPreviewInPlace(); }
-      return;
-    }
-    const collageEl = e.target.closest('.gap-filler.custom-collage');
-    if(collageEl){
-      const hostId = collageEl.dataset.hostId;
-      if(hostId && state.recipes.some(r=>r.id===hostId)){ openCollageEditor(hostId); return; }
-    }
-    const insertActionEl = e.target.closest('[data-page-insert-action]');
-    if(insertActionEl){
-      const insertId = insertActionEl.closest('[data-page-insert-id]').dataset.pageInsertId;
-      const insert = state.pageInserts.find(x=>x.id===insertId);
-      if(!insert) return;
-      const action = insertActionEl.dataset.pageInsertAction;
-      if(action==='design-collage'){
-        openPageInsertCollageEditor(insertId);
-      } else if(action==='upload-scan'){
-        const input = document.createElement('input');
-        input.type = 'file'; input.accept = 'image/*';
-        input.onchange = async ev=>{
-          const f = ev.target.files[0]; if(!f) return;
-          setUploadingState(insertActionEl, true);
-          try{
-            insert.scanImage = await processUploadedImage(f, 'insert');
-            insert.scanImagePosition = {x:50,y:50};
-            refreshPreviewInPlace();
-          }catch(err){
-            setUploadingState(insertActionEl, false);
-            toast("Couldn't upload that photo. Please try again.");
-          }
-        };
-        input.click();
-      } else if(action==='reposition-scan'){
-        openImageReposition({
-          src: insert.scanImage, position: insert.scanImagePosition, ratio: '190/267', title: 'Reposition scanned recipe',
-          fit: 'contain',
-          onSave: pos=>{ insert.scanImagePosition = pos; refreshPreviewInPlace(); }
-        });
-      }
-      return;
-    }
-    const quoteEl = e.target.closest('.gap-filler.quote');
-    if(quoteEl){
-      const hostId = quoteEl.dataset.hostId;
-      if(hostId && state.recipes.some(r=>r.id===hostId)){ openQuoteEditor(hostId); return; }
-    }
-    const target = e.target.closest('[data-recipe-id]');
-    if(!target) return;
-    const id = target.dataset.recipeId;
-    if(!state.recipes.some(r=>r.id===id)) return;
-    activeStep = 'recipes';
-    render();
-    openRecipeDrawer(id);
-  });
-
-  requestAnimationFrame(()=>{ flowSpreadMethodPages(); flagOverflows(); });
-}
-
-/* For the 2-page "spread" recipe layout: Method starts right below Ingredients on page 1
-   and keeps flowing down that page for as long as it fits; only whatever doesn't fit
-   (remaining Method steps, then the serves line, then the guest quote box, in that
-   reading order) gets moved onto page 2. This has to happen after the real page 1 layout
-   is in the DOM — how much fits depends on the ingredient count, photo size and font
-   sizes for this specific recipe, which can't be known from CSS alone. */
-function flowSpreadMethodPages(){ flowSpreadMethodPagesIn(document); }
-
-// Scoped version of the same flow logic, usable against a detached/off-screen
-// root as well as the real on-screen document — see measureSpreadGaps() below,
-// which renders spread recipes off-screen at true size purely to find out how
-// much genuine empty space is left at the bottom of page 2.
-function flowSpreadMethodPagesIn(root){
-  root.querySelectorAll('.pg-recipe.spread-p1').forEach(p1=>{
-    const recipeId = p1.dataset.recipeId;
-    const p2 = root.querySelector(`.pg-recipe.spread-p2[data-recipe-id="${CSS.escape(recipeId)}"]`);
-    const pgNum1 = p1.querySelector(':scope > .pg-num');
-    if(!p2 || !pgNum1) return;
-
-    const limit = pgNum1.getBoundingClientRect().top - 6; // small breathing room above the page number
-
-    const heading = p1.querySelector('[data-flow="method-h"]');
-    const methodList1 = p1.querySelector('[data-flow-list="method"]');
-    const serves = p1.querySelector('[data-flow="serves"]');
-    const quote = p1.querySelector('[data-flow="quote"]');
-
-    const candidates = [];
-    if(heading) candidates.push(heading);
-    if(methodList1) methodList1.querySelectorAll('li').forEach(li=>candidates.push(li));
-    if(serves) candidates.push(serves);
-    if(quote) candidates.push(quote);
-
-    let splitIndex = -1;
-    for(let i=0;i<candidates.length;i++){
-      if(candidates[i].getBoundingClientRect().bottom > limit){ splitIndex = i; break; }
-    }
-    if(splitIndex === -1){
-      // Everything fit on page 1 — nothing to move, and page 2 has nothing to "continue".
-      const label = p2.querySelector('[data-continued-label]');
-      if(label) label.remove();
-      return;
-    }
-
-    const overflowing = candidates.slice(splitIndex);
-    const headingMoved = heading && overflowing.includes(heading);
-    const p2Content = p2.querySelector('[data-p2-content]');
-    const p2QuoteSlot = p2.querySelector('[data-p2-quote-slot]');
-    let contOl = null;
-
-    overflowing.forEach(node=>{
-      if(node === heading){
-        p2Content.appendChild(node);
-      } else if(node === serves){
-        p2Content.appendChild(node);
-      } else if(node === quote){
-        p2QuoteSlot.appendChild(node);
-      } else { // a Method <li>
-        if(!contOl){
-          // No "Method, continued" heading here by design: the page-level
-          // "{Recipe name} (continued)" band already tells the reader this
-          // page continues the recipe, and a second, per-section "continued"
-          // label just adds a word that has to be re-translated for every
-          // book language. So the carried-over Method steps simply continue
-          // with no heading above them, unless the original heading itself
-          // (the real, translated "Method" label) also spilled onto page 2 —
-          // that case is handled where `heading` is appended above.
-          contOl = document.createElement('ol');
-          contOl.className = methodList1.className;
-          p2Content.appendChild(contOl);
-        }
-        contOl.appendChild(node);
-      }
-    });
-
-    // Drop the now-empty method list (and heading, if every step moved away) from page 1
-    if(methodList1 && !methodList1.querySelector('li')) methodList1.remove();
-
-    // "· continued" only makes sense on page 2 if Method itself actually spilled over —
-    // not when Method fit entirely on page 1 and only the serves line / guest quote moved.
-    if(!headingMoved && !contOl){
-      const label = p2.querySelector('[data-continued-label]');
-      if(label) label.remove();
-    }
-  });
-}
-
-function flagOverflows(){
-  document.querySelectorAll('.sheet').forEach(sheet=>{
-    const inner = sheet.querySelector('.sheet-inner');
-    const overflowing = inner.scrollHeight > sheet.clientHeight + 2;
-    sheet.classList.toggle('overflowing', overflowing);
-    const wrap = sheet.closest('.sheet-wrap');
-    let flag = wrap.querySelector('.sheet-flag.auto');
-    if(overflowing && !wrap.querySelector('.sheet-flag')){
-      const f=document.createElement('span'); f.className='sheet-flag auto'; f.textContent='Content overflows page';
-      wrap.prepend(f);
-    }
-  });
-}
-
-function buildAllPagesHtml(book, c, bandText){
-  let out = '';
-  const s = state.settings;
-
-  // cover
-  out += pageWrap(coverPageHtml(c), '', '', '');
-
-  // contents (built after we know folios)
-  const tocPages = paginateTOC(book.tocEntries);
-  tocPages.forEach((chunk,i)=>{
-    out += pageWrap(contentsPageHtml(c, chunk, i===0, contentsStripForPage(i), contentsStripSideLeft(i, tocPages.length)), '', '', '');
-  });
-
-  // intro page
-  if((s.introBody||'').trim() || s.introImage){
-    const introFolio = book.flow[0] ? book.flow[0].startFolio - 1 : s.startPageNumber;
-    out += pageWrap(`${introPageHtml(c, {})}
-      <div class="pg-num">${introFolio}</div>`, '', introFolio, '');
-  }
-
-  // flow: dividers + recipes
-  book.flow.forEach(item=>{
-    if(item.type==='divider'){
-      const img = s.categoryImages[item.category];
-      out += pageWrap(`
-        ${dividerPageHtml(c, item.category, {image: img})}
-        ${s.showDividerPageNumbers?`<div class="pg-num" style="color:#fff; opacity:.85;">${item.startFolio}</div>`:''}
-      `, '', item.startFolio, '');
-    } else if(item.type==='half-split-page'){
-      out += renderHalfSplitPage(item.top, item.bottom, item.startFolio, c, bandText, item.gapFiller);
-    } else if(item.type==='page-insert'){
-      out += pageWrap(pageInsertPageHtml(item.insert, c, item.startFolio), '', item.startFolio, '');
-    } else {
-      out += renderRecipePages(item.recipe, item.layout, item.startFolio, c, bandText, item.gapFiller);
-    }
-  });
-
-  return out;
-}
-
-/* Half-split page: one or two short, no-image recipes sharing a single physical page,
-   each getting its own compact band + an ingredients(1/3)/method(2/3) split row. Sized
-   independently of the full-page recipe band (--rb-height etc. don't apply here — there
-   simply isn't room for a 30mm banner in half a page), and deliberately doesn't support
-   a guest quote box — there's rarely space left for one alongside real recipe content. */
-function renderHalfSplitPage(top, bottom, startFolio, c, bandText, gapFiller){
-  const s = state.settings;
-  const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText};`;
-  const scriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' script-face' : '';
-  const halfSlot = (r)=>{
-    if(!r){
-      // The blank other half of a solo half-split page belongs to "top" — no
-      // recipe of its own to carry data-recipe-id, so it's added here
-      // instead, letting a click on this space (whether it holds a filler
-      // already or is still genuinely empty) resolve back to top's gap.
-      if(gapFiller) return `<div class="half-slot half-filler" data-recipe-id="${top.id}">${gapFillerHtml(gapFiller, top.id)}</div>`;
-      return `<div class="half-slot blank" data-recipe-id="${top.id}"></div>`;
-    }
-    // Each half can be a different recipe, so its own Ingredients/Method
-    // wording (if it has a custom override) is looked up per-recipe here
-    // rather than once for the whole page.
-    const labelIngredients = labelIngredientsFor(r);
-    const labelMethod = labelMethodFor(r);
-    const ingHtml = `<ul class="ing-list">${ingredientListItemsHtml(r.ingredients)}</ul>`;
-    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : '';
-    return `<div class="half-slot" data-recipe-id="${r.id}">
-      <div class="half-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
-      <div class="half-content">
-        <div class="rc-split">
-          <div class="rc-split-ing">
-            <div class="sec-h">${labelIngredients}</div>
-            ${ingHtml}
-          </div>
-          <div class="rc-split-method">
-            ${methHtml}
-            ${servesLineHtml(r)}
-          </div>
-        </div>
-      </div>
-    </div>`;
-  };
-  return pageWrap(`
-    <div class="pg-recipe half-split-page" style="${styleVars}">
-      ${halfSlot(top)}
-      ${halfSlot(bottom)}
-      <div class="pg-num">${startFolio}</div>
-    </div>`, '', startFolio, '');
-}
-
-// A recipe photo's own frame — used by every image layout below. cls is
-// 'rc-photo' (the small side-by-side frame) or 'rc-photo-hero' (the larger
-// top frame); both classes keep their existing sizing/spacing CSS on this
-// wrapper unchanged, with a plain fill-the-frame inner image doing the
-// actual cropping/zooming, clipped cleanly by the wrapper's overflow:hidden
-// rather than bleeding into the ingredients/method text below or beside it.
-function recipePhotoFrameHtml(cls, r, def, extraStyle){
-  extraStyle = extraStyle || '';
-  if(!r.recipeImage) return `<div class="${cls} placeholder" style="width:${def.imgW}mm; height:${def.imgH}mm; ${extraStyle}"></div>`;
-  return `<span class="${cls}" style="width:${def.imgW}mm; height:${def.imgH}mm; ${extraStyle}"><img class="rc-photo-img" src="${r.recipeImage}" style="object-position:${imgPos(r.recipeImagePosition)}; ${imgZoomStyle(r.recipeImagePosition)}"></span>`;
-}
-
-function renderRecipePages(r, layoutId, startFolio, c, bandText, gapFiller){
-  const s = state.settings;
-  const labelIngredients = labelIngredientsFor(r);
-  const labelMethod = labelMethodFor(r);
-  const labelWithLove = labelWithLoveFor(r);
-  const def = layoutDef(layoutId);
-  const rbHeight = state.settings.recipeBandHeight!=null ? state.settings.recipeBandHeight : 30;
-  const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText}; --rb-height:${rbHeight}mm;`;
-  const bandScriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' class="script-face"' : '';
-  const ingList = (twoCol)=>`<ul class="ing-list ${twoCol?'two-col':''}">${ingredientListItemsHtml(r.ingredients)}</ul>`;
-  const methList = (twoCol, extraAttrs='')=>`<ol class="method-list ${twoCol?'two-col':''}" ${extraAttrs}>${methodListItemsHtml(r.method)}</ol>`;
-  // No guest photo: skip the circle placeholder entirely rather than
-  // showing an empty one — a recipe with no guest+bride photo (common; not
-  // every contributor sends one) reads oddly with a big blank grey circle
-  // next to a one-line message. The text block centres itself in the space
-  // instead. Shared by the live drawer preview, the Preview tab and the
-  // exported PDF — all three go through this one function.
-  const hasGuestPhoto = !!r.guestImage;
-  const quoteBox = r.message || r.contributor ? `
-    <div class="quote-box ${hasGuestPhoto?'':'no-photo'}" data-flow="quote">
-      ${hasGuestPhoto ? `<span class="qb-photo"><img class="qb-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
-      <div class="qb-text">
-        ${escapeHtml(r.message)}
-        ${r.contributor?`<div class="qb-sign">${labelWithLove}, ${escapeHtml(r.contributor)}</div>`:''}
-      </div>
-    </div>` : '';
-
-  /* ---- text-only layouts: half-plain, full-plain ---- */
-  if(def.type==='text'){
-    const spacious = def.id==='half-plain';
-    const twoCol = !spacious && r.ingredients.length>8;
-    // A half-plain recipe that's short enough to leave real space below it
-    // gets that space filled the same way a spread's page-2 gap does — a
-    // photo collage or quote, decided by compileBook() and measured off a
-    // gapFiller-free render first (see measureHalfPlainGaps()) so the filler
-    // itself never throws off its own measurement.
-    const hasFiller = spacious && gapFiller;
-    return pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content ${spacious?'spacious':''}">
-          <div class="sec-h">${labelIngredients}</div>
-          ${ingList(twoCol)}
-          ${r.method.length ? `<div class="sec-h">${labelMethod}</div>${methList(false)}` : ''}
-          ${servesLineHtml(r)}
-        </div>
-        ${quoteBox}
-        ${hasFiller ? gapFillerHtml(gapFiller, r.id) : ''}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-  }
-
-  /* ---- side-image layouts: top-left, top-right ---- */
-  if(def.type==='side'){
-    const imgTag = recipePhotoFrameHtml('rc-photo', r, def);
-    return pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content">
-          <div class="rc-top ${def.side==='right'?'rc-top-right':''}">
-            ${imgTag}
-            <div class="rc-ing">
-              <div class="sec-h">${labelIngredients}</div>
-              ${ingList(!!def.ingTwoCol)}
-            </div>
-          </div>
-          ${r.method.length ? `<div class="sec-h">${labelMethod}</div>${methList(false)}` : ''}
-          ${servesLineHtml(r)}
-        </div>
-        ${quoteBox}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-  }
-
-  /* ---- half-page side-image layouts: half-left, half-right, and their
-     square-image siblings — same idea as top-left/top-right just sized for
-     half a page (a smaller photo, and the same "spacious" generous
-     line-height half-plain uses), so a recipe short enough to leave real
-     room below it still gets the same half-page filler treatment (a quote,
-     a photo collage, another recipe sharing the page).
-     def.topImage (half-top-landscape) is the one variant in this group that
-     isn't side-by-side at all — a small landscape photo centred above the
-     ingredients instead, the same top-centred idea as the full-page "hero"
-     layout just scaled down for half a page. It's kept inside this same
-     type (rather than a new one) so it automatically gets everything the
-     other side-half layouts already have "for free": the half-page filler
-     treatment, gap measurement, and the stray-category/pairing logic that
-     all key off def.type==='side-half'. */
-  if(def.type==='side-half'){
-    const hasFiller = !!gapFiller;
-    if(def.imgInIngCol){
-      // half-square-split: a small square photo sits at the top of the
-      // Ingredients column (1/3 width) with the ingredient list right below
-      // it in that same column; Method takes the remaining 2/3 column
-      // beside it, running the full height.
-      const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, def, 'margin:0 auto 4mm;');
-      return pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content spacious">
-          <div class="rc-split">
-            <div class="rc-split-ing">
-              ${imgTag}
-              <div class="sec-h">${labelIngredients}</div>
-              ${ingList(false)}
-            </div>
-            <div class="rc-split-method">
-              ${r.method.length ? `<div class="sec-h">${labelMethod}</div>${methList(false)}` : ''}
-            </div>
-          </div>
-          ${servesLineHtml(r)}
-        </div>
-        ${quoteBox}
-        ${hasFiller ? gapFillerHtml(gapFiller, r.id) : ''}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-    }
-    if(def.topImage && def.splitBelow){
-      // half-top-split: the half-page sibling of the full-page "split" layout
-      // — landscape photo top-centred, then Ingredients (1/3) + Method (2/3)
-      // side by side underneath, all scaled down to fit half a page.
-      const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, def);
-      return pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content spacious">
-          ${imgTag}
-          <div class="rc-split">
-            <div class="rc-split-ing">
-              <div class="sec-h">${labelIngredients}</div>
-              ${ingList(false)}
-            </div>
-            <div class="rc-split-method">
-              ${r.method.length ? `<div class="sec-h">${labelMethod}</div>${methList(false)}` : ''}
-            </div>
-          </div>
-          ${servesLineHtml(r)}
-        </div>
-        ${quoteBox}
-        ${hasFiller ? gapFillerHtml(gapFiller, r.id) : ''}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-    }
-    if(def.topImage){
-      const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, def);
-      return pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content spacious">
-          ${imgTag}
-          <div class="sec-h">${labelIngredients}</div>
-          ${ingList(false)}
-          ${r.method.length ? `<div class="sec-h">${labelMethod}</div>${methList(false)}` : ''}
-          ${servesLineHtml(r)}
-        </div>
-        ${quoteBox}
-        ${hasFiller ? gapFillerHtml(gapFiller, r.id) : ''}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-    }
-    const imgTag = recipePhotoFrameHtml('rc-photo', r, def);
-    return pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content spacious">
-          <div class="rc-top ${def.side==='right'?'rc-top-right':''}">
-            ${imgTag}
-            <div class="rc-ing">
-              <div class="sec-h">${labelIngredients}</div>
-              ${ingList(false)}
-            </div>
-          </div>
-          ${r.method.length ? `<div class="sec-h">${labelMethod}</div>${methList(false)}` : ''}
-          ${servesLineHtml(r)}
-        </div>
-        ${quoteBox}
-        ${hasFiller ? gapFillerHtml(gapFiller, r.id) : ''}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-  }
-
-  /* ---- hero-image layout: top-center ---- */
-  if(def.type==='hero'){
-    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, def);
-    const twoCol = !!def.ingTwoCol || r.ingredients.length>8;
-    return pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content">
-          ${imgTag}
-          <div class="sec-h">${labelIngredients}</div>
-          ${ingList(twoCol)}
-          ${r.method.length ? `<div class="sec-h">${labelMethod}</div>${methList(false)}` : ''}
-          ${servesLineHtml(r)}
-        </div>
-        ${quoteBox}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-  }
-
-  /* ---- split layout: image on top, then Ingredients (1/3) + Method (2/3) side by side ---- */
-  if(def.type==='split'){
-    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, def);
-    return pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content">
-          ${imgTag}
-          <div class="rc-split">
-            <div class="rc-split-ing">
-              <div class="sec-h">${labelIngredients}</div>
-              ${ingList(false)}
-            </div>
-            <div class="rc-split-method">
-              ${r.method.length ? `<div class="sec-h">${labelMethod}</div>${methList(false)}` : ''}
-            </div>
-          </div>
-          ${servesLineHtml(r)}
-        </div>
-        ${quoteBox}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-  }
-
-  /* ---- spread layout: page 1 = hero photo + ingredients, then Method continues directly
-     below the ingredients and keeps flowing down page 1 for as long as it fits; only
-     whatever doesn't fit spills onto page 2 (along with the serves line / quote box, in
-     the same reading order). The actual split point is measured and moved client-side
-     by flowSpreadMethodPages(), once real layout heights are known — see that function. ---- */
-  const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, def, 'margin-bottom:6mm;');
-  const p1 = pageWrap(`
-    <div class="pg-recipe spread-p1" data-recipe-id="${r.id}" style="${styleVars}">
-      <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-      <div class="recipe-content">
-        ${imgTag}
-        <div class="sec-h">${labelIngredients}</div>
-        ${ingList(true)}
-        ${r.method.length ? `<div class="sec-h" data-flow="method-h">${labelMethod}</div>${methList(false, 'data-flow-list="method"')}` : ''}
-        ${servesLineHtml(r, 'data-flow="serves"')}
-      </div>
-      ${quoteBox}
-      <div class="pg-num">${startFolio}</div>
-    </div>`, '', startFolio, '');
-
-  // The "continued" page of a spread: a lighter, quieter echo of page 1's
-  // banner rather than a second full-strength one — a 25%-opacity tint of
-  // page 1's banner colour behind text set in that same solid colour, and
-  // the recipe name shown smaller (75% of its usual size) with "(continued)"
-  // beside it.
-  const p2BandStyle = `background:${hexToRgba(c.accent, 25)}; color:${c.accent};`;
-  const p2NameSize = (sizeOf('recipeNames') * 0.75).toFixed(2);
-  const p2 = pageWrap(`
-    <div class="pg-recipe method-page spread-p2" data-recipe-id="${r.id}" style="${styleVars}">
-      <div class="band-slot"><div class="recipe-band" style="${p2BandStyle}"><h2${bandScriptClass} style="font-size:${p2NameSize}pt;">${escapeHtml(r.name)} <span data-continued-label>(continued)</span></h2></div></div>
-      <div class="recipe-content" data-p2-content></div>
-      <div data-p2-quote-slot></div>
-      ${gapFillerHtml(gapFiller, r.id)}
-      <div class="pg-num">${startFolio+1}</div>
-    </div>`, '', startFolio+1, '');
-
-  return p1+p2;
-}
-
-/* ======================= EXPORT TAB ======================= */
-// Wires up a "Load project" file input, wherever it appears — the Import tab
-// and the Export tab both offer one, sharing this exact same logic so a
-// saved-project fix only ever needs to be made in one place.
-function wireLoadProjectInput(inputId){
-  const input = document.getElementById(inputId);
-  if(!input) return;
-  input.onchange = e=>{
-    const f = e.target.files[0]; if(!f) return;
-    if(hasUnsavedChanges() && !confirm('Loading a project will replace what you\'re currently working on, and it looks like you have unsaved changes. Load anyway?')){
-      e.target.value = '';
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = ev=>{
-      try{
-        const loaded = JSON.parse(ev.target.result);
-        if(!loaded.settings || !loaded.recipes) throw new Error('bad file');
-        applySettingsDefaults(loaded);
-        state = loaded;
-        lastSavedSnapshot = JSON.stringify(state);
-        initUndoHistory();
-        toast('Project loaded.');
-        activeStep='design'; render();
-      }catch(err){ alert('This file doesn\'t look like a saved project.'); }
-    };
-    reader.readAsText(f);
-  };
 }
 
 function renderExport(body, actions){
@@ -9840,17 +9374,17 @@ function loadDemoData(){
      ingredients:['1 tub cream cheese','400g grilled sirloin, medium rare','100ml basil pesto','Sourdough or ciabatta, thinly sliced'],
      method:['Slice sourdough thinly and drizzle with olive oil and garlic.','Grill until golden on both sides, then cool.','Spread with cream cheese, top with sirloin and a drizzle of pesto.'],
      message:"Don't wait for a special occasion to plan something fancy with a little MCC — even in the middle of the week!",
-     serves:'Serves 8-10', recipeImage: svgPlaceholder('Crostini'), guestImage: svgPlaceholder('Mashie & Margot'), layout:'top-center'},
+     serves:'Serves 8-10', recipeImage: svgPlaceholder('Crostini'), guestImage: svgPlaceholder('Mashie & Margot'), layout:'photo-top'},
     {id:uid(), category:'Breads & Soups', name:"Tannie Marlene's Potato Soup", contributor:'Tannie Marlene',
      ingredients:['250g smoked bacon','1 onion, chopped','5ml minced garlic','6 large potatoes, peeled and diced','2 chicken stock cubes in 1.5L boiling water','45ml cake flour','250ml milk','125ml cream','2.5ml salt, black pepper to taste'],
      method:['Fry bacon in soup pot until crispy, remove and set aside.','Fry onion in the bacon fat.','Add chicken stock and potatoes, cook until very soft.','Stir flour into milk, season, add to pot and heat until thickened.','Remove from heat, add cream and puree.','Stir in bacon pieces just before serving.'],
      message:'Teach me to do Your will, for You are my God; Your Spirit is good. Lead me in the land of uprightness. Psalms 143:10',
-     serves:'Serves 8-10', recipeImage: svgPlaceholder('Potato Soup'), guestImage: svgPlaceholder('Tannie Marlene'), layout:'top-left'},
+     serves:'Serves 8-10', recipeImage: svgPlaceholder('Potato Soup'), guestImage: svgPlaceholder('Tannie Marlene'), layout:'photo-beside'},
     {id:uid(), category:'Salads', name:'Smashed Curried Baby Potatoes', contributor:'Mum',
      ingredients:['1.5kg baby potatoes','30ml korma curry paste','5ml cumin seeds','15ml olive oil','3 stems curry leaves','1 red onion, thinly sliced','60ml red wine vinegar','15ml caster sugar','10ml salt','1 cup mint leaves','1 cup coriander leaves','1 cup greek yoghurt','1 long green chilli, finely chopped','1/3 cup mint leaves','1/3 cup coriander leaves','15ml lemon juice','5ml finely grated ginger'],
      method:['Preheat oven to 200°C and line a large tray.','Toss potatoes with curry paste, cumin seeds and oil. Season.','Roast until tender, 45 min to an hour, then cool slightly.','Gently crush potatoes and roast a further 10 min until crisp.','Soak onion in vinegar, sugar and salt for 45 min, then drain.','Process yoghurt, chilli, herbs, lemon juice and ginger until smooth.','Arrange potato, herbs and onion on a platter and drizzle with dressing.'],
      message:'One of our special Christmas salads. A bit of effort to make, but tastes and looks so good. Enjoy!',
-     serves:'Serves 6-8', recipeImage: svgPlaceholder('Curried Potatoes'), guestImage: svgPlaceholder('Mum & Margot'), layout:'spread-center'},
+     serves:'Serves 6-8', recipeImage: svgPlaceholder('Curried Potatoes'), guestImage: svgPlaceholder('Mum & Margot'), layout:'photo-spread'},
   ];
 }
 

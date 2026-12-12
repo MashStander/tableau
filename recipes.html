@@ -2968,7 +2968,7 @@ async function downloadZip(e){
   const btn = e.target; btn.disabled = true; const label = btn.textContent; btn.textContent = 'Preparing…';
   try{
     const list = recipes.filter(r => r.status !== 'hidden');
-    const head = ['Recipe Name','Category','Contributor Name','Ingredients (one per line)','Method (one step per line)','Special Message to Bride','Serves (optional)','Recipe Photo Filename','Guest+Bride Photo Filename','Layout (half-plain / full-plain / top-center / top-left / top-right / top-left-2col / top-right-2col / top-center-2col / top-split / half-split / spread-center)','Word for Ingredients (optional)','Word for Method (optional)','Word for Serves (optional)'];
+    const head = ['Recipe Name','Category','Contributor Name','Ingredients (one per line)','Method (one step per line)','Special Message to Bride','Serves (optional)','Recipe Photo Filename','Guest+Bride Photo Filename','Layout (photo-beside / photo-top / recipe-parts / no-photo / two-on-page / photo-spread / handwritten)','Word for Ingredients (optional)','Word for Method (optional)','Word for Serves (optional)','Phrase for with love (optional)'];
     const rows = [head], files = [], used = {};
     const uniq = base => { let n = base, i = 2; while(used[n]) n = base.replace(/\.jpg$/, '-' + (i++) + '.jpg'); used[n] = 1; return n; };
     for(const r of list){
@@ -2982,12 +2982,11 @@ async function downloadZip(e){
         files.push({name: fname, data: new Uint8Array(await data.arrayBuffer())});
         if(suffix === 'dish') dish = fname; else guest = fname;
       }
-      const lines = (r.ingredients + '\n' + r.method).split('\n').filter(x => x.trim()).length;
-      const layout = dish ? 'top-center' : (lines > 16 ? 'full-plain' : 'half-plain');
+      const layout = '';   // empty = Auto: the designer picks the best layout itself
       const af = r.lang === 'af' || book.lang === 'af';
       rows.push([r.name, r.category, r.contributor, r.ingredients, r.method, r.message,
         r.serves ? (af ? r.serves : 'Serves ' + r.serves) : '', dish, guest, layout,
-        af ? 'Bestanddele' : '', af ? 'Metode' : '', af && r.serves ? 'Genoeg vir' : '']);
+        af ? 'Bestanddele' : '', af ? 'Metode' : '', af && r.serves ? 'Genoeg vir' : '', af ? 'met liefde' : '']);
     }
     const csv = rows.map(r => r.map(csvCell).join(',')).join('\r\n');
     files.unshift({name: 'recipes.csv', data: csv});
