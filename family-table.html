@@ -879,17 +879,36 @@ table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color
 .thumb.empty{display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--muted); text-align:center;}
 
 /* Hover a small divider-photo thumbnail (the current photo, or one of the
-   sample options) to see it enlarged before picking it — the small thumbnail
-   itself stays put, this just floats a bigger version above it. */
-.thumb-hover-wrap{position:relative; display:inline-block; line-height:0;}
-.zoom-preview{
-  display:none; position:absolute; z-index:30; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
-  width:170px; height:170px; border-radius:6px; overflow:hidden;
-  box-shadow:var(--shadow); border:2px solid #fff; background:#fff; pointer-events:none;
+   sample options) to see it enlarged before picking it.
+   Round, 2026-12-12 (third pass on this one — see the history in
+   pairingPreviewPanelInnerHtml for the full story of this bug pattern):
+   (1) it used to float ABOVE the thumbnail (bottom:calc(100% + 8px)) —
+   fine for the very first category, but covered the entire row above for
+   every row further down. (2) Re-anchoring it off .category-row and to
+   the right only moved the problem: that popup was 170px tall, far taller
+   than one row, so centered on any row it still spilled up/down into the
+   row above/below. (3) A "fixed panel pinned to the right half of the
+   list" attempt assumed .category-row's max-width:50% meant that half was
+   actually empty — checked with Playwright and it isn't: rows have more
+   icon buttons than fit in that 50% (no wrap, fixed widths), so every row
+   already overflows its own box by 150-240px with the buttons still fully
+   visible/clickable out past the "boundary" — that overflow is exactly
+   where the panel landed. (Pre-existing, unrelated to this round — flagged
+   separately, not fixed here.) So: this panel isn't placed beside the
+   list at all. It sits in normal document flow ABOVE the row list, between
+   the intro hint and the first row, at a fixed size — it just pushes the
+   whole list down by a constant amount, same every time, whether anything
+   is hovered or not. That can't overlap row content at any list length,
+   any row's button count, or any scroll position, because it never shares
+   horizontal space with a row to begin with. Hovering any thumbnail
+   anywhere in the list just swaps this one panel's picture. */
+.category-preview-panel{
+  width:160px; height:160px; margin:2px 0 14px; border-radius:6px; overflow:hidden;
+  box-shadow:var(--shadow); border:2px solid #fff; background:#f1ece0;
+  display:flex; align-items:center; justify-content:center; pointer-events:none;
 }
-.zoom-preview img{width:100%; height:100%; object-fit:cover; display:block;}
-.thumb-hover-wrap:hover .zoom-preview,
-.icon-btn.preset-thumb:hover .zoom-preview{display:block;}
+.category-preview-panel img{width:100%; height:100%; object-fit:cover; display:block;}
+.category-preview-panel .cp-placeholder{font-size:10.5px; color:var(--muted); text-align:center; padding:0 14px; line-height:1.4;}
 
 /* swatch picker */
 .swatches{display:flex; gap:12px; flex-wrap:wrap;}
@@ -943,40 +962,25 @@ table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color
    at the top and stay their own natural height — the selected card's
    border is a colour change only (2px either way, see .swatch.active),
    never a size change, so picking one never shifts or grows it. */
+/* Round, 2026-12-12 (second time this round — see pairingPreviewPanelInnerHtml
+   for the full history): the cards and the preview panel are laid out side
+   by side as ordinary flex children, so the panel has its own place in the
+   page rather than floating over any part of it. flex-wrap means the panel
+   simply drops below the card row on a Design tab too narrow to fit both
+   side by side, rather than running off the edge or overlapping anything. */
+.fontpairing-layout{display:flex; align-items:flex-start; gap:20px; flex-wrap:wrap;}
+.fontpairing-layout #fontPairingRow{flex:1 1 420px;}
 #fontPairingRow{display:flex; flex-wrap:wrap; align-items:flex-start; gap:14px;}
 #fontPairingRow .swatch{width:180px;}
 .pairing-card-preview{position:relative; display:flex; justify-content:center; padding:10px 0 2px; background:#fffdfa;}
 .pairing-card-preview .mini-preview-outer{box-shadow:0 0 0 1px rgba(40,32,10,0.15); border-radius:1px;}
-/* Hover/focus zoom (round, 2026-12-08; repositioned round, 2026-12-12 —
-   Mash found it was covering the Colours/Cover/Sections step cards at the
-   top of the Design tab): same opacity/visibility toggle used by the
-   cover/category thumbnails elsewhere (.zoom-preview/.ctt-popup), but
-   fixed in the viewport rather than anchored above/below the card — a
-   ~2.5x full page (about 440x620px) is too tall to reliably float next to
-   a card that can sit anywhere on the Design tab (often near the top, with
-   nowhere for an upward popup to go) without running off the top or bottom
-   of the screen. Dead-centring in the viewport solved that, but on a
-   shortish browser window it landed right on top of the step-nav row
-   (".design-steps") just above the font-pairing cards — exactly the "other
-   choices" it was blocking. Anchoring a fixed distance down from the top
-   instead (clearing the main header + step-nav row in every layout this
-   tab has) fixes that directly, and the max-height+overflow pairing below
-   still guarantees it never runs off the BOTTOM on a short window either —
-   it scrolls internally instead, rather than overflowing off-screen the
-   way a dead-centred popup could. Horizontal centring is unaffected: a
-   popup this wide only ever has one axis worth worrying about running off
-   the Design tab's own content width. Reuses the exact same rendered page
-   (see pairingCardPreviewHtml) at a bigger --mp-scale, never a second,
-   possibly-different render. */
-.pairing-zoom-preview{
-  position:fixed; z-index:96; top:215px; left:50%; transform:translateX(-50%) scale(0.97);
-  max-height:calc(100vh - 235px); overflow:auto;
-  box-shadow:0 24px 60px rgba(20,17,10,0.4); border:4px solid #fff; border-radius:3px;
-  background:#fff; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .14s, transform .14s;
+.pairing-preview-panel{
+  flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:8px;
+  padding:14px; background:#fffdfa; border:1px solid var(--line); border-radius:6px;
+  box-shadow:0 1px 4px rgba(20,17,10,0.08);
 }
-.pairing-swatch:hover .pairing-zoom-preview, .pairing-swatch:focus-visible .pairing-zoom-preview{
-  opacity:1; visibility:visible; transform:translateX(-50%) scale(1);
-}
+.pairing-preview-panel .mini-preview-outer{box-shadow:0 0 0 1px rgba(40,32,10,0.18), 0 6px 18px rgba(20,17,10,0.12); border-radius:2px;}
+.pp-panel-label{font-size:12.5px; font-weight:600; color:var(--text,#3a362c); text-align:center;}
 .pairing-preview-btn{
   display:block; width:100%; background:none; border:none; border-top:1px solid var(--line);
   padding:7px 9px; margin-top:2px; font-size:11px; font-weight:600; color:var(--sage-deep);
@@ -999,9 +1003,10 @@ table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color
 
 .category-list{display:flex; flex-direction:column; gap:8px;}
 .category-row{
-  display:flex; align-items:center; gap:10px; max-width:50%;
+  position:relative; display:flex; align-items:center; gap:10px; max-width:50%;
   border:1px solid var(--line); border-radius:5px; padding:9px 12px; background:#fff;
 }
+.thumb-hover-wrap{display:inline-block; line-height:0;}
 .category-row input[type=text]{border:none; flex:1; font-size:14px; padding:2px;}
 .category-row input[type=text]:focus{outline:none;}
 .category-row .count{font-size:11.5px; color:var(--muted); white-space:nowrap;}
@@ -1010,7 +1015,7 @@ table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color
   display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); font-size:13px;
 }
 .icon-btn:hover{background:var(--line-soft); color:var(--ink);}
-.icon-btn.preset-thumb{border-width:2px; position:relative;}
+.icon-btn.preset-thumb{border-width:2px;}
 .icon-btn.preset-thumb.active{border-color:var(--sage-deep);}
 
 /* One thumbnail per Contents-page side photo, sized to roughly the same
@@ -1574,33 +1579,40 @@ body.drawer-open .fab-save{display:none;}
    Thumbnails are fixed-width flex items (rather than fluid grid columns) at
    60% of their original ~290px size, so they read as a compact reference
    strip; flex-wrap lets them drop to fewer per row on narrow screens
-   instead of overflowing. Hovering one reveals a larger preview (.ctt-popup)
-   of the same reference image, since 174px is too small to judge a layout
-   by. */
-.cover-template-grid{display:flex; flex-wrap:wrap; gap:1cm; margin-bottom:28px;}
+   instead of overflowing.
+   Round, 2026-12-12: hovering used to reveal a larger preview in a popup
+   (.ctt-popup) anchored below the thumbnail — since 174px is too small to
+   judge a layout by — but a popup big enough to judge a layout by is also
+   big enough to land on top of the OTHER templates in the next row down,
+   which is exactly the choice it's meant to help make (the same problem
+   Mash found with the font-pairing hover zoom — see
+   pairingPreviewPanelInnerHtml for the full history). Replaced with a fixed
+   preview panel that's part of the page's own layout instead of floating
+   over it — see .cover-template-layout/.cover-template-preview-panel below
+   and coverTemplatePreviewPanelInnerHtml() — so it can't cover anything by
+   construction, the same fix as the font-pairing cards. */
+.cover-template-layout{display:flex; align-items:flex-start; gap:20px; flex-wrap:wrap; margin-bottom:28px;}
+.cover-template-layout .cover-template-grid{flex:1 1 420px; margin-bottom:0;}
+.cover-template-grid{display:flex; flex-wrap:wrap; gap:1cm;}
 .cover-template-opt{position:relative; flex:0 0 174px; width:174px; box-sizing:border-box; border:2px solid transparent; border-radius:8px; padding:6px; background:var(--panel,#f3efe4); cursor:pointer; text-align:center; transition:border-color .15s;}
 .cover-template-opt:hover{border-color:var(--line,#d8cfb8);}
 .cover-template-opt.active{border-color:var(--sage-deep);}
 .cover-template-opt .ctt-label{display:block; font-size:10.5px; margin-top:6px; line-height:1.3;}
 .ctt-img{display:block; width:100%; aspect-ratio:210/297; object-fit:cover; border-radius:4px; background:#e4ded0;}
-.ctt-popup{position:absolute; z-index:50; top:calc(100% + 10px); left:50%; transform:translateX(-50%) translateY(-6px); width:280px; box-sizing:border-box; padding:10px; border:1px solid var(--line,#d8cfb8); border-radius:8px; background:#fff; box-shadow:0 8px 24px rgba(20,17,10,0.22); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .12s, transform .12s; text-align:left;}
-.ctt-popup img{display:block; width:100%; aspect-ratio:210/297; object-fit:cover; border-radius:5px; background:#e4ded0;}
-.ctt-popup .ctt-popup-label{display:block; font-size:11.5px; margin-top:8px; line-height:1.4; color:var(--muted,#8a8370);}
-.ctt-popup .ctt-popup-label strong{display:block; font-size:11.5px; letter-spacing:.03em; text-transform:uppercase; color:var(--text,#3a362c); margin-bottom:3px;}
-.cover-template-opt:hover .ctt-popup, .cover-template-opt:focus-visible .ctt-popup{opacity:1; visibility:visible; transform:translateX(-50%) translateY(0);}
-/* Keep the popup from overhanging the edge of the panel on the first/last
-   thumbnail in the row, where a centred popup (wider than the thumbnail)
-   would otherwise spill past the card's own border. */
-.cover-template-opt:first-child .ctt-popup{left:0; transform:translateY(-6px);}
-.cover-template-opt:first-child:hover .ctt-popup, .cover-template-opt:first-child:focus-visible .ctt-popup{transform:translateY(0);}
-.cover-template-opt:last-child .ctt-popup{left:auto; right:0; transform:translateY(-6px);}
-.cover-template-opt:last-child:hover .ctt-popup, .cover-template-opt:last-child:focus-visible .ctt-popup{transform:translateY(0);}
-/* Cover 6's ("Blank canvas") thumbnail/popup placeholder — same box shape
-   as the real reference photos (.ctt-img/.ctt-popup img) so all six options
-   line up in the picker grid, just dashed and empty since there's no sample
-   image for "whatever you upload". */
+.cover-template-preview-panel{
+  flex:0 0 220px; display:flex; flex-direction:column; align-items:center; gap:8px;
+  padding:14px; background:#fffdfa; border:1px solid var(--line); border-radius:6px;
+  box-shadow:0 1px 4px rgba(20,17,10,0.08); box-sizing:border-box; text-align:center;
+}
+.cover-template-preview-panel img, .cover-template-preview-panel .ctt-blank{display:block; width:100%; aspect-ratio:210/297; object-fit:cover; border-radius:5px; background:#e4ded0;}
+.ctp-panel-label{font-size:12.5px; font-weight:600; color:var(--text,#3a362c);}
+.ctp-panel-blurb{font-size:11.5px; line-height:1.4; color:var(--muted,#8a8370);}
+/* Cover 6's ("Blank canvas") thumbnail/panel placeholder — same box shape
+   as the real reference photos so all six options line up in the picker
+   grid, just dashed and empty since there's no sample image for "whatever
+   you upload". */
 .ctt-blank{display:flex; align-items:center; justify-content:center; border:2px dashed var(--line,#c9bfa4); background:linear-gradient(180deg, #f2efea, #d6cfbe); color:#7a7068; font-size:32px; font-weight:300;}
-.ctt-popup .ctt-blank{aspect-ratio:210/297; width:100%; border-radius:5px; font-size:44px; box-sizing:border-box;}
+.cover-template-preview-panel .ctt-blank{font-size:44px; box-sizing:border-box;}
 
 /* print-ready cover spread (Export tab): a single flat back+spine+front
    artwork sized to trim + bleed, for handing to a printer. The front panel
@@ -2574,13 +2586,20 @@ function coverTemplateThumbHtml(id){
   if(!src) return '';
   return `<img class="ctt-img" src="${src}" alt="" loading="lazy">`;
 }
-// Larger hover preview of the same reference photo used for the thumbnail
-// above — the 174px thumbnail is too small to actually judge a layout by.
-function coverTemplatePopupHtml(id, label, blurb){
-  if(id==='cover6') return `<div class="ctt-popup"><div class="ctt-blank" aria-hidden="true">+</div><span class="ctt-popup-label"><strong>${escapeHtml(label)}</strong><br>${escapeHtml(blurb)}</span></div>`;
-  const src = COVER_TEMPLATE_SAMPLES[id];
-  if(!src) return '';
-  return `<div class="ctt-popup"><img src="${src}" alt="" loading="lazy"><span class="ctt-popup-label"><strong>${escapeHtml(label)}</strong><br>${escapeHtml(blurb)}</span></div>`;
+// The fixed preview panel beside the cover-template grid (round,
+// 2026-12-12 — see the CSS comment above .cover-template-layout for why
+// this replaced a hover popup). Shows whichever template is hovered/
+// focused, falling back to the selected one otherwise — wired in
+// renderDesign's own wiring block, the same pattern as the font-pairing
+// panel right above it in this file.
+function coverTemplatePreviewPanelInnerHtml(id, label, blurb, isSelected){
+  const img = id==='cover6'
+    ? `<div class="ctt-blank" aria-hidden="true">+</div>`
+    : (COVER_TEMPLATE_SAMPLES[id] ? `<img src="${COVER_TEMPLATE_SAMPLES[id]}" alt="" loading="lazy">` : '');
+  return `
+    <div class="ctp-panel-label">${escapeHtml(label)}${isSelected?' <span class="pairing-default-tag">selected</span>':''}</div>
+    ${img}
+    <div class="ctp-panel-blurb">${escapeHtml(blurb)}</div>`;
 }
 // A style object shared by every piece of cover text outside cover 1 (which
 // keeps its own established fields) — font/case/letter-spacing/size/align/
@@ -5977,14 +5996,19 @@ function renderDesign(body, actions){
         <button type="button" class="sec-chevron" aria-label="Toggle Font pairing section">▾</button>
       </div>
       <div class="sec-body">
-        <div class="swatches" id="fontPairingRow">
-          ${Object.entries(FONT_PAIRINGS).map(([key,p])=>`
-            <div class="swatch pairing-swatch ${s.fontPairing===key?'active':''}" data-pairing="${key}" title="${escapeHtml(p.blurb)}" tabindex="0">
-              ${pairingCardPreviewHtml(key, colors, bandText)}
-              <span class="label">${escapeHtml(p.label)}${p.isDefault?'<span class="pairing-default-tag">Default</span>':''}</span>
-              <span class="pairing-blurb">${escapeHtml(p.blurb)}</span>
-              <button type="button" class="pairing-preview-btn" data-preview-pairing="${key}">Preview a full page →</button>
-            </div>`).join('')}
+        <div class="fontpairing-layout">
+          <div class="swatches" id="fontPairingRow">
+            ${Object.entries(FONT_PAIRINGS).map(([key,p])=>`
+              <div class="swatch pairing-swatch ${s.fontPairing===key?'active':''}" data-pairing="${key}" title="${escapeHtml(p.blurb)}" tabindex="0">
+                ${pairingCardPreviewHtml(key, colors, bandText)}
+                <span class="label">${escapeHtml(p.label)}${p.isDefault?'<span class="pairing-default-tag">Default</span>':''}</span>
+                <span class="pairing-blurb">${escapeHtml(p.blurb)}</span>
+                <button type="button" class="pairing-preview-btn" data-preview-pairing="${key}">Preview a full page →</button>
+              </div>`).join('')}
+          </div>
+          <div class="pairing-preview-panel" id="pairingPreviewPanel">
+            ${pairingPreviewPanelInnerHtml(s.fontPairing, colors, bandText, true)}
+          </div>
         </div>
         ${(() => { const active = FONT_PAIRINGS[s.fontPairing]; return active && active.warning
           ? `<p class="hint" style="color:var(--sage-deep); margin-top:8px;">⚠ ${escapeHtml(active.warning)}</p>` : ''; })()}
@@ -5997,13 +6021,18 @@ function renderDesign(body, actions){
         <button type="button" class="sec-chevron" aria-label="Toggle Cover section">▾</button>
       </div>
       <div class="sec-body">
-      <div class="cover-template-grid" id="coverTemplateGrid">
-        ${COVER_TEMPLATES.map(t=>`
-          <button type="button" class="cover-template-opt ${coverTemplateId()===t.id?'active':''}" data-tpl="${t.id}" aria-label="${escapeHtml(t.label)}: ${escapeHtml(t.blurb)}">
-            ${coverTemplateThumbHtml(t.id)}
-            <span class="ctt-label">${escapeHtml(t.label)}</span>
-            ${coverTemplatePopupHtml(t.id, t.label, t.blurb)}
-          </button>`).join('')}
+      <div class="cover-template-layout">
+        <div class="cover-template-grid" id="coverTemplateGrid">
+          ${COVER_TEMPLATES.map(t=>`
+            <button type="button" class="cover-template-opt ${coverTemplateId()===t.id?'active':''}" data-tpl="${t.id}" aria-label="${escapeHtml(t.label)}: ${escapeHtml(t.blurb)}">
+              ${coverTemplateThumbHtml(t.id)}
+              <span class="ctt-label">${escapeHtml(t.label)}</span>
+            </button>`).join('')}
+        </div>
+        <div class="cover-template-preview-panel" id="coverTemplatePreviewPanel">
+          ${(()=>{ const active = COVER_TEMPLATES.find(t=>t.id===coverTemplateId()) || COVER_TEMPLATES[0];
+            return coverTemplatePreviewPanelInnerHtml(active.id, active.label, active.blurb, true); })()}
+        </div>
       </div>
       <div class="panel-photo-layout has-preview">
         <div>
@@ -6445,6 +6474,7 @@ function renderDesign(body, actions){
         <button type="button" class="btn secondary small" id="btnResetSizes">Reset all font sizes</button>
       </div>
       <p class="hint">Order recipe sections and dividers will appear in. Empty categories (no recipes assigned) are skipped automatically — no need to delete them. Each category can have its own divider-page photo — 📷 to upload your own, or tap one of the two sample photos alongside it (hover a photo first to see it bigger).</p>
+      <div class="category-preview-panel" id="categoryPreviewPanel"><div class="cp-placeholder">Hover a photo to preview it bigger</div></div>
       <div class="category-list" id="categoryList"></div>
       <div class="row" style="margin-top:12px; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="btnAddCategory">+ Add category</button>
@@ -6604,6 +6634,28 @@ function renderDesign(body, actions){
       }
     };
   });
+  // The fixed preview panel (round, 2026-12-12 — see coverTemplatePreviewPanelInnerHtml)
+  // shows whichever template is hovered/focused, falling back to the
+  // selected one — never covers the grid itself, same pattern as the
+  // font-pairing panel above.
+  const coverPreviewPanel = document.getElementById('coverTemplatePreviewPanel');
+  if(coverPreviewPanel){
+    const showSelectedInCoverPanel = ()=>{
+      const active = COVER_TEMPLATES.find(t=>t.id===coverTemplateId()) || COVER_TEMPLATES[0];
+      coverPreviewPanel.innerHTML = coverTemplatePreviewPanelInnerHtml(active.id, active.label, active.blurb, true);
+    };
+    document.querySelectorAll('#coverTemplateGrid .cover-template-opt').forEach(btn=>{
+      const t = COVER_TEMPLATES.find(x=>x.id===btn.dataset.tpl);
+      if(!t) return;
+      const showThisInCoverPanel = ()=>{
+        coverPreviewPanel.innerHTML = coverTemplatePreviewPanelInnerHtml(t.id, t.label, t.blurb, t.id===coverTemplateId());
+      };
+      btn.addEventListener('mouseenter', showThisInCoverPanel);
+      btn.addEventListener('focus', showThisInCoverPanel);
+      btn.addEventListener('mouseleave', showSelectedInCoverPanel);
+      btn.addEventListener('blur', showSelectedInCoverPanel);
+    });
+  }
   document.getElementById('fCoverDateEnabled').onchange = e=>{
     s.coverDateEnabled = e.target.checked;
     document.getElementById('fCoverDate').hidden = !s.coverDateEnabled;
@@ -6716,6 +6768,30 @@ function renderDesign(body, actions){
   document.querySelectorAll('#fontPairingRow [data-preview-pairing]').forEach(btn=>{
     btn.onclick = e=>{ e.stopPropagation(); openFontPairingPreview(btn.dataset.previewPairing); };
   });
+  // The fixed preview panel (round, 2026-12-12 — see pairingPreviewPanelInnerHtml)
+  // shows whichever card is hovered/focused, falling back to the selected
+  // pairing the moment the pointer/focus leaves — never covers the cards
+  // themselves since it just updates in place in its own column.
+  const pairingPanel = document.getElementById('pairingPreviewPanel');
+  if(pairingPanel){
+    const showSelectedInPanel = ()=>{
+      const c = activeColors();
+      const bandText = c.heading || contrastText(c.accentDeep || c.accent);
+      pairingPanel.innerHTML = pairingPreviewPanelInnerHtml(s.fontPairing, c, bandText, true);
+    };
+    document.querySelectorAll('#fontPairingRow .pairing-swatch').forEach(btn=>{
+      const key = btn.dataset.pairing;
+      const showThisInPanel = ()=>{
+        const c = activeColors();
+        const bandText = c.heading || contrastText(c.accentDeep || c.accent);
+        pairingPanel.innerHTML = pairingPreviewPanelInnerHtml(key, c, bandText, key===s.fontPairing);
+      };
+      btn.addEventListener('mouseenter', showThisInPanel);
+      btn.addEventListener('focus', showThisInPanel);
+      btn.addEventListener('mouseleave', showSelectedInPanel);
+      btn.addEventListener('blur', showSelectedInPanel);
+    });
+  }
   // "Make my own" is a single colour picker — accentDeep (for anywhere the
   // colour is used as text) and heading (the banner's text colour) are both
   // derived automatically by applyCustomAccent(), the same way each of the
@@ -6854,15 +6930,12 @@ function renderCategoryList(){
     const presets = CATEGORY_IMAGE_OPTIONS[categoryImagePresetKey(cat)] || [];
     const presetsHtml = presets.map((uri,pi)=>{
       const isActive = s.categoryImages[cat] === uri;
-      return `<button class="icon-btn preset-thumb ${isActive?'active':''}" data-role="preset" data-idx="${pi}" title="Hover to preview, click to use this sample photo" style="padding:0;">
+      return `<button class="icon-btn preset-thumb ${isActive?'active':''}" data-role="preset" data-idx="${pi}" data-preview-src="${uri}" title="Hover to preview, click to use this sample photo" style="padding:0;">
         <img src="${uri}" style="width:100%; height:100%; object-fit:cover; display:block; border-radius:2px;" loading="lazy">
-        <span class="zoom-preview"><img src="${uri}" loading="lazy"></span>
       </button>`;
     }).join('');
     return `<div class="category-row" data-i="${i}">
-      ${hasImg ? `<span class="thumb-hover-wrap"><img class="thumb" src="${s.categoryImages[cat]}" title="Hover to preview the divider photo">
-          <span class="zoom-preview"><img src="${s.categoryImages[cat]}"></span>
-        </span>` : `<div class="thumb empty" style="font-size:8px;">no photo</div>`}
+      ${hasImg ? `<span class="thumb-hover-wrap" data-preview-src="${s.categoryImages[cat]}"><img class="thumb" src="${s.categoryImages[cat]}" title="Hover to preview the divider photo"></span>` : `<div class="thumb empty" style="font-size:8px;">no photo</div>`}
       <input type="text" value="${escapeHtml(cat)}" data-role="name">
       <span class="count">${count} recipe${count===1?'':'s'}</span>
       <label class="icon-btn" title="Upload your own divider photo" style="cursor:pointer;">📷<input type="file" accept="image/*" data-role="photo" style="display:none;"></label>
@@ -6932,6 +7005,25 @@ function renderCategoryList(){
       renderCategoryList();
     };
   });
+
+  // Fixed preview panel (see .category-preview-panel CSS for why it's not
+  // a hover-anchored popup anymore): hovering/focusing ANY thumbnail in the
+  // whole list, in any row, just swaps this one panel's picture. It never
+  // moves and never depends on which row triggered it, so it can't ever
+  // land on top of another row's name, count or buttons.
+  const previewPanel = document.getElementById('categoryPreviewPanel');
+  if(previewPanel){
+    const placeholderHtml = '<div class="cp-placeholder">Hover a photo to preview it bigger</div>';
+    const showPreview = src=>{ previewPanel.innerHTML = `<img src="${src}">`; };
+    const clearPreview = ()=>{ previewPanel.innerHTML = placeholderHtml; };
+    el.querySelectorAll('[data-preview-src]').forEach(node=>{
+      const src = node.dataset.previewSrc;
+      node.addEventListener('mouseenter', ()=>showPreview(src));
+      node.addEventListener('focus', ()=>showPreview(src));
+      node.addEventListener('mouseleave', clearPreview);
+      node.addEventListener('blur', clearPreview);
+    });
+  }
 }
 
 // One card per Contents-strip photo, in order, plus a trailing "+" tile to
@@ -7203,18 +7295,36 @@ function renderSampleRecipeForPairing(key, c, bandText){
 // Small thumbnail-sized version for the picker card itself — a local
 // --mp-scale override (not the page-wide one used by the real live
 // previews) keeps four of these side by side at a sensible card size.
-// Also builds the larger hover-zoom popup (round, 2026-12-08) right beside
-// it, reusing the exact same rendered html/varsStyle so the zoomed version
-// is pixel-identical to the small one, just bigger — never a second,
-// possibly-different render.
 function pairingCardPreviewHtml(key, c, bandText){
   const { html, varsStyle } = renderSampleRecipeForPairing(key, c, bandText);
   return `<div class="pairing-card-preview">
     <div class="mini-preview-outer" style="--mp-scale:0.22;">${miniPreviewWrapRaw(html, c, varsStyle)}</div>
-    <div class="pairing-zoom-preview" aria-hidden="true">
-      <div class="mini-preview-outer" style="--mp-scale:0.55;">${miniPreviewWrapRaw(html, c, varsStyle)}</div>
-    </div>
   </div>`;
+}
+// The fixed preview panel beside (or, on a narrow window, below) the
+// font-pairing cards — round, 2026-12-12, replacing the floating hover-zoom
+// popup (.pairing-zoom-preview, itself a 2026-12-08 fix, repositioned once
+// already that same day): a popup big enough to actually judge a font
+// pairing by is also big enough to land on top of the OTHER pairing cards
+// it's meant to help compare, wherever it's anchored — fixed-to-viewport
+// covered the step-nav row above; anchored-to-the-card covered the cards
+// beside it. A panel that's part of the page's own layout, instead of
+// floating over it, can't cover anything by definition: see
+// .fontpairing-layout/.pairing-preview-panel below, which simply gives the
+// panel its own column (wrapping underneath on a narrow Design tab) rather
+// than overlaying either the cards or anything above them.
+// Shows whichever pairing is hovered/focused (wired in renderDesign's own
+// wiring block, below) and falls back to the actually-selected one
+// otherwise — same ~2x-the-thumbnail size either way, reusing the exact
+// same render as the card's own thumbnail (never a second, possibly-
+// different one).
+function pairingPreviewPanelInnerHtml(key, c, bandText, isSelected){
+  const p = FONT_PAIRINGS[key];
+  if(!p) return '';
+  const { html, varsStyle } = renderSampleRecipeForPairing(key, c, bandText);
+  return `
+    <div class="pp-panel-label">${escapeHtml(p.label)}${isSelected?' <span class="pairing-default-tag">selected</span>':''}</div>
+    <div class="mini-preview-outer" style="--mp-scale:0.46;">${miniPreviewWrapRaw(html, c, varsStyle)}</div>`;
 }
 // "Preview a full page" popup (round 4, 2026-12-03) — a bride could only
 // judge a font pairing from one word ("Margot") in the old picker; this
