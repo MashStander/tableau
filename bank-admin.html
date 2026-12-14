@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe bank · Family Table admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="ft-supabase.js"></script>
+<style>
+  :root{--paper:#fffdfa; --linen:#f4f1ec; --ink:#343834; --soft:#6f675f; --line:#e4dfd4; --sage:#94ab96; --sage-dark:#6e8a70; --btn:#7d9479; --accent:#f5ac9f; --accent-ink:#5b3a33; --red:#c9574c;}
+  *{box-sizing:border-box;}
+  body{margin:0; font:500 15px/1.5 'Plus Jakarta Sans',system-ui,sans-serif; color:var(--ink); background:var(--paper);}
+  header{display:flex; align-items:center; gap:14px; padding:14px 22px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(255,253,250,.95); z-index:5;}
+  header img{width:96px;} header .lbl{font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--sage-dark); border-left:1px solid var(--line); padding-left:12px;}
+  header .who{margin-left:auto; font-size:13px; color:var(--soft);}
+  main{max-width:1200px; margin:0 auto; padding:22px;}
+  h1{font-size:26px; margin:0 0 4px;} .lead{color:var(--soft); margin:0 0 18px;}
+  .btn{display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:9px 18px; font:inherit; font-weight:600; font-size:14px; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); text-decoration:none;}
+  .btn.main{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+  .btn.sage{background:var(--btn); border-color:var(--btn); color:#fff;}
+  .btn:disabled{opacity:.55; cursor:wait;}
+  .tools{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px;}
+  input[type=text], select, textarea{font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); width:100%;}
+  .tools input, .tools select{width:auto; min-width:200px;}
+  .grid{display:grid; grid-template-columns:minmax(260px,340px) 1fr; gap:22px; align-items:start;}
+  .list{border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#fff; max-height:calc(100vh - 200px); overflow-y:auto;}
+  .item{padding:11px 14px; border-bottom:1px solid var(--line); cursor:pointer;}
+  .item:hover{background:var(--linen);} .item.on{background:#eef2ec;}
+  .item .t{font-weight:600;} .item .s{font-size:12.5px; color:var(--soft);}
+  .tag{display:inline-block; font-size:11px; font-weight:700; border-radius:999px; padding:1px 8px; margin-left:6px; vertical-align:1px;}
+  .tag.work{background:#fbe9e6; color:var(--red);} .tag.off{background:#eee; color:#888;}
+  .edit{background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  label{display:block; font-size:12.5px; font-weight:700; letter-spacing:.04em; color:var(--sage-dark); margin:12px 0 5px;}
+  textarea{min-height:170px; resize:vertical; line-height:1.45;}
+  .hint{font-size:12.5px; color:var(--soft); margin-top:4px;}
+  .acts{display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; align-items:center;}
+  .msg{font-size:13.5px; color:var(--sage-dark);} .msg.err{color:var(--red);}
+  .gate{max-width:520px; margin:60px auto; text-align:center; color:var(--soft);}
+  @media (max-width:860px){ .grid, .row2{grid-template-columns:1fr;} .list{max-height:300px;} }
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="Tableau"><span class="lbl">Recipe bank · admin</span><span class="who" id="who"></span></header>
+<main id="main"><p class="gate">Loading…</p></main>
+<script>
+(function(){
+const sb = supabase.createClient('https://aalpoaixingjehgnbfop.supabase.co', 'sb_publishable_ubTdSPCyUwus8voOcwY3kA_SGWO8edE', {auth:{persistSession:true, autoRefreshToken:true}});
+const CATS = ['Entrées & Savoury','Breads & Soups','Salads','Main Courses: Chicken','Main Courses: Red Meat','Main Courses: Pork','Main Courses: Seafood','Pasta','Side Dishes','Desserts & Baked Goods','Miscellaneous'];
+const main = document.getElementById('main');
+let bank = [], cur = null, q = '', sec = '';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const keyOf = t => String(t || 'recipe').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 40) || 'recipe';
+
+async function start(){
+  const { data } = await sb.auth.getSession();
+  const user = data && data.session && data.session.user;
+  if(!user){ main.innerHTML = '<div class="gate"><h1>Recipe bank</h1><p>Please sign in first on <a href="/recipes">your recipe books</a>, then come back to this page.</p></div>'; return; }
+  document.getElementById('who').textContent = user.email;
+  const { data: ok } = await sb.rpc('is_app_admin');
+  if(!ok){ main.innerHTML = '<div class="gate"><h1>Not available</h1><p>This page is only for the Family Table team.</p><p><a href="/recipes">Back to your recipe books</a></p></div>'; return; }
+  await load(); render();
+}
+async function load(){
+  const { data, error } = await sb.from('recipe_bank').select('*').order('category').order('title_en');
+  bank = error ? [] : (data || []);
+}
+function render(){
+  main.innerHTML = '<h1>Recipe bank</h1><p class="lead">Recipes organisers can add to their book, without a name or message. Changes are live as soon as you save.</p>' +
+    '<div class="tools"><input type="text" id="q" placeholder="Search…" value="' + esc(q) + '"><select id="sec"><option value="">All sections</option>' +
+    CATS.map(c => '<option' + (c === sec ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+    '<button class="btn main" id="new">+ New recipe</button><span class="hint">' + bank.length + ' recipes · ' + bank.filter(b => b.needs_work).length + ' not finished · ' + bank.filter(b => !b.active).length + ' hidden</span></div>' +
+    '<div class="grid"><div class="list" id="list"></div><div id="ed"></div></div>';
+  document.getElementById('q').addEventListener('input', e => { q = e.target.value; drawList(); });
+  document.getElementById('sec').addEventListener('change', e => { sec = e.target.value; drawList(); });
+  document.getElementById('new').addEventListener('click', () => { cur = {id:null, key:'', category: sec || 'Miscellaneous', title_en:'', title_af:'', ingredients_en:'', ingredients_af:'', method_en:'', method_af:'', serves:'', source_lang:'en', needs_work:false, active:true}; drawList(); drawEdit(); });
+  drawList(); drawEdit();
+}
+function drawList(){
+  const s = q.trim().toLowerCase();
+  const rows = bank.filter(b => (!sec || b.category === sec) && (!s || (b.title_en + ' ' + b.title_af + ' ' + b.ingredients_en).toLowerCase().includes(s)));
+  document.getElementById('list').innerHTML = rows.map(b => '<div class="item' + (cur && cur.id === b.id ? ' on' : '') + '" data-id="' + b.id + '"><div class="t">' + esc(b.title_en || b.title_af) +
+    (b.needs_work ? '<span class="tag work">not finished</span>' : '') + (!b.active ? '<span class="tag off">hidden</span>' : '') + '</div><div class="s">' + esc(b.category) + ' · ' + esc(b.title_af) + '</div></div>').join('') || '<div class="item">Nothing found.</div>';
+  document.querySelectorAll('.item[data-id]').forEach(el => el.addEventListener('click', () => { cur = Object.assign({}, bank.find(b => b.id === el.dataset.id)); drawList(); drawEdit(); }));
+}
+function field(id, label, val, ta, hint){
+  return '<div><label for="' + id + '">' + label + '</label>' + (ta ? '<textarea id="' + id + '">' + esc(val) + '</textarea>' : '<input type="text" id="' + id + '" value="' + esc(val) + '">') + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
+}
+function drawEdit(){
+  const ed = document.getElementById('ed');
+  if(!cur){ ed.innerHTML = '<div class="edit"><p class="hint" style="margin:0">Choose a recipe on the left, or click "+ New recipe".</p></div>'; return; }
+  ed.innerHTML = '<div class="edit">' +
+    '<div class="row2">' + field('fTe', 'TITLE (ENGLISH)', cur.title_en) + field('fTa', 'TITLE (AFRIKAANS)', cur.title_af) + '</div>' +
+    '<div class="row2"><div><label for="fCat">SECTION</label><select id="fCat">' + CATS.map(c => '<option' + (c === cur.category ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
+      field('fSv', 'SERVES (OPTIONAL)', cur.serves, false, 'e.g. 4-6') + '</div>' +
+    '<div class="row2">' + field('fIe', 'INGREDIENTS (ENGLISH)', cur.ingredients_en, true, 'One per line. A line ending in ":" becomes a small heading, e.g. "Sauce:".') +
+      field('fIa', 'INGREDIENTS (AFRIKAANS)', cur.ingredients_af, true, 'Een per reël. "Sous:" word \'n opskrif.') + '</div>' +
+    '<div class="row2">' + field('fMe', 'METHOD (ENGLISH)', cur.method_en, true, 'One step per line, no numbers (the book numbers them). Tips at the end: "Tip: …"') +
+      field('fMa', 'METHOD (AFRIKAANS)', cur.method_af, true, 'Een stap per reël, sonder nommers. Wenke aan die einde: "Wenk: …"') + '</div>' +
+    '<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:600;letter-spacing:0"><input type="checkbox" id="fNw"' + (cur.needs_work ? ' checked' : '') + '> Not finished yet (organisers see it, but can\'t add it)</label>' +
+    '<div class="acts"><button class="btn sage" id="save">' + (cur.id ? 'Save changes' : 'Add to the bank') + '</button>' +
+      (cur.id ? '<button class="btn" id="vis">' + (cur.active ? 'Hide from organisers' : 'Show to organisers again') + '</button>' : '') +
+      '<span class="msg" id="msg"></span></div>' +
+    (!cur.title_af || !cur.ingredients_af || !cur.method_af ? '<p class="hint" style="margin-top:12px">Tip: leave the Afrikaans empty if you like and send the English to Tableau Claude to translate. Two-language books then use the English for both.</p>' : '') +
+    '</div>';
+  document.getElementById('save').addEventListener('click', save);
+  const vis = document.getElementById('vis'); if(vis) vis.addEventListener('click', toggleVis);
+}
+function read(){
+  const v = id => document.getElementById(id).value.replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n').trim();
+  return { title_en: v('fTe'), title_af: v('fTa'), category: document.getElementById('fCat').value, serves: v('fSv'),
+    ingredients_en: v('fIe'), ingredients_af: v('fIa'), method_en: v('fMe'), method_af: v('fMa'), needs_work: document.getElementById('fNw').checked };
+}
+async function save(){
+  const msg = document.getElementById('msg'), btn = document.getElementById('save');
+  const d = read(); msg.className = 'msg';
+  if(!d.title_en && !d.title_af){ msg.className = 'msg err'; msg.textContent = 'Please give it a title.'; return; }
+  if(!(d.ingredients_en || d.ingredients_af)){ msg.className = 'msg err'; msg.textContent = 'Please add the ingredients.'; return; }
+  d.source_lang = d.title_en ? 'en' : 'af';
+  btn.disabled = true; msg.textContent = 'Saving…';
+  let res;
+  if(cur.id){ res = await sb.from('recipe_bank').update(Object.assign(d, {updated_at: new Date().toISOString()})).eq('id', cur.id).select().single(); }
+  else {
+    let key = keyOf(d.title_en || d.title_af); const taken = new Set(bank.map(b => b.key));
+    if(taken.has(key)){ let i = 2; while(taken.has(key + '-' + i)) i++; key = key + '-' + i; }
+    res = await sb.from('recipe_bank').insert(Object.assign(d, {key})).select().single();
+  }
+  btn.disabled = false;
+  if(res.error){ console.error(res.error); msg.className = 'msg err'; msg.textContent = 'Couldn\'t save. Please try again.'; return; }
+  await load(); cur = Object.assign({}, res.data); drawList(); drawEdit();
+  const m2 = document.getElementById('msg'); m2.textContent = 'Saved ✓';
+}
+async function toggleVis(){
+  const { data, error } = await sb.from('recipe_bank').update({active: !cur.active, updated_at: new Date().toISOString()}).eq('id', cur.id).select().single();
+  if(error){ document.getElementById('msg').textContent = 'Couldn\'t change it. Please try again.'; return; }
+  await load(); cur = Object.assign({}, data); render();
+}
+start();
+})();
+</script>
+</body>
+</html>

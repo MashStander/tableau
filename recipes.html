@@ -77,6 +77,23 @@
   .pill{display:inline-block; font-size:11.5px; font-weight:600; letter-spacing:.04em; border-radius:999px; padding:3px 10px; background:var(--sage-soft); color:var(--sage-dark);}
   .pill.closed{background:#ece8e1; color:var(--ink-soft);}
   .pill.new{background:rgba(245,172,159,.25); color:var(--accent-ink);}
+  .copy-ov{position:fixed; inset:0; background:rgba(52,56,52,.4); z-index:200; display:flex; align-items:center; justify-content:center; padding:16px;}
+  .bank-box{width:min(640px,100%); max-height:86vh; display:flex; flex-direction:column;}
+  .bank-x{background:none; border:0; font-size:26px; line-height:1; color:var(--muted,#6f675f); cursor:pointer;}
+  .bank-tools{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;}
+  .bank-tools select{font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff;}
+  .bank-lang{display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden;}
+  .bank-lang button{border:0; background:#fff; font:inherit; font-size:13px; padding:6px 12px; cursor:pointer;}
+  .bank-lang button.on{background:var(--sage-dark,#6e8a70); color:#fff;}
+  .bank-list{overflow:auto; border-top:1px solid var(--line);}
+  .bank-row{display:flex; gap:12px; align-items:center; padding:12px 2px; border-bottom:1px solid var(--line);}
+  .bank-main{flex:1; min-width:0;}
+  .bank-t{font-weight:600;}
+  .bank-s{font-size:12.5px; color:var(--sage-dark,#6e8a70);}
+  .bank-i{font-size:12.5px; color:var(--muted,#6f675f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .bank-tag{font-size:12px; color:var(--muted,#6f675f); white-space:nowrap;}
+  .bank-tag.ok{color:var(--sage-dark,#6e8a70);}
+  .copy-box{background:var(--paper,#fffdfa); border-radius:16px; padding:24px; width:min(460px,100%); box-shadow:0 18px 50px rgba(0,0,0,.2);}
   .book-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; flex-wrap:wrap;}
   .book-acts{display:flex; gap:4px;}
   .lnk{font:inherit; font-size:12.5px; font-weight:600; background:none; border:none; color:var(--sage-dark); cursor:pointer; padding:4px 6px; border-radius:6px;}
@@ -2585,7 +2602,7 @@ function renderList(){
         return '<div class="book" data-id="' + b.id + '" role="button" tabindex="0"><div class="nm">' + esc(b.honoree || 'Untitled') + '</div>' +
           '<div class="muted">' + esc(OCC[b.occasion] || '') + ' · ' + esc(LANG_SHORT[b.lang] || '') + ' · ' + n + (n === 1 ? ' recipe' : ' recipes') + '</div>' +
           '<div class="book-foot"><span class="pill' + (b.status === 'open' ? '' : ' closed') + '">' + (b.status === 'open' ? 'Collecting' : 'Closed') + '</span>' +
-          '<span class="book-acts"><button class="lnk" data-edit="' + b.id + '">Edit details</button><button class="lnk del" data-del="' + b.id + '">Delete</button></span></div></div>';
+          '<span class="book-acts"><button class="lnk" data-edit="' + b.id + '">Edit details</button><button class="lnk" data-copy="' + b.id + '">Make a copy</button><button class="lnk del" data-del="' + b.id + '">Delete</button></span></div></div>';
       }).join('') +
       '<button class="book add" id="addBook">+ New recipe book</button>' +
     '</div>' +
@@ -2596,8 +2613,156 @@ function renderList(){
   });
   main.querySelectorAll('[data-edit]').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); go('#book/' + x.dataset.edit + '/settings'); }));
   main.querySelectorAll('[data-del]').forEach(x => x.addEventListener('click', async e => { e.stopPropagation(); const b = books.find(y => y.id === x.dataset.del); if(b && await softDelete(b)) route(); }));
+  main.querySelectorAll('[data-copy]').forEach(x => x.addEventListener('click', e => { e.stopPropagation(); const b = books.find(y => y.id === x.dataset.copy); if(b) askCopy(b); }));
   document.getElementById('addBook').addEventListener('click', () => go('#new'));
   if(!books.length && !binBooks.length) go('#new');
+}
+
+/* ---------- make a copy of a book: recipes, photos and design; a fresh guest link, not paid ---------- */
+function askCopy(b){
+  const ov = document.createElement('div'); ov.className = 'copy-ov';
+  ov.innerHTML = '<div class="copy-box" role="dialog" aria-modal="true"><h3 style="margin:0 0 6px">Make a copy</h3>' +
+    '<p class="muted" style="margin:0 0 14px">A new book with all the recipes, photos and design of <b>' + esc(b.honoree || 'this book') + '</b>. ' +
+    'Then delete or add recipes as you like. It gets its own new guest link. The original stays exactly as it is.</p>' +
+    '<label class="l" for="cpName">Who is the new book for?</label><input type="text" id="cpName" maxlength="60" style="width:100%">' +
+    '<p class="muted" style="margin:12px 0 0;font-size:13px">Like every book, the copy is free to collect and design, and R399 to unlock for printing.</p>' +
+    '<p class="cpmsg" style="color:#c9574c;font-size:13px;margin:10px 0 0"></p>' +
+    '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="cpGo">Make the copy</button><button class="btn btn-line" id="cpNo">Cancel</button></div></div>';
+  document.body.appendChild(ov);
+  const inp = ov.querySelector('#cpName'); inp.value = 'Copy of ' + (b.honoree || 'book'); inp.focus(); inp.select();
+  const close = () => { if(!ov.dataset.busy) ov.remove(); };
+  ov.querySelector('#cpNo').addEventListener('click', close);
+  ov.addEventListener('click', e => { if(e.target === ov) close(); });
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter') ov.querySelector('#cpGo').click(); if(e.key === 'Escape') close(); });
+  ov.querySelector('#cpGo').addEventListener('click', async () => {
+    const name = inp.value.trim(), msg = ov.querySelector('.cpmsg'), go1 = ov.querySelector('#cpGo');
+    if(!name){ msg.textContent = 'Please type who the new book is for.'; return; }
+    ov.dataset.busy = '1'; go1.disabled = true; go1.textContent = 'Copying… (this can take a minute)'; msg.textContent = '';
+    try{
+      const newId = await copyBook(b, name);
+      delete ov.dataset.busy; ov.remove();
+      toast('Copy ready. It has its own new guest link.');
+      go('#book/' + newId);
+    }catch(err){
+      console.error(err);
+      delete ov.dataset.busy; go1.disabled = false; go1.textContent = 'Make the copy';
+      msg.textContent = err.message === 'recipes' ? 'The copy was made, but its recipes couldn\'t be added. Please email hello@tableauevents.co.za.'
+        : 'Something went wrong. Please try again.';
+    }
+  });
+}
+async function copyBook(src, name){
+  const BUCKET = 'recipe-photos';
+  // 1. the source book in full, and its recipes (hidden ones stay behind)
+  const { data: full, error: e1 } = await sb.from('recipe_books').select('*').eq('id', src.id).single();
+  if(e1) throw e1;
+  const { data: recs, error: e2 } = await sb.from('recipes').select('id,status,name,category,contributor,ingredients,method,message,serves,lang,dish_photo,guest_photo,edited,created_at').eq('book_id', src.id).neq('status', 'hidden').order('created_at', {ascending:true});
+  if(e2) throw e2;
+  // 2. the new book (design comes later: it holds photo paths that must point to the new book)
+  const { data: nb, error: e3 } = await sb.from('recipe_books').insert({
+    slug: slugify(name) + '-' + rand(5), honoree: name, occasion: full.occasion, lang: full.lang,
+    intro: full.intro || '', intro2: full.intro2 || '', deadline: null, categories: full.categories || DEFAULT_CATS, status: 'open'
+  }).select().single();
+  if(e3) throw e3;
+  const oldP = src.id + '/', newP = nb.id + '/';
+  // 3. new ids for the recipes, so the design (order, layouts, words) can be pointed at them
+  const idMap = {};
+  recs.forEach(r => { idMap[r.id] = (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random()*16|0).toString(16))); });
+  // 4. copy every photo the book uses: recipe photos, and any photo in the design (cover, sections, inserts, handwritten cards…)
+  let designStr = full.design ? JSON.stringify(full.design) : '';
+  const paths = new Set();
+  recs.forEach(r => { if(r.dish_photo) paths.add(r.dish_photo); if(r.guest_photo) paths.add(r.guest_photo); });
+  (designStr.match(/sb:[^"\\]+/g) || []).forEach(x => paths.add(x.slice(3)));
+  const moved = p => p && p.indexOf(oldP) === 0 ? newP + p.slice(oldP.length) : p;
+  for(const p of paths){
+    if(p.indexOf(oldP) !== 0) continue;
+    const { error } = await sb.storage.from(BUCKET).copy(p, moved(p));
+    if(error && !/exists/i.test(error.message || '')) console.warn('photo not copied', p, error);
+  }
+  // 5. the recipes
+  const rows = recs.map(r => ({ id: idMap[r.id], book_id: nb.id, status: 'in', name: r.name, category: r.category, contributor: r.contributor,
+    ingredients: r.ingredients, method: r.method, message: r.message, serves: r.serves, lang: r.lang,
+    dish_photo: moved(r.dish_photo), guest_photo: moved(r.guest_photo), edited: !!r.edited }));
+  for(let i = 0; i < rows.length; i += 50){
+    const { error } = await sb.from('recipes').insert(rows.slice(i, i + 50));
+    if(error){ console.error(error); throw new Error('recipes'); }
+  }
+  // 6. the design, with photo paths and recipe ids pointing at the copy
+  if(designStr){
+    designStr = designStr.split('sb:' + oldP).join('sb:' + newP);
+    Object.keys(idMap).forEach(o => { designStr = designStr.split(o).join(idMap[o]); });
+    await sb.from('recipe_books').update({ design: JSON.parse(designStr) }).eq('id', nb.id);
+  }
+  return nb.id;
+}
+
+/* ---------- the recipe bank: Mash's own recipes, added without a name or message ---------- */
+function bookCatList(){ return (book.categories && book.categories.length ? book.categories : DEFAULT_CATS).map(c => typeof c === 'string' ? {en:c, af:c} : c); }
+function thinText(){
+  const live = recipes.filter(r => r.status !== 'hidden');
+  const thin = bookCatList().map(c => ({c, n: live.filter(r => r.category === c.en).length})).filter(x => x.n < 2);
+  if(!thin.length) return '';
+  return 'Thin sections: ' + thin.map(x => esc(x.c.en) + ' (' + x.n + ')').join(', ') + '. ';
+}
+let bankCache = null;
+async function openBank(){
+  if(!bankCache){
+    const { data, error } = await sb.from('recipe_bank').select('*').order('category').order('title_en');
+    if(error){ toast('The recipe bank isn\'t available right now.'); return; }
+    bankCache = data || [];
+  }
+  const cats = bookCatList(), live = recipes.filter(r => r.status !== 'hidden');
+  let lang = book.lang === 'af' ? 'af' : 'en';
+  const counts = {}; cats.forEach(c => counts[c.en] = live.filter(r => r.category === c.en).length);
+  const firstThin = cats.find(c => counts[c.en] < 2 && bankCache.some(b => b.category === c.en));
+  let sec = firstThin ? firstThin.en : '';
+  const ov = document.createElement('div'); ov.className = 'copy-ov';
+  ov.innerHTML = '<div class="copy-box bank-box" role="dialog" aria-modal="true">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">The recipe bank</h3><button class="bank-x" aria-label="Close">×</button></div>' +
+    '<p class="muted" style="margin:6px 0 12px;font-size:13.5px">Recipes from the Family Table kitchen. They go into the book without a name or message.</p>' +
+    '<div class="bank-tools"><select id="bkSec"><option value="">All sections</option>' +
+      cats.map(c => '<option value="' + esc(c.en) + '">' + esc(c.en) + ' (' + counts[c.en] + ' in your book)</option>').join('') + '</select>' +
+      (book.lang === 'both' ? '<span class="bank-lang"><button data-l="en">English</button><button data-l="af">Afrikaans</button></span>' : '') + '</div>' +
+    '<div class="bank-list" id="bkList"></div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.querySelector('.bank-x').addEventListener('click', close);
+  ov.addEventListener('click', e => { if(e.target === ov) close(); });
+  document.addEventListener('keydown', function esc1(e){ if(e.key === 'Escape'){ close(); document.removeEventListener('keydown', esc1); } });
+  const selEl = ov.querySelector('#bkSec'); selEl.value = sec;
+  selEl.addEventListener('change', () => { sec = selEl.value; draw(); });
+  ov.querySelectorAll('.bank-lang button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.l; draw(); }));
+  function draw(){
+    ov.querySelectorAll('.bank-lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+    const T = b => lang === 'af' ? (b.title_af || b.title_en) : (b.title_en || b.title_af);
+    const have = new Set(live.map(r => (r.name || '').trim().toLowerCase()));
+    const list = bankCache.filter(b => !sec || b.category === sec);
+    ov.querySelector('#bkList').innerHTML = list.length ? list.map(b => {
+      const inBook = have.has(T(b).trim().toLowerCase());
+      const first = (((lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af)) || '').split('\n').filter(l => l.trim() && !/:\s*$/.test(l)).slice(0, 4).join(', ');
+      return '<div class="bank-row"><div class="bank-main"><div class="bank-t">' + esc(T(b)) + '</div>' +
+        '<div class="bank-s">' + esc(b.category) + (b.serves ? ' · serves ' + esc(b.serves) : '') + '</div>' +
+        '<div class="bank-i">' + esc(first) + '…</div></div>' +
+        (b.needs_work ? '<span class="bank-tag">Not finished yet</span>'
+          : inBook ? '<span class="bank-tag ok">In your book ✓</span>'
+          : '<button class="btn btn-sage btn-sm" data-add="' + b.id + '">Add</button>') + '</div>';
+    }).join('') : '<div class="empty">No bank recipes for this section yet.</div>';
+    ov.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', async () => {
+      const b = bankCache.find(x => x.id === btn.dataset.add);
+      btn.disabled = true; btn.textContent = 'Adding…';
+      const cat = cats.some(c => c.en === b.category) ? b.category : (cats.find(c => c.en === 'Miscellaneous') || cats[cats.length - 1]).en;
+      const row = { book_id: book.id, status: 'in', name: T(b), category: cat, contributor: '', message: '',
+        ingredients: (lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af), method: (lang === 'af' && b.method_af) ? b.method_af : (b.method_en || b.method_af),
+        serves: b.serves || '', lang: lang, edited: false };
+      const { error } = await sb.from('recipes').insert(row);
+      if(error){ console.error(error); btn.disabled = false; btn.textContent = 'Add'; toast('Couldn\'t add it. Please try again.'); return; }
+      live.push({name: row.name, category: cat, status: 'in'}); counts[cat] = (counts[cat] || 0) + 1;
+      toast('Added to your book.'); draw(); ov.dataset.changed = '1';
+    }));
+  }
+  draw();
+  const mo = new MutationObserver(() => { if(!document.body.contains(ov)){ mo.disconnect(); if(ov.dataset.changed) renderBook(); } });
+  mo.observe(document.body, {childList: true});
 }
 
 /* ---------- recently deleted ---------- */
@@ -2705,6 +2870,9 @@ async function renderBook(){
       (recipes.length ? '<div class="progress-share"><div style="font-weight:600">Show guests what\'s in so far</div>' +
         '<div class="muted" style="margin-bottom:8px">How many recipes each section has, what they are, and which sections need more. Handy for a reminder.</div>' +
         '<div class="row"><button class="btn btn-line btn-sm" id="progXl">Download overview (Excel)</button><button class="btn btn-line btn-sm" id="progMsg">Copy as a message</button></div></div>' : '') +
+      '<div class="progress-share"><div style="font-weight:600">Need a few more recipes?</div>' +
+        '<div class="muted" style="margin-bottom:8px">' + thinText() + 'Add tried-and-tested recipes from the Family Table kitchen. They go in without a name or message, and you can change them like any other recipe.</div>' +
+        '<div class="row"><button class="btn btn-line btn-sm" id="bankBtn">Add from the recipe bank</button></div></div>' +
     '</div>' +
 
     '<div class="card"><div class="sec-label">3 · Design the book</div>' +
@@ -2731,6 +2899,7 @@ async function renderBook(){
   document.getElementById('dl').addEventListener('click', downloadZip);
   const px = document.getElementById('progXl'); if(px) px.addEventListener('click', downloadProgressXlsx);
   const pm = document.getElementById('progMsg'); if(pm) pm.addEventListener('click', () => copy(progressText(), 'Message copied. Paste it in WhatsApp.'));
+  const bk = document.getElementById('bankBtn'); if(bk) bk.addEventListener('click', openBank);
   drawQr(document.getElementById('qr'), formLink(book), 6, 2);
   document.getElementById('qrDl').addEventListener('click', downloadQr);
   if(!counts.new && filter === 'new') filter = 'all';
