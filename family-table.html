@@ -13,7 +13,8 @@
      so it's named first in the CSS stack purely as a graceful upgrade path
      and falls back to Plus Jakarta Sans everywhere below. -->
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,500&family=Work+Sans:wght@400;500;600;700&family=Jost:wght@300;400;500;600&family=Mrs+Saint+Delafield&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Montserrat:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600&family=Englebert&family=Ephesis&family=Dynalight&family=Hurricane&family=WindSong&family=Mouse+Memoirs&family=Google+Sans+Flex:wght@400;500;600&family=Elms+Sans:wght@400;500;600&family=Alata&family=Bodoni+Moda:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Italiana&family=Abril+Fatface&family=Hanken+Grotesk:wght@400;500;600;700&family=Kranky&family=Purple+Purse&family=Aguafina+Script&family=Bilbo&family=Rouge+Script&family=Corinthia:wght@400;700&family=Dancing+Script:wght@400;500;600;700&family=Sue+Ellen+Francisco&family=Kalam:wght@300;400;700&family=Google+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Roboto:wght@400;500;600&family=Inter:wght@400;500;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,500&family=Work+Sans:wght@400;500;600;700&family=Jost:wght@300;400;500;600&family=Mrs+Saint+Delafield&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Montserrat:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600&family=Englebert&family=Ephesis&family=Dynalight&family=Hurricane&family=WindSong&family=Mouse+Memoirs&family=Google+Sans+Flex:wght@400;500;600&family=Elms+Sans:wght@400;500;600&family=Alata&family=Bodoni+Moda:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Italiana&family=Abril+Fatface&family=Hanken+Grotesk:wght@400;500;600;700&family=Kranky&family=Purple+Purse&family=Aguafina+Script&family=Bilbo&family=Rouge+Script&family=Corinthia:wght@400;700&family=Dancing+Script:wght@400;500;600;700&family=Sue+Ellen+Francisco&family=Kalam:wght@300;400;700&family=Google+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Roboto:wght@400;500;600&family=Inter:wght@400;500;600&family=Lato:wght@400;700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300&display=swap" rel="stylesheet">
 <style>
 /* Several elements toggled via the `hidden` attribute (cover template
    panels, conditional fields) also carry a class that sets its own
@@ -488,6 +489,56 @@ a{color:inherit;}
 .align-btns{display:flex; gap:4px;}
 .align-btns button{width:32px; height:32px; border:1px solid var(--line); border-radius:4px; background:#fff; cursor:pointer; font-size:13px; line-height:1;}
 .align-btns button.active{border-color:var(--sage-deep); background:var(--panel,#f3efe4);}
+
+/* Round, 19 Dec ("redo the Design flow"): text-labelled 2-3-way choice
+   groups (Text size, Divider band, Divider text position) — same active-
+   state look as .align-btns' icon buttons, but sized to fit a word rather
+   than a single glyph. */
+.choice-btns{display:flex; gap:6px; flex-wrap:wrap;}
+.choice-btns button{padding:7px 14px; border:1px solid var(--line); border-radius:5px; background:#fff; cursor:pointer; font-size:13px;}
+.choice-btns button.active{border-color:var(--sage-deep); background:var(--panel,#f3efe4); font-weight:600;}
+
+/* Colours step: palette swatches beside a live sample page (point 1 of her
+   spec) — the sample panel sits to the right on wide windows, below on
+   narrow ones. */
+.palette-layout{display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;}
+.palette-layout .swatches{flex:1 1 320px;}
+.palette-layout > div:last-child{flex:0 0 auto;}
+.rainbow-swatch .rainbow-mini-page{display:flex; align-items:center; justify-content:center;}
+.rainbow-wheel{display:grid; grid-template-columns:repeat(3,1fr); gap:3px; width:48px; height:32px;}
+.rw-dot{border-radius:2px;}
+
+/* Cover step: route choice, template grid of real-rendered thumbnails, and
+   the Canva 3-step card. */
+.cover-route-options{display:flex; gap:16px; flex-wrap:wrap; margin-bottom:8px;}
+.cover-route-opt{flex:1 1 220px; max-width:320px; text-align:left; padding:16px 18px; border:1.5px solid var(--line); border-radius:8px; background:#fff; cursor:pointer;}
+.cover-route-opt:hover{border-color:var(--sage-deep);}
+.cro-title{font-weight:700; font-size:15px; margin-bottom:4px;}
+.cro-desc{font-size:12.5px; color:var(--muted);}
+.cover-route-indicator{display:flex; align-items:center; gap:10px; margin-bottom:14px; font-size:13px; color:var(--muted);}
+.cover-template-grid .cover-grid-thumb{pointer-events:none; display:inline-block; border-radius:4px;}
+.canva-3step-card{border:1px solid var(--line); border-radius:8px; padding:18px; background:var(--panel,#f8f6f0); display:flex; flex-direction:column; gap:16px; max-width:560px;}
+.c3s-step{display:flex; gap:12px; align-items:flex-start;}
+.c3s-num{flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:var(--sage-deep); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;}
+.c3s-title{font-weight:600; font-size:13.5px; margin-bottom:4px;}
+
+/* Chapters step: chapter rows with a small click-to-open photo picker
+   instead of inline camera button + sample thumbnails, plus drag-reorder. */
+.cat-thumb-wrap{position:relative;}
+.cat-thumb-btn{border:none; background:none; padding:0; cursor:pointer;}
+.cat-thumb-picker{position:absolute; top:100%; left:0; z-index:20; margin-top:6px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px; box-shadow:0 8px 24px rgba(0,0,0,0.15); width:220px; display:flex; flex-direction:column; gap:8px;}
+.cat-thumb-presets{display:flex; gap:6px; flex-wrap:wrap;}
+.cat-thumb-presets .preset-thumb{width:40px; height:40px;}
+.cat-drag-handle{cursor:grab; color:var(--muted); padding:0 2px;}
+.category-row.dragging{opacity:.4;}
+.category-row-empty{opacity:.55;}
+.cat-empty-note{font-size:11.5px; color:var(--muted); font-style:italic; white-space:nowrap; flex:0 0 auto;}
+
+/* Design-tab sticky bottom bar (point under "must keep working" / sticky
+   bar requirement): Back/Next stays reachable without scrolling back up,
+   on every one of the 5 steps. Undo/Redo already live always-visible in
+   the main header (#undoRedoGroup), so this doesn't duplicate them. */
+.design-step-next-row{position:sticky; bottom:0; background:var(--bg,#fff); z-index:5;}
 
 /* A bordered card that groups every control for one styling concern (e.g.
    "Bride's name styling") together, so related font/colour/spacing/nudge
@@ -2293,6 +2344,8 @@ const FONT_OPTIONS = [
   {id:'jost',       name:'Jost',                family:"'Jost', sans-serif",                    script:false},
   {id:'worksans',   name:'Work Sans',           family:"'Work Sans', sans-serif",                script:false},
   {id:'montserrat', name:'Montserrat',          family:"'Montserrat', sans-serif",               script:false},
+  {id:'montserratlight', name:'Montserrat Light', family:"'Montserrat', sans-serif",             script:false, weight:300},
+  {id:'schibsted',  name:'Schibsted Grotesk',    family:"'Schibsted Grotesk', sans-serif",        script:false},
   {id:'oswald',     name:'Oswald',              family:"'Oswald', sans-serif",                   script:false},
   {id:'raleway',    name:'Raleway',             family:"'Raleway', sans-serif",                  script:false},
   {id:'barlowcond', name:'Barlow Condensed',    family:"'Barlow Condensed', sans-serif",         script:false},
@@ -2339,6 +2392,17 @@ function isScriptFont(id){
   const f = FONT_OPTIONS.find(x=>x.id===id);
   return f ? !!f.script : false;
 }
+function fontWeightOf(id){
+  const f = FONT_OPTIONS.find(x=>x.id===id);
+  return (f && f.weight) || 400;
+}
+// Round, 19 Dec: the 3 cover-only fonts Mash's "redo the Design flow" round
+// restricts the Cover step's own name/subtitle picker to (point 5 of her
+// spec) — Corinthia for a flowing/script name, Schibsted Grotesk or
+// Montserrat Light for a cleaner classic look. A short, deliberately tiny
+// list (not the full COVER_TITLE_FONTS pool) so the Cover step's Fine-tune
+// stays to "a handful of fields", per her "few decisions" goal.
+const COVER_FINE_TUNE_FONTS = ['corinthia','schibsted','montserratlight'];
 // The curated font list for cover titles (name/subtitle/date, across all 5
 // cover templates) — a "flowing & cursive" group followed by a "classic"
 // group, per Mash's spec. Used for ROLE_FONTS.coverName/coverSubtitle below
@@ -2482,11 +2546,20 @@ function applyFontPairing(key){
   s.sizes = Object.assign({}, s.sizes, p.sizes);
   s.fontPairing = key;
 }
+// Round, 19 Dec ("redo the Design flow"): the Fonts step's "Text size:
+// Standard / Larger" toggle (point 3 of her spec) scales only body text —
+// ingredients, method and the guest note — about 15% up; headings stay the
+// same size. Applied here, in the one place every size lookup already goes
+// through, so it reaches the real book, every mini preview and the
+// pre-print checklist's own measurements alike with no separate code path.
+const LARGER_TEXT_SIZE_ROLES = ['ingredientsList','methodList','guestNote'];
 function sizeOf(role){
   const v = (state.settings.sizes||{})[role];
   const def = DEFAULT_SIZES[role];
   const n = parseFloat(v);
-  return (isFinite(n) && n>0) ? n : def;
+  let result = (isFinite(n) && n>0) ? n : def;
+  if(state.settings.textSize==='larger' && LARGER_TEXT_SIZE_ROLES.includes(role)) result = Math.round(result*1.15*10)/10;
+  return result;
 }
 function sizeVarsStyle(){
   return SIZE_ROLES.map(r=>`--sz-${r.id}:${sizeOf(r.id)}pt;`).join(' ');
@@ -2552,7 +2625,12 @@ function coverCfgFor(id){
 // always, or any of covers 1-5 while in "canva" mode for that id.
 function isCurrentCoverFlattened(){
   const id = coverTemplateId();
-  return id==='cover6' || coverSourceFor(id)==='canva';
+  // Round, 19 Dec: the per-template "builder vs Canva" choice became one
+  // book-wide route, asked once at the top of the Cover step (see
+  // s.coverRoute) — coverSourceFor()'s old per-id map is no longer written
+  // to by the UI, but applySettingsDefaults() still reads it once, on load,
+  // to pick a sensible coverRoute for a book saved before this round.
+  return id==='cover6' || state.settings.coverRoute==='canva';
 }
 // Whether the currently-active cover template has its photo filled in —
 // each template stores its photo in a different place (cover1 keeps the
@@ -2610,7 +2688,7 @@ function defaultTextStyle(overrides){
 function textStyleTransform(ts){ return ts.case==='upper' ? 'uppercase' : (ts.case==='lower' ? 'lowercase' : 'none'); }
 function textStyleCss(ts){
   const nudge = (ts.offsetX!=null || ts.offsetY!=null) ? ` transform:translate(${ts.offsetX||0}mm, ${ts.offsetY||0}mm);` : '';
-  return `font-family:${fontFamilyOf(ts.font)}; text-transform:${textStyleTransform(ts)}; `+
+  return `font-family:${fontFamilyOf(ts.font)}; font-weight:${fontWeightOf(ts.font)}; text-transform:${textStyleTransform(ts)}; `+
          `letter-spacing:${ts.letterSpacing}em; font-size:${ts.size}pt; text-align:${ts.align}; color:${ts.color};${nudge}`;
 }
 function freshCover2(){
@@ -2618,8 +2696,16 @@ function freshCover2(){
     bgColor:'#efe9df',
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
     frameEnabled:true, frameColor:'#ffffff', frameOpacity:100, frameWidthMM:6,
-    nameStyle: defaultTextStyle({font:'hanken', case:'upper', letterSpacing:0.12, size:34, color:'#8a7355'}),
-    subtitleStyle: defaultTextStyle({font:'hanken', case:'upper', letterSpacing:0.12, size:15, color:'#8a7355'}),
+    // Round, 19 Dec ("redo the Design flow"): fonts/sizes/letter-spacing set
+    // to Mash's own defaults table (her spec's step 3, point 5) — Schibsted
+    // Grotesk 48pt/36pt. Letter-spacing isn't in her table ("match by eye
+    // until I send exact Canva values") — 0.04em/0.3em is this round's eye
+    // match, worth revisiting once she has the real numbers. groupOffset
+    // added so "position (up/down)" has one shared slider to drive, same as
+    // cover 4 already had.
+    groupOffset:0,
+    nameStyle: defaultTextStyle({font:'schibsted', case:'none', letterSpacing:0.04, size:48, color:'#8a7355'}),
+    subtitleStyle: defaultTextStyle({font:'schibsted', case:'upper', letterSpacing:0.3, size:36, color:'#8a7355'}),
     dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:12, color:'#8a7355'}),
   };
 }
@@ -2635,8 +2721,11 @@ function freshCover3(){
     bandColor:null, bandOpacity:100,
     lineColor:null, lineWidthMM:1.5,
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
-    nameStyle: defaultTextStyle({font:'hanken', case:'upper', letterSpacing:0.1, size:30, color:'#343834'}),
-    subtitleStyle: defaultTextStyle({font:'hanken', case:'upper', letterSpacing:0.15, size:16, color:'#343834'}),
+    // See freshCover2's comment — same round, same defaults table entry
+    // (cover 3 shares cover 2's Schibsted Grotesk 48pt/36pt row).
+    groupOffset:0,
+    nameStyle: defaultTextStyle({font:'schibsted', case:'none', letterSpacing:0.04, size:48, color:'#343834'}),
+    subtitleStyle: defaultTextStyle({font:'schibsted', case:'upper', letterSpacing:0.3, size:36, color:'#343834'}),
     dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:12, color:'#343834'}),
   };
 }
@@ -2648,17 +2737,31 @@ function freshCover4(){
     // the space between them — same two shared controls cover 1 has,
     // mirrored here at cover 1's own default values.
     groupOffset:0, nameGap:6,
-    nameStyle: defaultTextStyle({font:'ephesis', case:'none', letterSpacing:0, size:40, color:'#343834', offsetY:-18, offsetX:0}),
-    subtitleStyle: defaultTextStyle({font:'jost', case:'upper', letterSpacing:0.3, size:14, color:'#343834', offsetY:0, offsetX:0}),
+    // Round, 19 Dec: Corinthia 60pt / Montserrat 28pt, per Mash's table.
+    nameStyle: defaultTextStyle({font:'corinthia', case:'none', letterSpacing:0, size:60, color:'#343834', offsetY:-18, offsetX:0}),
+    // Round, 19 Dec: subtitle font is 'montserratlight' rather than plain
+    // 'montserrat' so the Cover step's restricted 3-font Fine-tune picker
+    // (COVER_FINE_TUNE_FONTS — Corinthia/Schibsted/Montserrat Light only)
+    // has a matching option selected by default; her table says "Montserrat"
+    // for this row, so this is a deliberate small deviation, flagged in the
+    // delivery notes.
+    subtitleStyle: defaultTextStyle({font:'montserratlight', case:'upper', letterSpacing:0.3, size:28, color:'#343834', offsetY:0, offsetX:0}),
     dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:11, color:'#343834'}),
   };
 }
 function freshCover5(){
   return {
     stripColor:'#ffffff', stripOpacity:100,
+    // Round, 19 Dec: Montserrat Light 90pt / 28pt, per Mash's table — the
+    // "sizes are maximums, with auto-fit" rule matters most here, since a
+    // long name at 90pt in this narrow strip is the one layout guaranteed
+    // to need shrinking (see fitCoverText() in refreshDesignPreviews/
+    // buildAllPagesHtml). groupOffset added for the shared "position
+    // (up/down)" slider, same as cover 2/3/4.
+    groupOffset:0,
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
-    nameStyle: defaultTextStyle({font:'hanken', case:'upper', letterSpacing:0.15, size:26, color:'#b08d4f', offsetX:0}),
-    subtitleStyle: defaultTextStyle({font:'jost', case:'upper', letterSpacing:0.1, size:10, color:'#b08d4f', offsetX:0}),
+    nameStyle: defaultTextStyle({font:'montserratlight', case:'none', letterSpacing:0.06, size:90, color:'#b08d4f', offsetX:0}),
+    subtitleStyle: defaultTextStyle({font:'montserratlight', case:'upper', letterSpacing:0.3, size:28, color:'#b08d4f', offsetX:0}),
     dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:9, color:'#b08d4f'}),
   };
 }
@@ -2896,6 +2999,9 @@ function freshState(){
       brideName:"", subtitle:"RECIPES WITH LOVE",
       introTitle:"", introBody:"", introImage:null,
       introImagePosition:{x:50,y:50},
+      // Round, 19 Dec: Opening-pages step's on/off switch — off by default
+      // for a new book (point 1 of her spec's Intro-page section).
+      introEnabled:false,
       introPlacement:'middle-center',
       labelContents:'Contents', labelIngredients:'Ingredients', labelMethod:'Method',
       labelServes:'Serves', labelWithLove:'with love',
@@ -2925,6 +3031,23 @@ function freshState(){
       subtitleGapWidth:1.3,
       coverNameColor:'#343834',
       coverSubtitleColor:'#343834',
+      // Round, 19 Dec ("redo the Design flow"): cover 1's name/subtitle font
+      // and size used to come from the book-wide font pairing (s.fonts.
+      // coverName/coverSubtitle + the coverName/coverSubtitle SIZE_ROLES) —
+      // now the Cover step's own Fine-tune sets these directly, restricted
+      // to the 3-font list in COVER_FINE_TUNE_FONTS, with per-cover-template
+      // defaults from Mash's table (see also freshCover2/3/4/5's own
+      // nameStyle/subtitleStyle, which already had their own independent
+      // font/size — cover 1 gets the same treatment here with flat fields,
+      // matching its existing flat-field style).
+      coverNameFont:'corinthia', coverSubtitleFont:'montserratlight',
+      coverNameSize:48, coverSubtitleSize:40,
+      // Book-wide route for covers 1-5 ("Design it here" vs "Design in
+      // Canva") — replaces the old per-template coverSources map as the
+      // thing that decides whether a structured cover renders flattened
+      // (see isCurrentCoverFlattened()). null until she answers the
+      // question the Cover step now asks first.
+      coverRoute:null,
       coverTemplate:'cover1',
       coverImageOpacity:100,
       coverNameCase:'none', coverNameLetterSpacing:0, coverNameAlign:'center',
@@ -2951,6 +3074,10 @@ function freshState(){
       dividerBandWidth:100,
       dividerBandHeight:10,
       dividerNameColor:'#faf6ed',
+      // Round, 19 Dec: Chapters step's 3-way Band picker — see
+      // applyDividerBandStyle(), which derives the four fields above from
+      // this and the active palette every time the Design tab renders.
+      dividerBandStyle:'dark',
       coverBleedMM:20,
       paperCaliperMM:0.115,
       coverSpineOverrideMM:'',
@@ -2968,7 +3095,9 @@ function freshState(){
       // rides along with every existing save/load path (project file,
       // ftGetBook/ftLoadBook) with no change to those functions at all;
       // ftGetBook already hands back the whole settings object wholesale.
-      preprintChecks:{}
+      preprintChecks:{},
+      // Round, 19 Dec: Fonts step's Standard/Larger body-text-size toggle.
+      textSize:'standard'
     },
     recipes:[],
     pageInserts:[]
@@ -3161,6 +3290,7 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.dividerBandWidth==null) loaded.settings.dividerBandWidth = 100;
   if(loaded.settings.dividerBandHeight==null) loaded.settings.dividerBandHeight = 10;
   if(loaded.settings.dividerNameColor==null) loaded.settings.dividerNameColor = '#faf6ed';
+  if(loaded.settings.dividerBandStyle==null) loaded.settings.dividerBandStyle = 'dark';
   if(loaded.settings.introPlacement==null) loaded.settings.introPlacement = 'top-center';
   if(loaded.settings.labelContents==null) loaded.settings.labelContents = 'Contents';
   if(loaded.settings.labelIngredients==null) loaded.settings.labelIngredients = 'Ingredients';
@@ -3180,6 +3310,7 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.coverImagePosition==null) loaded.settings.coverImagePosition = {x:50,y:50};
   if(loaded.settings.categoryImagePositions==null) loaded.settings.categoryImagePositions = {};
   if(loaded.settings.introImagePosition==null) loaded.settings.introImagePosition = {x:50,y:50};
+  if(loaded.settings.introEnabled==null) loaded.settings.introEnabled = !!((loaded.settings.introBody||'').trim() || loaded.settings.introImage || (loaded.settings.introTitle||'').trim());
   if(!Array.isArray(loaded.settings.contentsStripImages)){
     loaded.settings.contentsStripImages = loaded.settings.contentsStripImage
       ? [{image: loaded.settings.contentsStripImage, position: loaded.settings.contentsStripImagePosition || {x:50,y:50}}]
@@ -3209,6 +3340,25 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.cover5==null) loaded.settings.cover5 = freshCover5();
   if(loaded.settings.cover6==null) loaded.settings.cover6 = freshCover6();
   if(loaded.settings.coverSources==null) loaded.settings.coverSources = {};
+  if(loaded.settings.cover2 && loaded.settings.cover2.groupOffset==null) loaded.settings.cover2.groupOffset = 0;
+  if(loaded.settings.cover3 && loaded.settings.cover3.groupOffset==null) loaded.settings.cover3.groupOffset = 0;
+  if(loaded.settings.cover5 && loaded.settings.cover5.groupOffset==null) loaded.settings.cover5.groupOffset = 0;
+  if(loaded.settings.coverNameFont==null) loaded.settings.coverNameFont = 'corinthia';
+  if(loaded.settings.coverSubtitleFont==null) loaded.settings.coverSubtitleFont = 'montserratlight';
+  if(loaded.settings.coverNameSize==null) loaded.settings.coverNameSize = 48;
+  if(loaded.settings.coverSubtitleSize==null) loaded.settings.coverSubtitleSize = 40;
+  // Round, 19 Dec: a book saved before the Cover step asked "Design it here
+  // vs Design in Canva" up front has no coverRoute at all — infer one from
+  // whichever mode its currently-active cover template was already using
+  // (the old per-template coverSources map), so loading it doesn't silently
+  // flip how the active cover renders. A book that never touched Canva mode
+  // anywhere defaults to "builder", same as a brand-new book.
+  if(loaded.settings.textSize==null) loaded.settings.textSize = 'standard';
+  if(loaded.settings.coverRoute==null){
+    const activeId = COVER_TEMPLATES.some(t=>t.id===loaded.settings.coverTemplate) ? loaded.settings.coverTemplate : 'cover1';
+    const activeSource = (loaded.settings.coverSources||{})[activeId];
+    loaded.settings.coverRoute = activeSource==='canva' ? 'canva' : 'builder';
+  }
   if(!Array.isArray(loaded.pageInserts)) loaded.pageInserts = [];
   return loaded;
 }
@@ -4942,7 +5092,10 @@ function downloadDataUrl(filename, dataUrl){
    inner content — the caller wraps it with pageWrap(). ---- */
 function coverPageHtml(c){
   const id = coverTemplateId();
-  if(id!=='cover6' && coverSourceFor(id)==='canva') return flattenedCoverHtml(coverCfgFor(id));
+  // Round, 19 Dec: dispatches on the new book-wide coverRoute (via
+  // isCurrentCoverFlattened(), updated the same round) rather than the old
+  // per-template coverSources map, which the new UI no longer writes to.
+  if(isCurrentCoverFlattened()) return flattenedCoverHtml(coverCfgFor(id));
   if(id==='cover2') return cover2Html(c);
   if(id==='cover3') return cover3Html(c);
   if(id==='cover4') return cover4Html(c);
@@ -4966,8 +5119,8 @@ function cover1Html(c){
     <div class="pg-cover pos-${s.coverTextPosition||'middle'}" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-heading:${c.heading}; --band-bg:${hexToRgba(s.coverBandColor || c.accent, s.coverBandOpacity!=null?s.coverBandOpacity:85)}; --band-width:${s.coverBandWidth!=null?s.coverBandWidth:100}%; --band-vpad:${s.coverBandHeight!=null?s.coverBandHeight:16}mm; --band-offset:${s.coverBandOffset!=null?s.coverBandOffset:0}mm; --name-gap:${s.coverNameGap!=null?s.coverNameGap:6}mm; --name-offset:${s.coverNameOffset!=null?s.coverNameOffset:0}mm; --subtitle-offset:${s.coverSubtitleOffset!=null?s.coverSubtitleOffset:0}mm; --name-offset-x:${s.coverNameOffsetX!=null?s.coverNameOffsetX:0}mm; --subtitle-offset-x:${s.coverSubtitleOffsetX!=null?s.coverSubtitleOffsetX:0}mm; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em; --name-color:${s.coverNameColor||'#343834'}; --subtitle-color:${s.coverSubtitleColor||'#343834'}; --cover-img-opacity:${(s.coverImageOpacity!=null?s.coverImageOpacity:100)/100}; --name-transform:${nameTransform}; --name-letterspacing:${s.coverNameLetterSpacing||0}em; --name-align:${s.coverNameAlign||'center'}; --subtitle-transform:${subTransform}; --subtitle-letterspacing:${s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.35}em; --subtitle-align:${s.coverSubtitleAlign||'center'};">
       ${s.coverImage ? `<img class="cover-img" src="${s.coverImage}" style="object-position:${imgPos(s.coverImagePosition)}; ${imgZoomStyle(s.coverImagePosition)}">` : `<div class="cover-img placeholder"></div>`}
       <div class="band">
-        <div class="bride-name">${escapeHtml(s.brideName||'Your Name')}</div>
-        <div class="subtitle${isScriptFont(s.fonts.coverSubtitle)?' script-face':''}">${renderSubtitleWithGaps(s.subtitle)}</div>
+        <div class="bride-name cover-fit-name" style="font-family:${fontFamilyOf(s.coverNameFont||'corinthia')}; font-weight:${fontWeightOf(s.coverNameFont||'corinthia')}; font-size:${s.coverNameSize||48}pt;">${escapeHtml(s.brideName||'Your Name')}</div>
+        <div class="subtitle cover-fit-sub${isScriptFont(s.coverSubtitleFont||'montserratlight')?' script-face':''}" style="font-family:${fontFamilyOf(s.coverSubtitleFont||'montserratlight')}; font-weight:${fontWeightOf(s.coverSubtitleFont||'montserratlight')}; font-size:${s.coverSubtitleSize||40}pt;">${renderSubtitleWithGaps(s.subtitle)}</div>
         ${coverDateHtml('cover-date', dateTs)}
       </div>
     </div>`;
@@ -4977,17 +5130,19 @@ function cover1Html(c){
 function cover2Html(c){
   const s = state.settings;
   const cfg = s.cover2 || freshCover2();
-  const nameStyle = cfg.nameStyle, subStyle = cfg.subtitleStyle;
+  const groupOffset = cfg.groupOffset||0;
+  const nameStyle = Object.assign({}, cfg.nameStyle, {offsetY:(cfg.nameStyle.offsetY||0)+groupOffset});
+  const subStyle = Object.assign({}, cfg.subtitleStyle, {offsetY:(cfg.subtitleStyle.offsetY||0)+groupOffset});
   return `
     <div class="pg-cover2" style="--c2-bg:${cfg.bgColor}; --c2-frame-bg:${cfg.frameEnabled?hexToRgba(cfg.frameColor, cfg.frameOpacity):'transparent'}; --c2-frame-w:${cfg.frameEnabled?(cfg.frameWidthMM||0):0}mm; --c2-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100}; --b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
-      <div class="c2-name" style="${textStyleCss(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
+      <div class="c2-name cover-fit-name" style="${textStyleCss(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
       <div class="c2-photo-wrap">
         <div class="c2-photo${cfg.image?'':' placeholder'}">
           ${cfg.image?`<img src="${cfg.image}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
         </div>
       </div>
       <div class="c2-foot">
-        <div class="c2-sub${isScriptFont(subStyle.font)?'':''}" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
+        <div class="c2-sub cover-fit-sub" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
         ${coverDateHtml('c2-date', cfg.dateStyle)}
       </div>
     </div>`;
@@ -4997,16 +5152,19 @@ function cover2Html(c){
 function cover3Html(c){
   const s = state.settings;
   const cfg = s.cover3 || freshCover3();
+  const groupOffset = cfg.groupOffset||0;
+  const nameStyle = Object.assign({}, cfg.nameStyle, {offsetY:(cfg.nameStyle.offsetY||0)+groupOffset});
+  const subStyle = Object.assign({}, cfg.subtitleStyle, {offsetY:(cfg.subtitleStyle.offsetY||0)+groupOffset});
   return `
     <div class="pg-cover3" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --c3-line-color:${cfg.lineColor||c.accentDeep}; --c3-line-w:${cfg.lineWidthMM!=null?cfg.lineWidthMM:1.5}mm; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c3-band c3-band-top" style="--c3-band-bg:${hexToRgba(cfg.bandColor||c.accent, cfg.bandOpacity)};">
-        <div class="c3-name" style="${textStyleCss(cfg.nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
+        <div class="c3-name cover-fit-name" style="${textStyleCss(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
       </div>
       <div class="c3-photo${cfg.image?'':' placeholder'}" style="--c3-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
         ${cfg.image?`<img src="${cfg.image}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
       </div>
       <div class="c3-band c3-band-bottom" style="--c3-band-bg:${hexToRgba(cfg.bandColor||c.accent, cfg.bandOpacity)};">
-        <div class="c3-sub" style="${textStyleCss(cfg.subtitleStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
+        <div class="c3-sub cover-fit-sub" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
         ${coverDateHtml('c3-date', cfg.dateStyle)}
       </div>
     </div>`;
@@ -5036,8 +5194,8 @@ function cover4Html(c){
           ${cfg.image?`<img src="${cfg.image}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
         </div>
         <div class="c4-foot" style="--c4-group-offset:${cfg.groupOffset}mm;">
-          <div class="c4-name" style="${textStyleCss(cfg.nameStyle)} margin-bottom:${cfg.nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
-          <div class="c4-sub" style="${textStyleCss(cfg.subtitleStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
+          <div class="c4-name cover-fit-name" style="${textStyleCss(cfg.nameStyle)} margin-bottom:${cfg.nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
+          <div class="c4-sub cover-fit-sub" style="${textStyleCss(cfg.subtitleStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
           ${coverDateHtml('c4-date', cfg.dateStyle)}
         </div>
       </div>
@@ -5048,12 +5206,13 @@ function cover4Html(c){
 function cover5Html(c){
   const s = state.settings;
   const cfg = s.cover5 || freshCover5();
+  const groupOffset = cfg.groupOffset||0;
   return `
     <div class="pg-cover5" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c5-strip" style="--c5-strip-bg:${hexToRgba(cfg.stripColor, cfg.stripOpacity)};">
         <div class="c5-strip-inner">
-          <div class="c5-name" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0)}))}">${escapeHtml(s.brideName||'Your Names')}</div>
-          <div class="c5-sub" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0)}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
+          <div class="c5-name cover-fit-name" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0)+groupOffset}))}">${escapeHtml(s.brideName||'Your Names')}</div>
+          <div class="c5-sub cover-fit-sub" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0)+groupOffset}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
           ${coverDateHtml('c5-date', Object.assign({}, cfg.dateStyle, {offsetY: -(cfg.dateStyle.offsetY||0)}))}
         </div>
       </div>
@@ -5192,6 +5351,7 @@ function preparePrintCoverDom(guides){
   let root = document.getElementById('coverPrintRoot');
   if(!root){ root = document.createElement('div'); root.id = 'coverPrintRoot'; document.body.appendChild(root); }
   root.innerHTML = html;
+  fitCoverText(root);
   const bleed = Math.max(0, Number(state.settings.coverBleedMM) || 0);
   const spine = effectiveSpineMM();
   const spreadW = bleed*2 + 210*2 + spine;
@@ -5214,6 +5374,7 @@ function refreshCoverSpreadPreview(){
   mini.style.width = (spreadW*scale)+'mm';
   mini.style.height = (spreadH*scale)+'mm';
   mini.innerHTML = `<div class="spread-mini-scale" style="width:${spreadW}mm; height:${spreadH}mm; transform:scale(${scale});">${coverSpreadHtml(c, {guides: s.coverSpreadGuides!==false})}</div>`;
+  fitCoverText(mini);
   const stats = document.getElementById('coverSpreadStats');
   if(stats){
     const pages = totalInteriorSheetCount();
@@ -5385,11 +5546,41 @@ function miniPreviewWrapRaw(fullPageWrapHtml, c, varsOverride){
 // Re-renders every live mini preview currently on screen from the latest
 // state — called after any edit anywhere on the Design tab, since font/size
 // choices are book-wide CSS variables and could affect more than one preview.
+// Round, 19 Dec ("redo the Design flow"): shrinks a cover's name/subtitle
+// text to fit the space it actually has, instead of running off the page
+// or into the spine — per Mash's "sizes are maximums, with auto-fit" rule
+// (Cover step, point 5). Every cover's name/subtitle element carries the
+// shared .cover-fit-name/.cover-fit-sub class (see cover1Html..cover5Html)
+// regardless of which of the 5 templates is active, so one generic pass
+// handles all of them. Single-shot ratio shrink against the element's own
+// immediate container width — simple, and correct for cover 5's rotated
+// strip too, since scrollWidth/clientWidth are measured in the element's
+// own pre-transform box. Runs fresh against brand-new DOM every time (the
+// Design-tab mini preview and the real Preview/Export pages both fully
+// re-render rather than patching existing nodes), so there's no risk of
+// compounding shrink across repeated calls — each call starts from
+// whatever font-size the page's own CSS/inline style declared.
+function fitCoverText(root){
+  (root||document).querySelectorAll('.cover-fit-name, .cover-fit-sub').forEach(el=>{
+    const parent = el.parentElement;
+    if(!parent) return;
+    const available = parent.clientWidth;
+    if(!available) return; // hidden/not laid out yet — nothing to measure against
+    const baseSize = parseFloat(getComputedStyle(el).fontSize) || 0;
+    if(!baseSize) return;
+    const needed = el.scrollWidth;
+    const safeAvailable = available * 0.98; // small margin so it never kisses the edge
+    if(needed > safeAvailable){
+      const ratio = safeAvailable / needed;
+      el.style.fontSize = (baseSize * Math.max(0.5, ratio)) + 'px';
+    }
+  });
+}
 function refreshDesignPreviews(){
   const c = activeColors();
   const bandText = c.heading || contrastText(c.accentDeep || c.accent);
   const cov = document.getElementById('coverMiniPreview');
-  if(cov) cov.innerHTML = miniPreviewWrap(coverPageHtml(c), c);
+  if(cov){ cov.innerHTML = miniPreviewWrap(coverPageHtml(c), c); fitCoverText(cov); }
   const intro = document.getElementById('introMiniPreview');
   if(intro) intro.innerHTML = miniPreviewWrap(introPageHtml(c, {preview:true}), c);
   const cont = document.getElementById('contentsMiniPreview');
@@ -5942,18 +6133,186 @@ const DESIGN_STEPS = [
   {id:'colours',  label:'Colours',  sub:'Pick a palette',             sections:['palette']},
   {id:'fonts',    label:'Fonts',    sub:'Pick a font pairing',        sections:['fontpairing']},
   {id:'cover',    label:'Cover',    sub:'Photo, name & styling',      sections:['cover']},
-  {id:'sections', label:'Sections', sub:'Intro, contents, recipes…',  sections:['intro','contents','recipe','divider']},
+  {id:'opening',  label:'Opening pages', sub:'Intro, contents, recipes', sections:['intro','contents','recipe']},
+  {id:'chapters', label:'Chapters', sub:'Dividers & order',           sections:['divider','categories']},
 ];
 let designStepIndex = 0;
 const designStepsDone = new Set();
 function designStepFor(sectionKey){ return DESIGN_STEPS.findIndex(st=>st.sections.includes(sectionKey)); }
+// Round, 19 Dec ("redo the Design flow"): one live sample page beside the
+// palette swatches (point 1 of her Colours step spec) — a real recipe page
+// rendered in whichever palette is hovered/selected, reusing the exact same
+// renderSampleRecipeForPairing()/miniPreviewWrapRaw() pipeline the Fonts
+// step's own panel already uses (see pairingPreviewPanelInnerHtml, 12 Dec),
+// just swapping which setting it temporarily overrides (colour instead of
+// font pairing) before rendering and restoring it straight after.
+function paletteSamplePageHtml(schemeKey, isCustomPreview){
+  const s = state.settings;
+  const prevScheme = s.colorScheme;
+  if(isCustomPreview){ s.colorScheme = 'custom'; } else { s.colorScheme = schemeKey; }
+  let html, c;
+  try{
+    c = activeColors();
+    const bandText = c.heading || contrastText(c.accentDeep || c.accent);
+    html = renderSampleRecipeForPairing(s.fontPairing, c, bandText).html;
+  } finally {
+    s.colorScheme = prevScheme;
+  }
+  return `<div class="mini-preview-outer" style="--mp-scale:0.46;">${miniPreviewWrapRaw(html, c)}</div>`;
+}
+// Round, 19 Dec: real builder-rendered thumbnails for the Cover step's own
+// grid (point 2 of her spec — "no Canva screenshots, so what she sees here
+// is exactly what she gets") — the same swap-render-restore trick
+// renderSampleRecipeForPairing()/paletteSamplePageHtml() already use, just
+// swapping which template coverPageHtml() renders for an instant. Her real
+// name/subtitle/photo/colours and each template's own independent styling
+// stay exactly as stored; only which one is "active" changes, and only for
+// the duration of this render.
+function coverMiniRenderHtml(id, c){
+  const s = state.settings;
+  const prevTemplate = s.coverTemplate;
+  let html;
+  try{
+    s.coverTemplate = id;
+    html = coverPageHtml(c);
+  } finally {
+    s.coverTemplate = prevTemplate;
+  }
+  return `<div class="mini-preview-outer cover-grid-thumb" style="--mp-scale:0.205;">${miniPreviewWrap(html, c)}</div>`;
+}
+// A single shared photo slot (upload/reposition/remove) that always points
+// at whichever cover template is currently active — cover 1's flat
+// coverImage/coverImagePosition fields are exposed through getters/setters
+// so wireCoverPhotoSlot() (built for a plain {image, imagePosition} object)
+// can treat it the same way it already treats covers 2-6's own cfg object.
+function activeCoverPhotoCfg(){
+  const s = state.settings;
+  const id = coverTemplateId();
+  if(id==='cover1'){
+    return {
+      get image(){ return s.coverImage; }, set image(v){ s.coverImage = v; },
+      get imagePosition(){ return s.coverImagePosition; }, set imagePosition(v){ s.coverImagePosition = v; },
+    };
+  }
+  return s[id] || (s[id] = {});
+}
+const COVER_PHOTO_RATIOS = {cover1:'210/297', cover2:'3/4', cover3:'210/160', cover4:'118/138', cover5:'155/297', cover6:'210/297'};
+// See the big comment on COVER_FINE_TUNE_FONTS above: this adapter maps the
+// Cover step's new single Fine-tune block (name font+size+letterspacing,
+// subtitle font+size+letterspacing, one shared colour, one shared position)
+// onto whichever cover's own underlying storage is active — cover 1's flat
+// settings fields, or covers 2-5's nameStyle/subtitleStyle sub-objects —
+// so the Fine-tune markup/wiring is written once, not five times.
+function activeCoverTextFields(){
+  const s = state.settings;
+  const id = coverTemplateId();
+  if(id==='cover1'){
+    return {
+      nameFont: s.coverNameFont||'corinthia', nameSize: s.coverNameSize!=null?s.coverNameSize:48, nameLetterSpacing: s.coverNameLetterSpacing!=null?s.coverNameLetterSpacing:0,
+      subFont: s.coverSubtitleFont||'montserratlight', subSize: s.coverSubtitleSize!=null?s.coverSubtitleSize:40, subLetterSpacing: s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.3,
+      color: s.coverNameColor||'#343834', position: s.coverBandOffset||0,
+      setNameFont:v=>s.coverNameFont=v, setNameSize:v=>s.coverNameSize=v, setNameLetterSpacing:v=>s.coverNameLetterSpacing=v,
+      setSubFont:v=>s.coverSubtitleFont=v, setSubSize:v=>s.coverSubtitleSize=v, setSubLetterSpacing:v=>s.coverSubtitleLetterSpacing=v,
+      setColor:v=>{ s.coverNameColor=v; s.coverSubtitleColor=v; }, setPosition:v=>s.coverBandOffset=v,
+      resetDefaults:()=>{ s.coverNameFont='corinthia'; s.coverSubtitleFont='montserrat'; s.coverNameSize=48; s.coverSubtitleSize=40;
+        s.coverNameLetterSpacing=0; s.coverSubtitleLetterSpacing=0.3; s.coverNameColor='#343834'; s.coverSubtitleColor='#343834'; s.coverBandOffset=0; },
+    };
+  }
+  const freshFns = {cover2:freshCover2, cover3:freshCover3, cover4:freshCover4, cover5:freshCover5};
+  const fresh = freshFns[id] || freshCover2;
+  const cfg = s[id] || (s[id] = fresh());
+  return {
+    nameFont: cfg.nameStyle.font, nameSize: cfg.nameStyle.size, nameLetterSpacing: cfg.nameStyle.letterSpacing,
+    subFont: cfg.subtitleStyle.font, subSize: cfg.subtitleStyle.size, subLetterSpacing: cfg.subtitleStyle.letterSpacing,
+    color: cfg.nameStyle.color, position: cfg.groupOffset||0,
+    setNameFont:v=>cfg.nameStyle.font=v, setNameSize:v=>cfg.nameStyle.size=v, setNameLetterSpacing:v=>cfg.nameStyle.letterSpacing=v,
+    setSubFont:v=>cfg.subtitleStyle.font=v, setSubSize:v=>cfg.subtitleStyle.size=v, setSubLetterSpacing:v=>cfg.subtitleStyle.letterSpacing=v,
+    setColor:v=>{ cfg.nameStyle.color=v; cfg.subtitleStyle.color=v; }, setPosition:v=>cfg.groupOffset=v,
+    resetDefaults:()=>{ s[id] = fresh(); },
+  };
+}
+function coverFineTuneFontOptionsHtml(selected){
+  return COVER_FINE_TUNE_FONTS.map(id=>{
+    const fo = FONT_OPTIONS.find(x=>x.id===id);
+    return `<option value="${id}" ${id===selected?'selected':''}>${escapeHtml(fo?fo.name:id)}</option>`;
+  }).join('');
+}
+function coverFineTuneHtml(){
+  const f = activeCoverTextFields();
+  return `
+    <div class="grid-3">
+      <div class="field"><label>Name font</label><select id="cftNameFont">${coverFineTuneFontOptionsHtml(f.nameFont)}</select></div>
+      <div class="field"><label>Text size <span class="note" id="cftNameSizeLabel">${Math.round(f.nameSize)}pt</span></label><input type="range" id="cftNameSize" min="16" max="120" step="1" value="${f.nameSize}"></div>
+      <div class="field"><label>Letter spacing <span class="note" id="cftNameLsLabel">${f.nameLetterSpacing}em</span></label><input type="range" id="cftNameLs" min="0" max="0.4" step="0.01" value="${f.nameLetterSpacing}"></div>
+    </div>
+    <div class="grid-3" style="margin-top:12px;">
+      <div class="field"><label>Subtitle font</label><select id="cftSubFont">${coverFineTuneFontOptionsHtml(f.subFont)}</select></div>
+      <div class="field"><label>Text size <span class="note" id="cftSubSizeLabel">${Math.round(f.subSize)}pt</span></label><input type="range" id="cftSubSize" min="10" max="100" step="1" value="${f.subSize}"></div>
+      <div class="field"><label>Letter spacing <span class="note" id="cftSubLsLabel">${f.subLetterSpacing}em</span></label><input type="range" id="cftSubLs" min="0" max="0.4" step="0.01" value="${f.subLetterSpacing}"></div>
+    </div>
+    <div class="grid-2" style="margin-top:12px;">
+      ${colorPickerFieldHtml('cftColor', 'Text colour', f.color)}
+      <div class="field"><label>Position <span class="note" id="cftPositionLabel">${f.position}mm</span></label><input type="range" id="cftPosition" min="-60" max="60" step="1" value="${f.position}">
+        <span class="note">Moves the name and subtitle up or down together.</span>
+      </div>
+    </div>
+    <button type="button" class="link-btn" id="cftReset" style="margin-top:10px;">Reset to this cover's defaults</button>
+    <span class="note" style="display:block; margin-top:4px;">Sizes are maximums — a long name shrinks automatically to fit.</span>
+  `;
+}
+function wireCoverFineTune(body, actions){
+  const f = activeCoverTextFields();
+  const refresh = ()=>refreshDesignPreviews();
+  const nameFontEl = document.getElementById('cftNameFont');
+  if(nameFontEl) nameFontEl.onchange = e=>{ f.setNameFont(e.target.value); refresh(); };
+  const nameSizeEl = document.getElementById('cftNameSize');
+  if(nameSizeEl) nameSizeEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setNameSize(v); document.getElementById('cftNameSizeLabel').textContent=v+'pt'; refresh(); };
+  const nameLsEl = document.getElementById('cftNameLs');
+  if(nameLsEl) nameLsEl.oninput = e=>{ const v=parseFloat(e.target.value); f.setNameLetterSpacing(v); document.getElementById('cftNameLsLabel').textContent=v+'em'; refresh(); };
+  const subFontEl = document.getElementById('cftSubFont');
+  if(subFontEl) subFontEl.onchange = e=>{ f.setSubFont(e.target.value); refresh(); };
+  const subSizeEl = document.getElementById('cftSubSize');
+  if(subSizeEl) subSizeEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setSubSize(v); document.getElementById('cftSubSizeLabel').textContent=v+'pt'; refresh(); };
+  const subLsEl = document.getElementById('cftSubLs');
+  if(subLsEl) subLsEl.oninput = e=>{ const v=parseFloat(e.target.value); f.setSubLetterSpacing(v); document.getElementById('cftSubLsLabel').textContent=v+'em'; refresh(); };
+  wireColorPickerField('cftColor', v=>{ f.setColor(v); refresh(); });
+  const posEl = document.getElementById('cftPosition');
+  if(posEl) posEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setPosition(v); document.getElementById('cftPositionLabel').textContent=v+'mm'; refresh(); };
+  const resetEl = document.getElementById('cftReset');
+  if(resetEl) resetEl.onclick = ()=>{ f.resetDefaults(); renderDesign(body, actions); };
+}
+// Round, 19 Dec ("redo the Design flow"): Chapters step's "Divider style"
+// picker (point 1 of her spec) replaces the old free colour pickers +
+// transparency/width/height sliders with one 3-way Band choice (Dark/
+// Light/No band) whose actual colour always follows the book's palette —
+// "colours follow palette" in her words. This computes the underlying
+// dividerBandColor/Opacity/Width/Height/NameColor fields the existing
+// render pipeline (dividerPageHtml) already reads, so no page-rendering
+// code needed to change; old saved books keep rendering with whatever
+// style this resolves their backfilled dividerBandStyle ('dark') to.
+const DIVIDER_BAND_PRESETS = {
+  dark:  {opacity:85, useAccentDeep:true},
+  light: {opacity:20, useAccentDeep:false},
+  none:  {opacity:0,  useAccentDeep:true},
+};
+function applyDividerBandStyle(){
+  const s = state.settings;
+  const c = activeColors();
+  const preset = DIVIDER_BAND_PRESETS[s.dividerBandStyle] || DIVIDER_BAND_PRESETS.dark;
+  const bandColor = preset.useAccentDeep ? (c.accentDeep||c.accent) : c.accent;
+  s.dividerBandColor = bandColor;
+  s.dividerBandOpacity = preset.opacity;
+  s.dividerBandWidth = 100;
+  s.dividerBandHeight = 10;
+  s.dividerNameColor = preset.opacity===0 ? (c.accentDeep||c.accent) : contrastText(bandColor);
+}
 function renderDesign(body, actions){
   const s = state.settings;
   if(!s.fonts){ s.fonts = Object.assign({}, DEFAULT_FONTS); if(!s.fontPairing) s.fontPairing = DEFAULT_FONT_PAIRING; }
   if(!s.sizes) s.sizes = Object.assign({}, DEFAULT_SIZES);
   const colors = activeColors();
   const bandText = colors.heading || contrastText(colors.accentDeep || colors.accent);
-  actions.innerHTML = `<button type="button" class="btn secondary small" id="btnExpandAllDesign">Expand all</button> <button type="button" class="btn secondary small" id="btnCollapseAllDesign">Collapse all</button>`;
+  actions.innerHTML = '';
   body.innerHTML = `
     <div class="design-steps" id="designSteps">
       ${DESIGN_STEPS.map((st,i)=>`
@@ -5963,23 +6322,31 @@ function renderDesign(body, actions){
         </button>`).join('')}
     </div>
     <div class="card design-section" data-sec="palette" ${designStepIndex===0?'':'hidden'}>
-      <div class="sec-head" data-toggle="palette">
-        <h3>Colour palette</h3>
-        <button type="button" class="sec-chevron" aria-label="Toggle Colour palette section">▾</button>
-      </div>
-      <div class="sec-body">
-        <p class="hint">Applied to every banner, heading and accent throughout the book.</p>
+      <h3>Colour palette</h3>
+      <p class="hint">Applied to every banner, heading and accent throughout the book — the sample page beside the palettes updates instantly so you can see each one on a real page, no need to go to Preview.</p>
+      <div class="palette-layout">
         <div class="swatches" id="swatchRow">
           ${Object.entries(PRESETS).map(([key,p])=>`
             <button class="swatch ${s.colorScheme===key?'active':''}" data-key="${key}">
               ${paletteMiniPreviewHtml(p.accent, p.heading)}
               <span class="label">${p.name}</span>
             </button>`).join('')}
-          <button class="swatch ${s.colorScheme==='custom'?'active':''}" data-key="custom">
-            ${paletteMiniPreviewHtml(s.customColors.accent, s.customColors.heading, 'customSwatchBand')}
+          <button class="swatch rainbow-swatch ${s.colorScheme==='custom'?'active':''}" data-key="custom">
+            <span class="mini-page rainbow-mini-page">
+              <span class="rainbow-wheel" aria-hidden="true">
+                <span class="rw-dot" style="background:#e8b4bc;"></span>
+                <span class="rw-dot" style="background:#f0c99a;"></span>
+                <span class="rw-dot" style="background:#e3dd8e;"></span>
+                <span class="rw-dot" style="background:#a9cf9f;"></span>
+                <span class="rw-dot" style="background:#9bc6d9;"></span>
+                <span class="rw-dot" style="background:#b9a6d9;"></span>
+              </span>
+            </span>
             <span class="label">Make my own</span>
           </button>
         </div>
+        <div id="paletteSamplePanel">${paletteSamplePageHtml(s.colorScheme, s.colorScheme==='custom')}</div>
+      </div>
         <div class="custom-color-row" id="customColorRow" ${s.colorScheme==='custom'?'':'hidden'}>
           <div class="field" style="max-width:200px; margin-bottom:6px;">
             <label>Your main colour</label>
@@ -5987,510 +6354,238 @@ function renderDesign(body, actions){
           </div>
           <p class="hint" id="customColorHint" style="margin:0;">We'll work out a deeper shade for text, and a heading colour that reads clearly, automatically.</p>
         </div>
-      </div>
     </div>
 
     <div class="card design-section" data-sec="fontpairing" ${designStepIndex===1?'':'hidden'}>
-      <div class="sec-head" data-toggle="fontpairing">
-        <h3>Font pairing ${infoIconHtml('A complete, pre-matched set of fonts for the whole book — pick one to set every font and size below at once. You can still fine-tune any individual font or size further down.')}</h3>
-        <button type="button" class="sec-chevron" aria-label="Toggle Font pairing section">▾</button>
-      </div>
-      <div class="sec-body">
-        <div class="fontpairing-layout">
-          <div class="swatches" id="fontPairingRow">
-            ${Object.entries(FONT_PAIRINGS).map(([key,p])=>`
-              <div class="swatch pairing-swatch ${s.fontPairing===key?'active':''}" data-pairing="${key}" title="${escapeHtml(p.blurb)}" tabindex="0">
-                ${pairingCardPreviewHtml(key, colors, bandText)}
-                <span class="label">${escapeHtml(p.label)}${p.isDefault?'<span class="pairing-default-tag">Default</span>':''}</span>
-                <span class="pairing-blurb">${escapeHtml(p.blurb)}</span>
-                <button type="button" class="pairing-preview-btn" data-preview-pairing="${key}">Preview a full page →</button>
-              </div>`).join('')}
-          </div>
-          <div class="pairing-preview-panel" id="pairingPreviewPanel">
-            ${pairingPreviewPanelInnerHtml(s.fontPairing, colors, bandText, true)}
-          </div>
+      <h3>Font pairing</h3>
+      <p class="hint">Used for your recipes and section pages. Your cover has its own matching fonts.</p>
+      <div class="fontpairing-layout">
+        <div class="swatches" id="fontPairingRow">
+          ${Object.entries(FONT_PAIRINGS).map(([key,p])=>`
+            <div class="swatch pairing-swatch ${s.fontPairing===key?'active':''}" data-pairing="${key}" title="${escapeHtml(p.blurb)}" tabindex="0">
+              ${pairingCardPreviewHtml(key, colors, bandText)}
+              <span class="label">${escapeHtml(p.label)}${p.isDefault?'<span class="pairing-default-tag">Default</span>':''}</span>
+              <span class="pairing-blurb">${escapeHtml(p.blurb)}</span>
+              <button type="button" class="pairing-preview-btn" data-preview-pairing="${key}">Preview a full page →</button>
+            </div>`).join('')}
         </div>
-        ${(() => { const active = FONT_PAIRINGS[s.fontPairing]; return active && active.warning
-          ? `<p class="hint" style="color:var(--sage-deep); margin-top:8px;">⚠ ${escapeHtml(active.warning)}</p>` : ''; })()}
+        <div class="pairing-preview-panel" id="pairingPreviewPanel">
+          ${pairingPreviewPanelInnerHtml(s.fontPairing, colors, bandText, true)}
+        </div>
+      </div>
+      ${(() => { const active = FONT_PAIRINGS[s.fontPairing]; return active && active.warning
+        ? `<p class="hint" style="color:var(--sage-deep); margin-top:8px;">⚠ ${escapeHtml(active.warning)}</p>` : ''; })()}
+      <div class="field" style="margin-top:18px; max-width:320px;">
+        <label>Text size</label>
+        <div class="choice-btns" data-text-size-group>
+          <button type="button" data-val="standard" class="${(!s.textSize||s.textSize==='standard')?'active':''}">Standard</button>
+          <button type="button" data-val="larger" class="${s.textSize==='larger'?'active':''}">Larger</button>
+        </div>
+        <span class="note">"Larger" scales ingredients, method and guest-note text up about 15% for easier reading — headings stay the same size.</span>
       </div>
     </div>
 
     <div class="card design-section" data-sec="cover" ${designStepIndex===2?'':'hidden'}>
-      <div class="sec-head" data-toggle="cover">
-        <h3>Cover ${infoIconHtml("Pick a cover layout, then fill in its photo(s) and styling below. The name, subtitle and optional date you type here are shared across every layout, so switching between them never loses what you've typed.")}</h3>
-        <button type="button" class="sec-chevron" aria-label="Toggle Cover section">▾</button>
-      </div>
-      <div class="sec-body">
-      <div class="cover-template-layout">
+      <h3>Cover</h3>
+      ${!s.coverRoute ? `
+        <p class="hint">How would you like to make your cover?</p>
+        <div class="cover-route-options">
+          <button type="button" class="cover-route-opt" data-route="builder">
+            <div class="cro-title">Design it here</div>
+            <div class="cro-desc">Quick, all in this app — pick a layout, add your photo and names.</div>
+          </button>
+          <button type="button" class="cover-route-opt" data-route="canva">
+            <div class="cro-title">Design in Canva</div>
+            <div class="cro-desc">More freedom with fonts and layout. Needs a free Canva account.</div>
+          </button>
+        </div>
+      ` : `
+        <div class="cover-route-indicator">
+          <span>Building your cover ${s.coverRoute==='canva'?'in Canva':'here in the builder'}.</span>
+          <button type="button" class="link-btn" id="coverRouteSwitch">Switch to ${s.coverRoute==='canva'?'designing here':'Canva'}</button>
+        </div>
         <div class="cover-template-grid" id="coverTemplateGrid">
           ${COVER_TEMPLATES.map(t=>`
-            <button type="button" class="cover-template-opt ${coverTemplateId()===t.id?'active':''}" data-tpl="${t.id}" aria-label="${escapeHtml(t.label)}: ${escapeHtml(t.blurb)}">
-              ${coverTemplateThumbHtml(t.id)}
+            <button type="button" class="cover-template-opt ${coverTemplateId()===t.id?'active':''}" data-tpl="${t.id}" aria-label="${escapeHtml(t.label)}">
+              ${t.id==='cover6' ? coverTemplateThumbHtml('cover6') : (s.coverRoute==='canva' ? coverTemplateThumbHtml(t.id) : coverMiniRenderHtml(t.id, colors))}
               <span class="ctt-label">${escapeHtml(t.label)}</span>
             </button>`).join('')}
         </div>
-        <div class="cover-template-preview-panel" id="coverTemplatePreviewPanel">
-          ${(()=>{ const active = COVER_TEMPLATES.find(t=>t.id===coverTemplateId()) || COVER_TEMPLATES[0];
-            return coverTemplatePreviewPanelInnerHtml(active.id, active.label, active.blurb, true); })()}
-        </div>
-      </div>
-      <div class="panel-photo-layout has-preview">
-        <div>
-          <div class="mini-preview-outer" id="coverMiniPreview"></div>
-          <div class="mini-preview-label">Live preview</div>
-        </div>
-        <div class="field" style="margin-bottom:0;" id="coverPhotoTileCol">
-          <label>Cover photo</label>
-          <div class="upload-tile upload-tile-hero" id="coverUploadTile" ${coverTemplateId()!=='cover1'?'hidden':''}>
-            ${s.coverImage ? `<img src="${s.coverImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`}
-            <input type="file" accept="image/*" id="coverImgInput">
-          </div>
-          <div class="upload-tile upload-tile-hero" id="cover2UploadTile" ${coverTemplateId()!=='cover2'?'hidden':''}>
-            ${s.cover2.image ? `<img src="${s.cover2.image}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`}
-            <input type="file" accept="image/*" id="cover2ImgInput">
-          </div>
-          <div class="upload-tile upload-tile-hero" id="cover3UploadTile" ${coverTemplateId()!=='cover3'?'hidden':''}>
-            ${s.cover3.image ? `<img src="${s.cover3.image}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`}
-            <input type="file" accept="image/*" id="cover3ImgInput">
-          </div>
-          <div class="upload-tile upload-tile-hero" id="cover4UploadTile" ${coverTemplateId()!=='cover4'?'hidden':''}>
-            ${s.cover4.image ? `<img src="${s.cover4.image}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`}
-            <input type="file" accept="image/*" id="cover4ImgInput">
-          </div>
-          <div class="upload-tile upload-tile-hero" id="cover5UploadTile" ${coverTemplateId()!=='cover5'?'hidden':''}>
-            ${s.cover5.image ? `<img src="${s.cover5.image}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`}
-            <input type="file" accept="image/*" id="cover5ImgInput">
-          </div>
-          <div class="upload-tile upload-tile-hero" id="cover6UploadTile" ${coverTemplateId()!=='cover6'?'hidden':''}>
-            ${s.cover6.image ? `<img src="${s.cover6.image}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`}
-            <input type="file" accept="image/*" id="cover6ImgInput">
-          </div>
-          <div class="cover-blank-guide" ${coverTemplateId()!=='cover6'?'hidden':''}>
-            <p class="cover-blank-guide-lead">Your uploaded artwork is used exactly as-is, full page — no name, subtitle or styling is added on top, so there's nothing else to set here.</p>
-            <ul class="cover-blank-guide-list">
-              <li><strong>Size:</strong> A4, 210 × 297&nbsp;mm (2480 × 3508&nbsp;px at 300dpi), full page with no white border.</li>
-              <li><strong>Keep clear of the edges:</strong> leave at least 2&nbsp;cm around any text or detail you care about — the very outer edge can get trimmed or sit in the binding.</li>
-              <li><strong>From Canva:</strong> download it as a JPG or PNG at the highest quality setting (not a PDF), then upload that file on the left.</li>
-            </ul>
-          </div>
-        </div>
-        <div id="coverFieldsCol">
-          <div class="cover-source-indicator" id="coverSourceIndicator" ${coverTemplateId()==='cover6'?'hidden':''}>
-            <span class="cover-source-indicator-text">${coverSourceFor(coverTemplateId())==='canva' ? 'Building this cover in Canva.' : 'Building this cover here in the builder.'}</span>
-            <button type="button" class="link-btn" id="coverSourceChangeBtn">Change</button>
-          </div>
-          <div class="canva-links-card" ${(coverTemplateId()==='cover6' || coverSourceFor(coverTemplateId())!=='canva')?'hidden':''}>
-            <p class="hint" style="margin-top:0;">Canva gives you more room to play with layout, fonts and colour than the builder does here. Open this cover's matching design, swap in your own photo and names, export it, then upload the result on the left.</p>
-            ${(() => { const link = CANVA_COVER_LINKS[coverTemplateId()]; return link ? `<a class="btn secondary small" href="${escapeHtml(link.url)}" target="_blank" rel="noopener">Open "${escapeHtml(link.label)}" in Canva ↗</a>` : ''; })()}
-          </div>
-          <div ${isCurrentCoverFlattened()?'hidden':''}>
-          <div class="grid-2">
-            <div class="field"><label>Name</label><input type="text" id="fBrideName" value="${escapeHtml(s.brideName)}" placeholder="e.g. Margot"></div>
-            <div class="field subtitle-field-with-hint"><label>Subtitle</label>
-              <div class="subtitle-hint-row">
-                <input type="text" id="fSubtitle" value="${escapeHtml(s.subtitle)}">
-                <span class="note subtitle-gap-hint-inline" ${coverTemplateId()==='cover1'?'hidden':''}>Tip: press the spacebar twice between two words (instead of once) to open up an extra gap right there — handy for tucking a letter from the name into it. One space stays a normal word gap; the slider below controls exactly how wide that extra gap is.</span>
-              </div>
-            </div>
-          </div>
-          <div class="grid-2" style="margin-top:8px;">
+
+        ${coverTemplateId()==='cover6' ? `
+          <div class="panel-photo-layout">
             <div class="field" style="margin-bottom:0;">
-              <label><input type="checkbox" id="fCoverDateEnabled" ${s.coverDateEnabled?'checked':''}> Add a date line below the subtitle</label>
-              <input type="text" id="fCoverDate" value="${escapeHtml(s.coverDate||'')}" placeholder="e.g. 2024" style="margin-top:8px; max-width:160px;" ${s.coverDateEnabled?'':'hidden'}>
+              <label>Your cover artwork</label>
+              <div class="upload-tile upload-tile-hero" id="coverFlatUploadTile">
+                ${(()=>{ const img = activeCoverPhotoCfg().image; return img ? `<img src="${img}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`; })()}
+                <input type="file" accept="image/*" id="coverFlatImgInput">
+              </div>
             </div>
-            <div class="field" style="margin-bottom:0;" ${coverTemplateId()!=='cover1'?'hidden':''}>
-              <label>Text placement on cover</label>
-              <select id="fCoverPos">
-                <option value="top" ${s.coverTextPosition==='top'?'selected':''}>Top of page</option>
-                <option value="middle" ${(!s.coverTextPosition||s.coverTextPosition==='middle')?'selected':''}>Middle of page</option>
-                <option value="bottom" ${s.coverTextPosition==='bottom'?'selected':''}>Bottom of page</option>
-              </select>
-            </div>
-          </div>
-          ${fineTuneHtml(`
-          <div class="field" style="margin-top:32px; margin-bottom:0; max-width:260px;" ${coverTemplateId()!=='cover1'?'hidden':''}>
-            <label>Cover image transparency <span class="note" id="coverImageOpacityLabel">${s.coverImageOpacity!=null?s.coverImageOpacity:100}%</span></label>
-            <input type="range" id="fCoverImageOpacity" min="0" max="100" step="1" value="${s.coverImageOpacity!=null?s.coverImageOpacity:100}">
-          </div>
-          <div class="field" style="margin-top:32px; margin-bottom:0; max-width:260px;" ${coverTemplateId()!=='cover2'?'hidden':''}>
-            <label>Cover photo transparency <span class="note" id="cover2ImgOpacityLabel">${s.cover2.imageOpacity}%</span></label>
-            <input type="range" id="cover2ImgOpacity" min="0" max="100" step="1" value="${s.cover2.imageOpacity}">
-          </div>
-          <div class="field" style="margin-top:32px; margin-bottom:0; max-width:260px;" ${coverTemplateId()!=='cover3'?'hidden':''}>
-            <label>Cover photo transparency <span class="note" id="cover3ImgOpacityLabel">${s.cover3.imageOpacity}%</span></label>
-            <input type="range" id="cover3ImgOpacity" min="0" max="100" step="1" value="${s.cover3.imageOpacity}">
-          </div>
-          <div class="field" style="margin-top:32px; margin-bottom:0; max-width:260px;" ${coverTemplateId()!=='cover4'?'hidden':''}>
-            <label>Cover photo transparency <span class="note" id="cover4ImgOpacityLabel">${s.cover4.imageOpacity}%</span></label>
-            <input type="range" id="cover4ImgOpacity" min="0" max="100" step="1" value="${s.cover4.imageOpacity}">
-          </div>
-          <div class="field" style="margin-top:32px; margin-bottom:0; max-width:260px;" ${coverTemplateId()!=='cover5'?'hidden':''}>
-            <label>Cover photo transparency <span class="note" id="cover5ImgOpacityLabel">${s.cover5.imageOpacity}%</span></label>
-            <input type="range" id="cover5ImgOpacity" min="0" max="100" step="1" value="${s.cover5.imageOpacity}">
-          </div>
-          `)}
-          </div>
-        </div>
-      </div>
-
-      ${fineTuneHtml(`
-      <span class="note subtitle-gap-hint" ${(coverTemplateId()==='cover1' && !isCurrentCoverFlattened())?'':'hidden'}>Tip: press the spacebar twice between two words (instead of once) to open up an extra gap right there — handy for tucking a letter from the name into it. One space stays a normal word gap; the slider below controls exactly how wide that extra gap is.</span>
-
-          <div id="cover1Panel" ${(coverTemplateId()!=='cover1' || isCurrentCoverFlattened())?'hidden':''}>
-            <div class="cover1-grid">
-              <div class="cover1-banner-col">
-                ${styleGroupHtml('Banner styling', `
-              ${colorPickerFieldHtml('fBandColor', 'Banner colour', s.coverBandColor||colors.accent)}
-              <div class="field"><label>Transparency <span class="note" id="bandOpacityLabel">${s.coverBandOpacity!=null?s.coverBandOpacity:85}%</span></label>
-                <input type="range" id="fBandOpacity" min="0" max="100" step="1" value="${s.coverBandOpacity!=null?s.coverBandOpacity:85}">
-              </div>
-              <div class="field"><label>Width <span class="note" id="bandWidthLabel">${s.coverBandWidth!=null?s.coverBandWidth:100}%</span></label>
-                <input type="range" id="fBandWidth" min="40" max="100" step="1" value="${s.coverBandWidth!=null?s.coverBandWidth:100}">
-              </div>
-              <div class="field"><label>Height <span class="note" id="bandHeightLabel">${s.coverBandHeight!=null?s.coverBandHeight:16}mm</span></label>
-                <input type="range" id="fBandHeight" min="6" max="150" step="1" value="${s.coverBandHeight!=null?s.coverBandHeight:16}">
-              </div>
-              <span class="note">The band that sits behind the name and subtitle on the cover — 0% transparency is fully see-through, 100% is solid.</span>
-            `, {flash:{scope:'coverMiniPreview', target:'.band'}})}
-          </div>
-          <div class="cover1-namesub-col">
-            <div class="style-group-cols">
-              <div class="cover1-name-date-col">
-                ${styleGroupHtml("Bride's name styling", `
-                  <div class="grid-2">
-                    ${fontRoleFieldHtml('coverName')}
-                    ${colorPickerFieldHtml('fCoverNameColor', "Colour", s.coverNameColor||'#343834')}
-                  </div>
-                  <div class="grid-3">
-                    <div class="field"><label>Letter case</label>
-                      <select id="fCoverNameCase">
-                        <option value="none" ${s.coverNameCase==='none'?'selected':''}>As typed</option>
-                        <option value="upper" ${s.coverNameCase==='upper'?'selected':''}>UPPERCASE</option>
-                        <option value="lower" ${s.coverNameCase==='lower'?'selected':''}>lowercase</option>
-                      </select>
-                    </div>
-                    <div class="field"><label>Letter spacing <span class="note" id="fCoverNameLetterSpacingLabel">${s.coverNameLetterSpacing||0}em</span></label>
-                      <input type="range" id="fCoverNameLetterSpacing" min="0" max="0.4" step="0.01" value="${s.coverNameLetterSpacing||0}">
-                    </div>
-                    <div class="field"><label>Align</label>
-                      <div class="align-btns" data-align-group="fCoverNameAlign">
-                        <button type="button" data-val="left" class="${s.coverNameAlign==='left'?'active':''}" title="Left">◧</button>
-                        <button type="button" data-val="center" class="${(!s.coverNameAlign||s.coverNameAlign==='center')?'active':''}" title="Centre">▤</button>
-                        <button type="button" data-val="right" class="${s.coverNameAlign==='right'?'active':''}" title="Right">◨</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="grid-2" style="margin-top:14px;">
-                    <div class="field"><label>Nudge up/down <span class="note" id="nameOffsetLabel">${s.coverNameOffset!=null?s.coverNameOffset:0}mm</span></label>
-                      <input type="range" id="fNameOffset" min="-30" max="30" step="1" value="${s.coverNameOffset!=null?s.coverNameOffset:0}">
-                    </div>
-                    <div class="field"><label>Nudge left/right <span class="note" id="nameOffsetXLabel">${s.coverNameOffsetX!=null?s.coverNameOffsetX:0}mm</span></label>
-                      <input type="range" id="fNameOffsetX" min="-60" max="60" step="1" value="${s.coverNameOffsetX!=null?s.coverNameOffsetX:0}">
-                    </div>
-                  </div>
-                `, {flash:{scope:'coverMiniPreview', target:'.band .bride-name'}})}
-                ${styleGroupHtml('Date line styling', `
-                  <div class="grid-2">
-                    <div class="field"><label>Font</label>${fontSelectHtml('fCoverDateFont', s.coverDateFont||'jost')}</div>
-                    ${colorPickerFieldHtml('fCoverDateColor', 'Colour', s.coverDateColor||'#343834')}
-                  </div>
-                  <div class="grid-2">
-                    <div class="field"><label>Font size <span class="note" id="fCoverDateSizeLabel">${s.coverDateSize||13}pt</span></label>
-                      <input type="range" id="fCoverDateSize" min="8" max="90" step="1" value="${s.coverDateSize||13}">
-                    </div>
-                    <div class="field"><label>Align</label>
-                      <div class="align-btns" data-align-group="fCoverDateAlign">
-                        <button type="button" data-val="left" class="${s.coverDateAlign==='left'?'active':''}" title="Left">◧</button>
-                        <button type="button" data-val="center" class="${(!s.coverDateAlign||s.coverDateAlign==='center')?'active':''}" title="Centre">▤</button>
-                        <button type="button" data-val="right" class="${s.coverDateAlign==='right'?'active':''}" title="Right">◨</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="grid-2" style="margin-top:14px;">
-                    <div class="field"><label>Letter case</label>
-                      <select id="fCoverDateCase">
-                        <option value="upper" ${s.coverDateCase==='upper'?'selected':''}>UPPERCASE</option>
-                        <option value="none" ${(!s.coverDateCase||s.coverDateCase==='none')?'selected':''}>As typed</option>
-                        <option value="lower" ${s.coverDateCase==='lower'?'selected':''}>lowercase</option>
-                      </select>
-                    </div>
-                    <div class="field"><label>Letter spacing <span class="note" id="fCoverDateLetterSpacingLabel">${s.coverDateLetterSpacing!=null?s.coverDateLetterSpacing:0.05}em</span></label>
-                      <input type="range" id="fCoverDateLetterSpacing" min="0" max="0.4" step="0.01" value="${s.coverDateLetterSpacing!=null?s.coverDateLetterSpacing:0.05}">
-                    </div>
-                  </div>
-                  <div class="grid-2" style="margin-top:14px;">
-                    <div class="field"><label>Nudge up/down <span class="note" id="fCoverDateOffsetYLabel">${s.coverDateOffsetY||0}mm</span></label>
-                      <input type="range" id="fCoverDateOffsetY" min="-30" max="30" step="1" value="${s.coverDateOffsetY||0}">
-                    </div>
-                  </div>
-                `, {flash:{scope:'coverMiniPreview', target:'.cover-date'}})}
-              </div>
-              ${styleGroupHtml('Subtitle styling', `
-                <div class="grid-2">
-                  ${fontRoleFieldHtml('coverSubtitle')}
-                  ${colorPickerFieldHtml('fCoverSubColor', 'Colour', s.coverSubtitleColor||'#343834')}
-                </div>
-                <div class="grid-3">
-                  <div class="field"><label>Letter case</label>
-                    <select id="fCoverSubCase">
-                      <option value="none" ${s.coverSubtitleCase==='none'?'selected':''}>As typed</option>
-                      <option value="upper" ${(!s.coverSubtitleCase||s.coverSubtitleCase==='upper')?'selected':''}>UPPERCASE</option>
-                      <option value="lower" ${s.coverSubtitleCase==='lower'?'selected':''}>lowercase</option>
-                    </select>
-                  </div>
-                  <div class="field"><label>Letter spacing <span class="note" id="fCoverSubLetterSpacingLabel">${s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.35}em</span></label>
-                    <input type="range" id="fCoverSubLetterSpacing" min="0" max="0.4" step="0.01" value="${s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.35}">
-                  </div>
-                  <div class="field"><label>Align</label>
-                    <div class="align-btns" data-align-group="fCoverSubAlign">
-                      <button type="button" data-val="left" class="${s.coverSubtitleAlign==='left'?'active':''}" title="Left">◧</button>
-                      <button type="button" data-val="center" class="${(!s.coverSubtitleAlign||s.coverSubtitleAlign==='center')?'active':''}" title="Centre">▤</button>
-                      <button type="button" data-val="right" class="${s.coverSubtitleAlign==='right'?'active':''}" title="Right">◨</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="grid-2" style="margin-top:14px;">
-                  <div class="field"><label>Nudge up/down <span class="note" id="subtitleOffsetLabel">${s.coverSubtitleOffset!=null?s.coverSubtitleOffset:0}mm</span></label>
-                    <input type="range" id="fSubtitleOffset" min="-30" max="30" step="1" value="${s.coverSubtitleOffset!=null?s.coverSubtitleOffset:0}">
-                  </div>
-                  <div class="field"><label>Nudge left/right <span class="note" id="subtitleOffsetXLabel">${s.coverSubtitleOffsetX!=null?s.coverSubtitleOffsetX:0}mm</span></label>
-                    <input type="range" id="fSubtitleOffsetX" min="-60" max="60" step="1" value="${s.coverSubtitleOffsetX!=null?s.coverSubtitleOffsetX:0}">
-                  </div>
-                </div>
-                <div class="grid-2" style="margin-top:14px;">
-                  <div class="field"><label>Nudge name &amp; subtitle together <span class="note" id="bandOffsetLabel">${s.coverBandOffset!=null?s.coverBandOffset:0}mm</span></label>
-                    <input type="range" id="fBandOffset" min="-60" max="60" step="1" value="${s.coverBandOffset!=null?s.coverBandOffset:0}">
-                  </div>
-                  <div class="field"><label>Space between name &amp; subtitle <span class="note" id="nameGapLabel">${s.coverNameGap!=null?s.coverNameGap:6}mm</span></label>
-                    <input type="range" id="fNameGap" min="0" max="40" step="1" value="${s.coverNameGap!=null?s.coverNameGap:6}">
-                  </div>
-                </div>
-                <span class="note">Nudges move the name/subtitle independently on top of the position above; the pair above moves both as one unit and sets the room between them.</span>
-                <div class="field" style="margin-top:16px;">
-                  <label>Subtitle double-space gap width <span class="note" id="subtitleGapWidthLabel">${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em</span></label>
-                  <input type="range" id="fSubtitleGapWidth" min="0.3" max="4" step="0.1" value="${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}">
-                </div>
-              `, {flash:{scope:'coverMiniPreview', target:'.band .subtitle'}})}
+            <div class="cover-blank-guide">
+              <p class="cover-blank-guide-lead">Your uploaded artwork is used exactly as-is, full page — no name, subtitle or styling is added on top, so there's nothing else to set here.</p>
+              <ul class="cover-blank-guide-list">
+                <li><strong>Size:</strong> A4, 210 × 297&nbsp;mm (2480 × 3508&nbsp;px at 300dpi), full page with no white border.</li>
+                <li><strong>Keep clear of the edges:</strong> leave at least 2&nbsp;cm around any text or detail you care about — the very outer edge can get trimmed or sit in the binding.</li>
+                <li><strong>From Canva:</strong> download it as a JPG or PNG at the highest quality setting (not a PDF), then upload it here.</li>
+              </ul>
             </div>
           </div>
-        </div>
-      </div>
-
-      <div id="cover2Panel" ${(coverTemplateId()!=='cover2' || isCurrentCoverFlattened())?'hidden':''}>
-        ${coverPanelCover2Html(s)}
-      </div>
-      <div id="cover3Panel" ${(coverTemplateId()!=='cover3' || isCurrentCoverFlattened())?'hidden':''}>
-        ${coverPanelCover3Html(s, colors)}
-      </div>
-      <div id="cover4Panel" ${(coverTemplateId()!=='cover4' || isCurrentCoverFlattened())?'hidden':''}>
-        ${coverPanelCover4Html(s)}
-      </div>
-      <div id="cover5Panel" ${(coverTemplateId()!=='cover5' || isCurrentCoverFlattened())?'hidden':''}>
-        ${coverPanelCover5Html(s)}
-      </div>
-      `)}
-
-      </div>
+        ` : s.coverRoute==='canva' ? `
+          <div class="canva-3step-card">
+            <div class="c3s-step">
+              <span class="c3s-num">1</span>
+              <div><div class="c3s-title">Open your design in Canva</div>
+                ${(() => { const link = CANVA_COVER_LINKS[coverTemplateId()]; return link ? `<a class="btn accent small" href="${escapeHtml(link.url)}" target="_blank" rel="noopener">Open "${escapeHtml(link.label)}" in Canva ↗</a>` : `<p class="hint" style="margin:0;">Open this layout's design in Canva, and swap in your own photo and names.</p>`; })()}
+              </div>
+            </div>
+            <div class="c3s-step">
+              <span class="c3s-num">2</span>
+              <div><div class="c3s-title">Download it</div>
+                <p class="hint" style="margin:0;">Download as a PNG or PDF, at A4 size — 210 × 297&nbsp;mm (2480 × 3508&nbsp;px at 300dpi) — keeping text clear of the outer 2cm, which can get trimmed.</p>
+              </div>
+            </div>
+            <div class="c3s-step">
+              <span class="c3s-num">3</span>
+              <div style="flex:1;"><div class="c3s-title">Upload it here</div>
+                <div class="upload-tile upload-tile-hero" id="coverFlatUploadTile">
+                  ${(()=>{ const img = activeCoverPhotoCfg().image; return img ? `<img src="${img}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`; })()}
+                  <input type="file" accept="image/*" id="coverFlatImgInput">
+                </div>
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="panel-photo-layout has-preview">
+            <div>
+              <div class="mini-preview-outer" id="coverMiniPreview"></div>
+              <div class="mini-preview-label">Live preview</div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Cover photo</label>
+              <div class="upload-tile upload-tile-hero" id="coverFlatUploadTile">
+                ${(()=>{ const img = activeCoverPhotoCfg().image; return img ? `<img src="${img}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`; })()}
+                <input type="file" accept="image/*" id="coverFlatImgInput">
+              </div>
+            </div>
+            <div>
+              <div class="grid-2">
+                <div class="field"><label>Name</label><input type="text" id="fBrideName" value="${escapeHtml(s.brideName)}" placeholder="e.g. Margot"></div>
+                <div class="field"><label>Subtitle</label><input type="text" id="fSubtitle" value="${escapeHtml(s.subtitle)}"></div>
+              </div>
+              <div class="field" style="margin-bottom:0; margin-top:8px;">
+                <label><input type="checkbox" id="fCoverDateEnabled" ${s.coverDateEnabled?'checked':''}> Add a date line below the subtitle</label>
+                <input type="text" id="fCoverDate" value="${escapeHtml(s.coverDate||'')}" placeholder="e.g. 2024" style="margin-top:8px; max-width:160px;" ${s.coverDateEnabled?'':'hidden'}>
+              </div>
+              ${fineTuneHtml(coverFineTuneHtml())}
+            </div>
+          </div>
+        `}
+      `}
     </div>
 
     <div class="card design-section" data-sec="intro" ${designStepIndex===3?'':'hidden'}>
-      <div class="sec-head" data-toggle="intro">
-        <h3>Intro page ${infoIconHtml("An optional page after the cover and contents — handy for cooking tips, a welcome note, a dedication, or a memory. Leave the body empty and clear the title to skip the heading. Leave both the image and body empty to skip this page entirely. The preview always shows something so you can see the shape of the page, even before it's filled in.")}</h3>
-        <button type="button" class="sec-chevron" aria-label="Toggle Intro page section">▾</button>
-      </div>
-      <div class="sec-body">
+      <h3>Intro page</h3>
+      <label class="row" style="gap:8px; cursor:pointer; margin-bottom:${s.introEnabled?'16px':'0'};">
+        <input type="checkbox" id="fIntroEnabled" ${s.introEnabled?'checked':''}>
+        Add a page for a dedication or welcome
+      </label>
+      <div id="introFieldsWrap" ${s.introEnabled?'':'hidden'}>
       <div class="panel-photo-layout has-preview">
         <div>
-          <div class="field" style="margin-bottom:8px;" data-flash-scope="introMiniPreview" data-flash-target=".intro-img"><label>Image (optional)</label>
+          <div class="field" style="margin-bottom:8px;"><label>Photo (optional)</label>
             <div class="upload-tile upload-tile-hero" id="introUploadTile">
-              ${s.introImage ? `<img src="${s.introImage}">${repositionButtonHtml()}` : `<span>Click or drop a photo</span>`}
+              ${s.introImage ? `<img src="${s.introImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`}
               <input type="file" accept="image/*" id="introImgInput">
             </div>
           </div>
-          <span class="note" style="display:block; max-width:calc(210mm * var(--mp-scale) / 2); margin:0 auto; text-align:center;">Shown centred above the title/body text — handy for a dedication page with a photo and a short quote. Crops to an upright 3:4 frame — use Reposition to choose what shows.</span>
+          <span class="note" style="display:block; max-width:calc(210mm * var(--mp-scale) / 2); margin:0 auto; text-align:center;">Crops to an upright 3:4 frame — use Reposition to choose what shows.</span>
         </div>
         <div>
           <div class="mini-preview-outer" id="introMiniPreview"></div>
           <div class="mini-preview-label">Live preview</div>
         </div>
         <div>
-          <div class="grid-2">
-            <div class="field" data-flash-scope="introMiniPreview" data-flash-target=".sec-h"><label>Title (optional)</label><input type="text" id="fIntroTitle" value="${escapeHtml(s.introTitle)}"></div>
-            <div class="field"><label>Starting page number</label><input type="number" id="fStartPage" value="${s.startPageNumber}" min="1"></div>
-          </div>
-          <div class="field" data-flash-scope="introMiniPreview" data-flash-target=".pg-intro"><label>Content placement</label>
-            <select id="fIntroPlacement">
-              <option value="top-center" ${(!s.introPlacement||s.introPlacement==='top-center')?'selected':''}>Top of page & centred</option>
-              <option value="top-left" ${s.introPlacement==='top-left'?'selected':''}>Top of page and left</option>
-              <option value="middle-center" ${s.introPlacement==='middle-center'?'selected':''}>Middle of page & centred</option>
-            </select>
-          </div>
-          <div class="field" data-flash-scope="introMiniPreview" data-flash-target="p"><label>Body text</label><textarea id="fIntroBody" style="min-height:120px;" placeholder="Type a quote, special verse, or dedication here below your photo.">${escapeHtml(s.introBody)}</textarea></div>
-          <p class="hint" style="margin-top:28px;">Font for this page's body text — also used for the Contents page's prose, if it has any.</p>
-          ${fontRoleFieldHtml('proseText', {scope:'introMiniPreview', target:'p'})}
+          <div class="field"><label>Title (optional)</label><input type="text" id="fIntroTitle" value="${escapeHtml(s.introTitle)}"></div>
+          <div class="field"><label>Text (optional)</label><textarea id="fIntroBody" style="min-height:140px;" placeholder="Type a quote, special verse, or dedication here below your photo.">${escapeHtml(s.introBody)}</textarea></div>
         </div>
       </div>
       </div>
     </div>
 
     <div class="card design-section" data-sec="contents" ${designStepIndex===3?'':'hidden'}>
-      <div class="sec-head" data-toggle="contents">
-        <h3>Contents page ${infoIconHtml('Optionally add a photo strip down the side of the Contents page. The preview shows sample entries so you can see the title and list styling as you edit it.')}</h3>
-        <button type="button" class="sec-chevron" aria-label="Toggle Contents page section">▾</button>
-      </div>
-      <div class="sec-body">
+      <h3>Contents page</h3>
       <div class="panel-photo-layout has-preview">
-        <div class="field" style="margin-bottom:0;" data-flash-scope="contentsMiniPreview" data-flash-target=".contents-strip">
-          <label>Side images (optional)</label>
-          <div class="contents-strip-list" id="contentsStripList"></div>
-          <p class="hint" style="margin-top:8px; max-width:220px;">Add one photo per Contents page, in the order they should appear. If the list runs onto more pages than you've added photos for, the last photo repeats.</p>
+        <div class="field" style="margin-bottom:0;">
+          <label>Photo beside the list (optional)</label>
+          <div class="upload-tile upload-tile-hero" id="contentsUploadTile">
+            ${(()=>{ const item=(s.contentsStripImages||[])[0]; return item ? `<img src="${item.image}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`; })()}
+            <input type="file" accept="image/*" id="contentsImgInput">
+          </div>
+          <span class="note" style="display:block; margin-top:8px; max-width:200px;">Repeats on every Contents page, if the list runs onto more than one.</span>
         </div>
         <div>
           <div class="mini-preview-outer" id="contentsMiniPreview"></div>
           <div class="mini-preview-label">Sample entries</div>
         </div>
-        <div>
-          <div class="field" data-flash-scope="contentsMiniPreview" data-flash-target=".contents-strip"><label>Image transparency <span class="note" id="contentsStripOpacityLabel">${s.contentsStripOpacity!=null?s.contentsStripOpacity:100}%</span></label>
-            <input type="range" id="fContentsStripOpacity" min="0" max="100" step="1" value="${s.contentsStripOpacity!=null?s.contentsStripOpacity:100}">
-            <span class="note">100% is a normal photo, lower values fade it toward transparent.</span>
-          </div>
-          <p class="hint" style="margin-top:28px;">Font for this page's title.</p>
-          ${fontRoleFieldHtml('contentsTitle', {scope:'contentsMiniPreview', target:'.toc-title'})}
-          <p class="hint" style="margin-top:28px;">Word for "Contents" — change this if your book is in another language (also used for the "continued" label if the list runs onto extra pages).</p>
-          <div class="field" data-flash-scope="contentsMiniPreview" data-flash-target=".toc-title"><label>Contents heading</label><input type="text" id="fLabelContents" value="${escapeHtml(s.labelContents||'Contents')}"></div>
-        </div>
-      </div>
       </div>
     </div>
 
     <div class="card design-section" data-sec="recipe" ${designStepIndex===3?'':'hidden'}>
-      <div class="sec-head" data-toggle="recipe">
-        <h3>Recipe pages ${infoIconHtml("Hover over any card below to see the part of the sample recipe it controls — the preview isn't one of your real recipes, it's just there to show how everything looks together.")}</h3>
-        <button type="button" class="sec-chevron" aria-label="Toggle Recipe pages section">▾</button>
-      </div>
-      <div class="sec-body">
-      <div class="recipe-connect-wrap" id="recipeConnectWrap">
-        <div class="preview-fields-row">
-          <div>
-            <div class="mini-preview-outer" id="recipeMiniPreview"></div>
-            <div class="mini-preview-label">Sample recipe</div>
-            <p class="hint" style="margin-top:10px; max-width:calc(210mm * var(--mp-scale)); font-size:12px;">Choose or change the layout of each individual recipe by clicking on the recipe in the Recipes section.</p>
-            <div class="style-group recipe-wording-group" style="margin-top:16px; width:calc(210mm * var(--mp-scale)); box-sizing:border-box;">
-              <h4>Wording</h4>
-              <p class="hint" style="margin-top:0;">Wording used on every recipe page — change these if your book is in another language.</p>
-              <div class="grid-2">
-                <div class="field"><label>Word for "Method"</label><input type="text" id="fLabelMethod" value="${escapeHtml(s.labelMethod||'Method')}"></div>
-                <div class="field"><label>Word for "Ingredients"</label><input type="text" id="fLabelIngredients" value="${escapeHtml(s.labelIngredients||'Ingredients')}"></div>
-              </div>
-              <div class="grid-2">
-                <div class="field"><label>Word for "Serves"</label><input type="text" id="fLabelServes" value="${escapeHtml(s.labelServes||'Serves')}">
-                  <span class="note" data-serves-hint>Shown before the number of servings, e.g. "${escapeHtml(s.labelServes||'Serves')} 4".</span>
-                </div>
-                <div class="field"><label>Phrase for "with love"</label><input type="text" id="fLabelWithLove" value="${escapeHtml(s.labelWithLove||'with love')}">
-                  <span class="note" data-withlove-hint>Shown before the contributor's name, e.g. "${escapeHtml(s.labelWithLove||'with love')}, Grandma Jo".</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="pf-fields recipe-connect-fields">
-            <div class="style-group" id="rcCardBanner" data-flash-scope="recipeMiniPreview" data-flash-target=".recipe-band">
-              <h4>Banner height</h4>
-              <div class="banner-height-row">
-                <div class="field" style="margin-bottom:0;"><label>Height <span class="note" id="recipeBandHeightLabel">${s.recipeBandHeight!=null?s.recipeBandHeight:30}mm</span></label>
-                  <input type="range" id="fRecipeBandHeight" min="12" max="30" step="1" value="${s.recipeBandHeight!=null?s.recipeBandHeight:30}">
-                </div>
-                <span class="note banner-height-hint">The space reserved for the banner at the top of every recipe page stays the same — a shorter banner<br>just leaves plain white space above it, with the recipe name centred in the coloured strip.</span>
-              </div>
-            </div>
-            <div class="style-group" id="rcCardName" data-flash-scope="recipeMiniPreview" data-flash-target=".recipe-band h2">
-              ${fontRoleFieldHtml('recipeNames')}
-            </div>
-            <div class="style-group" id="rcCardHeadings" data-flash-scope="recipeMiniPreview" data-flash-target=".sec-h">
-              ${fontRoleFieldHtml('sectionHeadings')}
-            </div>
-            <div class="style-group" id="rcCardLists" data-flash-scope="recipeMiniPreview" data-flash-target=".ing-list li">
-              ${fontRoleFieldHtml('listText')}
-            </div>
-            <div class="style-group" id="rcCardSignature" data-flash-scope="recipeMiniPreview" data-flash-target=".qb-sign">
-              <h4>Signature &amp; guest note font</h4>
-              ${fontRoleFieldHtml('signature')}
-            </div>
+      <h3>Recipe pages</h3>
+      <div class="panel-photo-layout">
+        <div>
+          <div class="mini-preview-outer" id="recipeMiniPreview"></div>
+          <div class="mini-preview-label">Sample recipe</div>
+          <p class="hint" style="margin-top:10px; max-width:calc(210mm * var(--mp-scale)); font-size:12px;">Choose or change the layout of each individual recipe by clicking on the recipe in the Recipes section.</p>
+        </div>
+        <div>
+          <div class="field"><label>Sign-off phrase</label><input type="text" id="fLabelWithLove" value="${escapeHtml(s.labelWithLove||'with love')}">
+            <span class="note" data-withlove-hint>Shown before the contributor's name, e.g. "${escapeHtml(s.labelWithLove||'with love')}, Grandma Jo". Any recipe can use its own phrase instead — set that in the Recipes tab.</span>
           </div>
         </div>
       </div>
-      </div>
     </div>
 
-    <div class="card design-section" data-sec="divider" ${designStepIndex===3?'':'hidden'}>
-      <div class="sec-head" data-toggle="divider">
-        <h3>Category divider page ${infoIconHtml("Every category gets its own divider page before its recipes, with the banner and category name shown here. The preview shows a stand-in category name — the banner can be moved just like the one on the cover.")} <span style="font-weight:400; font-size:13px; color:var(--muted); text-transform:none; letter-spacing:normal;">(Pick/add categories below this section)</span></h3>
-        <button type="button" class="sec-chevron" aria-label="Toggle Category divider page section">▾</button>
-      </div>
-      <div class="sec-body">
+    <div class="card design-section" data-sec="divider" ${designStepIndex===4?'':'hidden'}>
+      <h3>Chapter dividers</h3>
+      <p class="hint">Applies once to every chapter's divider page — colours follow your palette.</p>
       <div class="preview-fields-row">
         <div>
           <div class="mini-preview-outer" id="dividerMiniPreview"></div>
           <div class="mini-preview-label">Sample category</div>
         </div>
         <div class="pf-fields">
-          <div class="inline-field-row">
-            <div class="field" data-flash-scope="dividerMiniPreview" data-flash-target=".pg-divider"><label>Text placement on divider page</label>
-              <select id="fDividerPos">
-                <option value="top" ${s.dividerTextPosition==='top'?'selected':''}>Top of page</option>
-                <option value="middle" ${s.dividerTextPosition==='middle'?'selected':''}>Middle of page</option>
-                <option value="bottom" ${(!s.dividerTextPosition||s.dividerTextPosition==='bottom')?'selected':''}>Bottom of page</option>
-              </select>
-            </div>
-            <div class="field" data-flash-scope="dividerMiniPreview" data-flash-target=".div-band"><label>Banner colour</label><input type="color" id="fDividerBandColor" value="${s.dividerBandColor||'#1e1c14'}"></div>
-            <div class="field" data-flash-scope="dividerMiniPreview" data-flash-target=".div-band h2"><label>Category name text colour</label><input type="color" id="fDividerNameColor" value="${s.dividerNameColor||'#faf6ed'}"></div>
-          </div>
-          <div class="field" data-flash-scope="dividerMiniPreview" data-flash-target=".div-band"><label>Banner transparency <span class="note" id="dividerBandOpacityLabel">${s.dividerBandOpacity!=null?s.dividerBandOpacity:38}%</span></label>
-            <input type="range" id="fDividerBandOpacity" min="0" max="100" step="1" value="${s.dividerBandOpacity!=null?s.dividerBandOpacity:38}">
-          </div>
-          <div class="grid-2" data-flash-scope="dividerMiniPreview" data-flash-target=".div-band">
-            <div class="field"><label>Banner width <span class="note" id="dividerBandWidthLabel">${s.dividerBandWidth!=null?s.dividerBandWidth:100}%</span></label>
-              <input type="range" id="fDividerBandWidth" min="40" max="100" step="1" value="${s.dividerBandWidth!=null?s.dividerBandWidth:100}">
-            </div>
-            <div class="field"><label>Banner height <span class="note" id="dividerBandHeightLabel">${s.dividerBandHeight!=null?s.dividerBandHeight:10}mm</span></label>
-              <input type="range" id="fDividerBandHeight" min="6" max="60" step="1" value="${s.dividerBandHeight!=null?s.dividerBandHeight:10}">
+          <div class="field">
+            <label>Band</label>
+            <div class="choice-btns" data-divider-band-group>
+              <button type="button" data-val="dark" class="${(!s.dividerBandStyle||s.dividerBandStyle==='dark')?'active':''}">Dark</button>
+              <button type="button" data-val="light" class="${s.dividerBandStyle==='light'?'active':''}">Light</button>
+              <button type="button" data-val="none" class="${s.dividerBandStyle==='none'?'active':''}">No band</button>
             </div>
           </div>
-          <span class="note">The band that sits behind the category name — 0% transparency is fully see-through, 100% is solid.</span>
-          <label class="row" style="font-size:13px; gap:8px; cursor:pointer; margin-top:10px;">
-            <input type="checkbox" id="fShowDividerNum" ${s.showDividerPageNumbers?'checked':''}>
-            Print page numbers on category divider pages
-          </label>
-          <p class="hint" style="margin-top:28px;">Font for the category name.</p>
-          ${fontRoleFieldHtml('categoryDivider', {scope:'dividerMiniPreview', target:'.div-band h2'})}
+          <div class="field">
+            <label>Text position</label>
+            <div class="choice-btns" data-divider-pos-group>
+              <button type="button" data-val="top" class="${s.dividerTextPosition==='top'?'active':''}">Top</button>
+              <button type="button" data-val="middle" class="${s.dividerTextPosition==='middle'?'active':''}">Middle</button>
+              <button type="button" data-val="bottom" class="${(!s.dividerTextPosition||s.dividerTextPosition==='bottom')?'active':''}">Bottom</button>
+            </div>
+          </div>
         </div>
-      </div>
       </div>
     </div>
 
-    <div class="grid-2-1" style="margin-top:18px;">
-    <div class="card" ${designStepIndex===3?'':'hidden'}>
-      <div class="row" style="justify-content:space-between; align-items:baseline;">
-        <h3 style="margin-bottom:0;">Categories</h3>
-        <button type="button" class="btn secondary small" id="btnResetSizes">Reset all font sizes</button>
-      </div>
-      <p class="hint">Order recipe sections and dividers will appear in. Empty categories (no recipes assigned) are skipped automatically — no need to delete them. Each category can have its own divider-page photo — 📷 to upload your own, or tap one of the two sample photos alongside it (hover a photo first to see it bigger).</p>
-      <div class="category-preview-panel" id="categoryPreviewPanel"><div class="cp-placeholder">Hover a photo to preview it bigger</div></div>
+    <div class="card design-section" data-sec="categories" ${designStepIndex===4?'':'hidden'}>
+      <h3>Chapters</h3>
+      <p class="hint">Order recipe sections and dividers will appear in. Empty chapters (no recipes assigned yet) are greyed out and skipped automatically — no need to delete them. Click a chapter's photo to upload your own or pick a sample; drag ☰ or use the arrows to reorder.</p>
       <div class="category-list" id="categoryList"></div>
       <div class="row" style="margin-top:12px; gap:8px; flex-wrap:wrap;">
-        <button class="btn secondary small" id="btnAddCategory">+ Add category</button>
+        <button class="btn secondary small" id="btnAddCategory">+ Add chapter</button>
         <span class="spacer"></span>
         <button type="button" class="btn secondary small" id="btnLoadCatsEn">Load default English categories</button>
         <button type="button" class="btn secondary small" id="btnLoadCatsAfr">Load default Afrikaans categories</button>
       </div>
       <span class="hint" style="display:block; margin-top:8px;">Replaces this whole list with the full default set in the language you pick, instead of adding all 12 by hand — handy when starting an Afrikaans book. Any recipe already using a category that isn't in the new list keeps that category and still gets its own section when the book is compiled; it just won't be in this list to reorder or add a divider photo to until you add it back.</span>
-    </div>
-
-    <div class="card" ${designStepIndex===3?'':'hidden'}>
-      <h3>Full-page inserts</h3>
-      <p class="hint">A full page just for a photo collage or a single full-page photo — a memory photo, a wedding picture, or a scan of a handwritten recipe or keepsake. Pick which category it belongs to and exactly which recipe it should come after (or place it right at the start of the category); the actual photos get added afterwards by clicking the page itself in Preview.</p>
-      <div class="page-insert-list" id="pageInsertList"></div>
-      <button class="btn secondary small" id="btnAddPageInsert" style="margin-top:12px;">+ Add full-page insert</button>
-    </div>
     </div>
 
     <div class="design-step-next-row">
@@ -6500,213 +6595,66 @@ function renderDesign(body, actions){
         : `<button type="button" class="btn accent" id="designStepNext">Done — continue to Recipes →</button>`}
     </div>
   `;
+  applyDividerBandStyle();
+  // Cover-grid thumbnails (coverMiniRenderHtml) carry the same
+  // .cover-fit-name/.cover-fit-sub classes as every other cover render, so
+  // they need the same autofit pass once they're actually in the live DOM.
+  fitCoverText(document.getElementById('coverTemplateGrid') || body);
 
-  document.getElementById('fBrideName').oninput = e=>{ s.brideName=e.target.value; renderSidebarStats(); refreshDesignPreviews(); };
-  document.getElementById('fSubtitle').oninput = e=>{ s.subtitle=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fSubtitleGapWidth').oninput = e=>{
-    s.subtitleGapWidth = parseFloat(e.target.value||'1.3');
-    document.getElementById('subtitleGapWidthLabel').textContent = s.subtitleGapWidth+'em';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fIntroTitle').oninput = e=>{ s.introTitle=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fIntroBody').oninput = e=>{ s.introBody=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fIntroPlacement').onchange = e=>{ s.introPlacement=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fLabelContents').oninput = e=>{ s.labelContents=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fLabelIngredients').oninput = e=>{ s.labelIngredients=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fLabelMethod').oninput = e=>{ s.labelMethod=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fLabelServes').oninput = e=>{
-    s.labelServes=e.target.value;
-    document.querySelectorAll('[data-serves-hint]').forEach(el=>{ el.textContent = `Shown before the number of servings, e.g. "${e.target.value||'Serves'} 4".`; });
-    refreshDesignPreviews();
-  };
-  document.getElementById('fLabelWithLove').oninput = e=>{
+  document.getElementById('fBrideName') && (document.getElementById('fBrideName').oninput = e=>{ s.brideName=e.target.value; renderSidebarStats(); refreshDesignPreviews(); });
+  document.getElementById('fSubtitle') && (document.getElementById('fSubtitle').oninput = e=>{ s.subtitle=e.target.value; refreshDesignPreviews(); });
+  document.getElementById('fIntroTitle') && (document.getElementById('fIntroTitle').oninput = e=>{ s.introTitle=e.target.value; refreshDesignPreviews(); });
+  document.getElementById('fIntroBody') && (document.getElementById('fIntroBody').oninput = e=>{ s.introBody=e.target.value; refreshDesignPreviews(); });
+  document.getElementById('fIntroEnabled') && (document.getElementById('fIntroEnabled').onchange = e=>{
+    s.introEnabled = e.target.checked;
+    renderDesign(body, actions);
+  });
+  document.getElementById('fLabelWithLove') && (document.getElementById('fLabelWithLove').oninput = e=>{
     s.labelWithLove=e.target.value;
-    document.querySelectorAll('[data-withlove-hint]').forEach(el=>{ el.textContent = `Shown before the contributor's name, e.g. "${e.target.value||'with love'}, Grandma Jo".`; });
+    document.querySelectorAll('[data-withlove-hint]').forEach(el=>{ el.textContent = `Shown before the contributor's name, e.g. "${e.target.value||'with love'}, Grandma Jo". Any recipe can use its own phrase instead — set that in the Recipes tab.`; });
     refreshDesignPreviews();
-  };
-  document.getElementById('fStartPage').oninput = e=>{ s.startPageNumber=parseInt(e.target.value||'1',10); renderSidebarStats(); };
-  document.getElementById('fShowDividerNum').onchange = e=>{ s.showDividerPageNumbers=e.target.checked; };
-  document.getElementById('fCoverPos').onchange = e=>{ s.coverTextPosition=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fBandOffset').oninput = e=>{
-    s.coverBandOffset = parseInt(e.target.value||'0',10);
-    document.getElementById('bandOffsetLabel').textContent = s.coverBandOffset+'mm';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fNameGap').oninput = e=>{
-    s.coverNameGap = parseInt(e.target.value||'6',10);
-    document.getElementById('nameGapLabel').textContent = s.coverNameGap+'mm';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fNameOffset').oninput = e=>{
-    s.coverNameOffset = parseInt(e.target.value||'0',10);
-    document.getElementById('nameOffsetLabel').textContent = s.coverNameOffset+'mm';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fSubtitleOffset').oninput = e=>{
-    s.coverSubtitleOffset = parseInt(e.target.value||'0',10);
-    document.getElementById('subtitleOffsetLabel').textContent = s.coverSubtitleOffset+'mm';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fNameOffsetX').oninput = e=>{
-    s.coverNameOffsetX = parseInt(e.target.value||'0',10);
-    document.getElementById('nameOffsetXLabel').textContent = s.coverNameOffsetX+'mm';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fSubtitleOffsetX').oninput = e=>{
-    s.coverSubtitleOffsetX = parseInt(e.target.value||'0',10);
-    document.getElementById('subtitleOffsetXLabel').textContent = s.coverSubtitleOffsetX+'mm';
-    refreshDesignPreviews();
-  };
-  wireColorPickerField('fBandColor', v=>{ s.coverBandColor=v; refreshDesignPreviews(); });
-  document.getElementById('fBandWidth').oninput = e=>{
-    s.coverBandWidth = parseInt(e.target.value||'100',10);
-    document.getElementById('bandWidthLabel').textContent = s.coverBandWidth+'%';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fBandOpacity').oninput = e=>{
-    s.coverBandOpacity = parseInt(e.target.value||'85',10);
-    document.getElementById('bandOpacityLabel').textContent = s.coverBandOpacity+'%';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fBandHeight').oninput = e=>{
-    s.coverBandHeight = parseInt(e.target.value||'16',10);
-    document.getElementById('bandHeightLabel').textContent = s.coverBandHeight+'mm';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fCoverImageOpacity').oninput = e=>{
-    s.coverImageOpacity = parseInt(e.target.value||'100',10);
-    document.getElementById('coverImageOpacityLabel').textContent = s.coverImageOpacity+'%';
-    refreshDesignPreviews();
-  };
-  wireColorPickerField('fCoverNameColor', v=>{ s.coverNameColor = v; refreshDesignPreviews(); });
-  wireColorPickerField('fCoverSubColor', v=>{ s.coverSubtitleColor = v; refreshDesignPreviews(); });
-  document.getElementById('fCoverNameCase').onchange = e=>{ s.coverNameCase = e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fCoverSubCase').onchange = e=>{ s.coverSubtitleCase = e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fCoverNameLetterSpacing').oninput = e=>{
-    s.coverNameLetterSpacing = parseFloat(e.target.value||'0');
-    document.getElementById('fCoverNameLetterSpacingLabel').textContent = s.coverNameLetterSpacing+'em';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fCoverSubLetterSpacing').oninput = e=>{
-    s.coverSubtitleLetterSpacing = parseFloat(e.target.value||'0');
-    document.getElementById('fCoverSubLetterSpacingLabel').textContent = s.coverSubtitleLetterSpacing+'em';
-    refreshDesignPreviews();
-  };
-  document.querySelectorAll('[data-align-group="fCoverNameAlign"] button').forEach(btn=>{
-    btn.onclick = ()=>{
-      s.coverNameAlign = btn.dataset.val;
-      document.querySelectorAll('[data-align-group="fCoverNameAlign"] button').forEach(b=>b.classList.toggle('active', b===btn));
-      refreshDesignPreviews();
-    };
   });
-  document.querySelectorAll('[data-align-group="fCoverSubAlign"] button').forEach(btn=>{
-    btn.onclick = ()=>{
-      s.coverSubtitleAlign = btn.dataset.val;
-      document.querySelectorAll('[data-align-group="fCoverSubAlign"] button').forEach(b=>b.classList.toggle('active', b===btn));
-      refreshDesignPreviews();
-    };
-  });
-  wireTextStyleFields('fCoverDate', {
-    get font(){return s.coverDateFont;}, set font(v){s.coverDateFont=v;},
-    get case(){return s.coverDateCase;}, set case(v){s.coverDateCase=v;},
-    get letterSpacing(){return s.coverDateLetterSpacing;}, set letterSpacing(v){s.coverDateLetterSpacing=v;},
-    get size(){return s.coverDateSize;}, set size(v){s.coverDateSize=v;},
-    get align(){return s.coverDateAlign;}, set align(v){s.coverDateAlign=v;},
-    get color(){return s.coverDateColor;}, set color(v){s.coverDateColor=v;},
-    get offsetY(){return s.coverDateOffsetY;}, set offsetY(v){s.coverDateOffsetY=v;},
-  }, refreshDesignPreviews);
 
-  // Cover template picker — switches which layout is used, and which
-  // per-template settings panel shows below (re-render since the set of
-  // visible fields genuinely changes, not just their values).
-  document.querySelectorAll('#coverTemplateGrid .cover-template-opt').forEach(btn=>{
+  // Text size (Fonts step): Standard / Larger — scales body text only, see
+  // LARGER_TEXT_SIZE_ROLES / sizeOf().
+  document.querySelectorAll('[data-text-size-group] button').forEach(btn=>{
     btn.onclick = ()=>{
-      const tplId = btn.dataset.tpl;
-      if(tplId==='cover6'){
-        // Blank canvas has no builder/Canva choice to make — select it directly.
-        s.coverTemplate = tplId;
-        render();
-      } else {
-        // Covers 1-5 always ask first (round 4, 2026-12-02) — including on a
-        // re-click of the already-active tile, which doubles as how a bride
-        // changes her mind later without hunting for a separate control.
-        openCoverChoiceModal(tplId);
-      }
+      s.textSize = btn.dataset.val;
+      document.querySelectorAll('[data-text-size-group] button').forEach(b=>b.classList.toggle('active', b===btn));
+      refreshDesignPreviews();
     };
   });
-  // The fixed preview panel (round, 2026-12-12 — see coverTemplatePreviewPanelInnerHtml)
-  // shows whichever template is hovered/focused, falling back to the
-  // selected one — never covers the grid itself, same pattern as the
-  // font-pairing panel above.
-  const coverPreviewPanel = document.getElementById('coverTemplatePreviewPanel');
-  if(coverPreviewPanel){
-    const showSelectedInCoverPanel = ()=>{
-      const active = COVER_TEMPLATES.find(t=>t.id===coverTemplateId()) || COVER_TEMPLATES[0];
-      coverPreviewPanel.innerHTML = coverTemplatePreviewPanelInnerHtml(active.id, active.label, active.blurb, true);
-    };
-    document.querySelectorAll('#coverTemplateGrid .cover-template-opt').forEach(btn=>{
-      const t = COVER_TEMPLATES.find(x=>x.id===btn.dataset.tpl);
-      if(!t) return;
-      const showThisInCoverPanel = ()=>{
-        coverPreviewPanel.innerHTML = coverTemplatePreviewPanelInnerHtml(t.id, t.label, t.blurb, t.id===coverTemplateId());
-      };
-      btn.addEventListener('mouseenter', showThisInCoverPanel);
-      btn.addEventListener('focus', showThisInCoverPanel);
-      btn.addEventListener('mouseleave', showSelectedInCoverPanel);
-      btn.addEventListener('blur', showSelectedInCoverPanel);
-    });
-  }
-  document.getElementById('fCoverDateEnabled').onchange = e=>{
+
+  // --- Cover step ---
+  document.querySelectorAll('.cover-route-opt').forEach(btn=>{
+    btn.onclick = ()=>{ s.coverRoute = btn.dataset.route; renderDesign(body, actions); };
+  });
+  const routeSwitchBtn = document.getElementById('coverRouteSwitch');
+  if(routeSwitchBtn) routeSwitchBtn.onclick = ()=>{
+    s.coverRoute = s.coverRoute==='canva' ? 'builder' : 'canva';
+    renderDesign(body, actions);
+  };
+  document.querySelectorAll('#coverTemplateGrid .cover-template-opt').forEach(btn=>{
+    btn.onclick = ()=>{ s.coverTemplate = btn.dataset.tpl; renderDesign(body, actions); };
+  });
+  const coverDateEnabledEl = document.getElementById('fCoverDateEnabled');
+  if(coverDateEnabledEl) coverDateEnabledEl.onchange = e=>{
     s.coverDateEnabled = e.target.checked;
     document.getElementById('fCoverDate').hidden = !s.coverDateEnabled;
     refreshDesignPreviews();
   };
-  document.getElementById('fCoverDate').oninput = e=>{ s.coverDate = e.target.value; refreshDesignPreviews(); };
-  wireCoverPanelCover2(s, refreshDesignPreviews);
-  wireCoverPanelCover3(s, refreshDesignPreviews);
-  wireCoverPanelCover4(s, refreshDesignPreviews);
-  wireCoverPanelCover5(s, refreshDesignPreviews);
-  wireCoverPanelCover6(s, refreshDesignPreviews);
-
-  // Passive indicator's "Change" link (round 4, 2026-12-02) — reopens the
-  // same build-choice popup the tile click uses, for a cover that already
-  // has a source set.
-  {
-    const changeBtn = document.getElementById('coverSourceChangeBtn');
-    if(changeBtn) changeBtn.onclick = ()=> openCoverChoiceModal(coverTemplateId());
+  const coverDateEl = document.getElementById('fCoverDate');
+  if(coverDateEl) coverDateEl.oninput = e=>{ s.coverDate = e.target.value; refreshDesignPreviews(); };
+  // One shared upload/reposition/remove slot for whichever cover template +
+  // route is currently showing — see activeCoverPhotoCfg()/COVER_PHOTO_RATIOS.
+  if(document.getElementById('coverFlatImgInput')){
+    wireCoverPhotoSlot('coverFlatUploadTile', 'coverFlatImgInput', activeCoverPhotoCfg(), COVER_PHOTO_RATIOS[coverTemplateId()]||'210/297', refreshDesignPreviews);
   }
+  if(document.getElementById('cftNameFont')) wireCoverFineTune(body, actions);
 
-  document.getElementById('coverImgInput').onchange = async e=>{
-    const f=e.target.files[0]; if(!f) return;
-    const tile = document.getElementById('coverUploadTile');
-    setUploadingState(tile, true);
-    try{
-      s.coverImage = await processUploadedImage(f, 'cover'); s.coverImagePosition = {x:50,y:50}; render();
-    }catch(err){
-      setUploadingState(tile, false);
-      toast("Couldn't upload that photo. Please try again.");
-    }
-  };
-  {
-    const coverReposBtn = document.querySelector('#coverUploadTile [data-role=reposition]');
-    if(coverReposBtn) coverReposBtn.onclick = e=>{
-      e.preventDefault(); e.stopPropagation();
-      openImageReposition({
-        src: s.coverImage, position: s.coverImagePosition, ratio: '210/297', title: 'Reposition cover photo',
-        onSave: pos=>{ s.coverImagePosition = pos; refreshDesignPreviews(); }
-      });
-    };
-    const coverRemoveBtn = document.querySelector('#coverUploadTile [data-role=remove-photo]');
-    if(coverRemoveBtn) coverRemoveBtn.onclick = e=>{
-      e.preventDefault(); e.stopPropagation();
-      if(!confirm('Remove this cover photo?')) return;
-      s.coverImage = null;
-      render();
-      undoCaptureStep();
-      toast('Cover photo removed.', {actionLabel:'Undo', onAction:performUndo});
-    };
-  }
-  document.getElementById('introImgInput').onchange = async e=>{
+  // --- Opening pages step ---
+  const introImgInputEl = document.getElementById('introImgInput');
+  if(introImgInputEl) introImgInputEl.onchange = async e=>{
     const f=e.target.files[0]; if(!f) return;
     const tile = document.getElementById('introUploadTile');
     setUploadingState(tile, true);
@@ -6726,36 +6674,64 @@ function renderDesign(body, actions){
         onSave: pos=>{ s.introImagePosition = pos; refreshDesignPreviews(); }
       });
     };
+    const introRemoveBtn = document.querySelector('#introUploadTile [data-role=remove-photo]');
+    if(introRemoveBtn) introRemoveBtn.onclick = e=>{
+      e.preventDefault(); e.stopPropagation();
+      if(!confirm('Remove this photo?')) return;
+      s.introImage = null;
+      render();
+    };
   }
-  document.getElementById('fRecipeBandHeight').oninput = e=>{
-    s.recipeBandHeight = parseInt(e.target.value||'30',10);
-    document.getElementById('recipeBandHeightLabel').textContent = s.recipeBandHeight+'mm';
-    refreshDesignPreviews();
+  const contentsImgInputEl = document.getElementById('contentsImgInput');
+  if(contentsImgInputEl) contentsImgInputEl.onchange = async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const tile = document.getElementById('contentsUploadTile');
+    setUploadingState(tile, true);
+    try{
+      const img = await processUploadedImage(f, 'contents');
+      s.contentsStripImages[0] = {image:img, position:{x:50,y:50,zoom:1}};
+      render();
+    }catch(err){
+      setUploadingState(tile, false);
+      toast("Couldn't upload that photo. Please try again.");
+    }
   };
-  renderContentsStripList();
-  document.getElementById('fContentsStripOpacity').oninput = e=>{
-    s.contentsStripOpacity = parseInt(e.target.value||'100',10);
-    document.getElementById('contentsStripOpacityLabel').textContent = s.contentsStripOpacity+'%';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fDividerPos').onchange = e=>{ s.dividerTextPosition=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fDividerBandColor').oninput = e=>{ s.dividerBandColor=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fDividerNameColor').oninput = e=>{ s.dividerNameColor=e.target.value; refreshDesignPreviews(); };
-  document.getElementById('fDividerBandOpacity').oninput = e=>{
-    s.dividerBandOpacity = parseInt(e.target.value||'38',10);
-    document.getElementById('dividerBandOpacityLabel').textContent = s.dividerBandOpacity+'%';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fDividerBandWidth').oninput = e=>{
-    s.dividerBandWidth = parseInt(e.target.value||'100',10);
-    document.getElementById('dividerBandWidthLabel').textContent = s.dividerBandWidth+'%';
-    refreshDesignPreviews();
-  };
-  document.getElementById('fDividerBandHeight').oninput = e=>{
-    s.dividerBandHeight = parseInt(e.target.value||'10',10);
-    document.getElementById('dividerBandHeightLabel').textContent = s.dividerBandHeight+'mm';
-    refreshDesignPreviews();
-  };
+  {
+    const contentsReposBtn = document.querySelector('#contentsUploadTile [data-role=reposition]');
+    if(contentsReposBtn) contentsReposBtn.onclick = e=>{
+      e.preventDefault(); e.stopPropagation();
+      const item = s.contentsStripImages[0];
+      if(!item) return;
+      openImageReposition({
+        src: item.image, position: item.position, ratio: '68/297', title: 'Reposition Contents photo',
+        onSave: pos=>{ item.position = pos; refreshDesignPreviews(); }
+      });
+    };
+    const contentsRemoveBtn = document.querySelector('#contentsUploadTile [data-role=remove-photo]');
+    if(contentsRemoveBtn) contentsRemoveBtn.onclick = e=>{
+      e.preventDefault(); e.stopPropagation();
+      if(!confirm('Remove this photo?')) return;
+      s.contentsStripImages.length = 0;
+      render();
+    };
+  }
+
+  // --- Chapters step: divider style + chapter list ---
+  document.querySelectorAll('[data-divider-band-group] button').forEach(btn=>{
+    btn.onclick = ()=>{
+      s.dividerBandStyle = btn.dataset.val;
+      document.querySelectorAll('[data-divider-band-group] button').forEach(b=>b.classList.toggle('active', b===btn));
+      applyDividerBandStyle();
+      refreshDesignPreviews();
+    };
+  });
+  document.querySelectorAll('[data-divider-pos-group] button').forEach(btn=>{
+    btn.onclick = ()=>{
+      s.dividerTextPosition = btn.dataset.val;
+      document.querySelectorAll('[data-divider-pos-group] button').forEach(b=>b.classList.toggle('active', b===btn));
+      refreshDesignPreviews();
+    };
+  });
   document.querySelectorAll('#swatchRow .swatch').forEach(btn=>{
     btn.onclick = ()=>{ s.colorScheme = btn.dataset.key; render(); };
   });
@@ -6801,12 +6777,13 @@ function renderDesign(body, actions){
     cAccentEl.oninput = e=>{
       applyCustomAccent(e.target.value);
       refreshDesignPreviews();
-      // The swatch's own mini-page preview is baked-in HTML from whenever
-      // the tab last fully rendered, so update it directly here too —
-      // otherwise her pick shows in the live page previews below but the
-      // swatch she's looking right at stays stuck on the old colour.
-      const band = document.getElementById('customSwatchBand');
-      if(band){ band.style.background = s.customColors.accent; band.style.color = s.customColors.heading; }
+      // Round, 19 Dec: the Colours step's live sample page (point 1 of her
+      // spec) needs updating here too, same reasoning the old swatch-band
+      // comment above described — the baked-in HTML from the last full
+      // render otherwise sits stuck on the old colour while she drags the
+      // picker.
+      const panel = document.getElementById('paletteSamplePanel');
+      if(panel) panel.innerHTML = paletteSamplePageHtml('custom', true);
     };
   }
 
@@ -6830,55 +6807,12 @@ function renderDesign(body, actions){
     refreshDesignPreviews();
   };
 
-  renderPageInsertList();
-  document.getElementById('btnAddPageInsert').onclick = ()=>{
-    openPageInsertPositionModal({
-      insert:null,
-      onSave:({type, category, afterRecipeId})=>{
-        if(!category) return;
-        state.pageInserts.push({
-          id:uid(), type, category, afterRecipeId,
-          layoutId:null, cells:[],
-          scanImage:null, scanImagePosition:null, caption:''
-        });
-        renderPageInsertList();
-      }
-    });
-  };
-
-  ['coverName','coverSubtitle','contentsTitle','proseText','recipeNames','sectionHeadings','signature','listText','categoryDivider'].forEach(role=>{
-    wireFontRoleField(body, role, refreshDesignPreviews);
-  });
-  document.getElementById('btnResetSizes').onclick = ()=>{
-    s.sizes = Object.assign({}, DEFAULT_SIZES);
-    renderDesign(body, actions);
-  };
-
-  document.querySelectorAll('.design-section .sec-head').forEach(head=>{
-    head.onclick = ()=>{
-      const sec = head.closest('.design-section');
-      const key = sec.dataset.sec;
-      designCollapsed[key] = !designCollapsed[key];
-      applyDesignCollapse();
-    };
-  });
-  // "Fine-tune (optional)" nested disclosures (round 2, 2026-11-28): a plain
-  // classList toggle, no re-render — so flipping it never loses whatever's
-  // mid-edit elsewhere on the Design tab. Starts collapsed every render,
-  // same as a fresh page load; that's intentional, it's meant to stay tucked
-  // away until someone deliberately wants the detailed controls.
+  // "Fine-tune (optional)" disclosure (still used by the Cover step's one
+  // unified Fine-tune block) — a plain classList toggle, no re-render, so
+  // flipping it never loses whatever's mid-edit elsewhere on the page.
   document.querySelectorAll('.finetune-head').forEach(btn=>{
     btn.onclick = ()=>{ btn.closest('.finetune').classList.toggle('open'); };
   });
-  document.getElementById('btnExpandAllDesign').onclick = ()=>{
-    DESIGN_SECTIONS.forEach(k=>{ designCollapsed[k]=false; });
-    applyDesignCollapse();
-  };
-  document.getElementById('btnCollapseAllDesign').onclick = ()=>{
-    DESIGN_SECTIONS.forEach(k=>{ designCollapsed[k]=true; });
-    applyDesignCollapse();
-  };
-  applyDesignCollapse();
 
   // Design-tab step rail (round 4, 2026-12-03): jumping straight to a step
   // via its own rail button doesn't mark anything done by itself — only
@@ -6921,6 +6855,17 @@ function sizeRowHtml(sizeRole, family){
   </div>`;
 }
 
+// Round, 19 Dec ("redo the Design flow"): simplified chapter rows (point 2
+// of her Chapters-step spec) — one thumbnail that opens a small picker on
+// click (upload or sample photos), instead of a permanent camera button +
+// two sample thumbnails crammed into every row, and no more separate fixed
+// "hover a photo to preview it bigger" panel above the list (removed along
+// with the hover-preview wiring that fed it — the picker popover itself is
+// big enough to judge a sample photo by). Drag-to-reorder (via the ☰
+// handle) sits alongside the original up/down arrows, which stay for
+// accessibility. A chapter with no recipes yet is greyed out with a plain
+// one-line note instead of looking like a normal, ready-to-print chapter.
+let categoryDragFromIndex = null;
 function renderCategoryList(){
   const s = state.settings;
   const el = document.getElementById('categoryList');
@@ -6930,22 +6875,31 @@ function renderCategoryList(){
     const presets = CATEGORY_IMAGE_OPTIONS[categoryImagePresetKey(cat)] || [];
     const presetsHtml = presets.map((uri,pi)=>{
       const isActive = s.categoryImages[cat] === uri;
-      return `<button class="icon-btn preset-thumb ${isActive?'active':''}" data-role="preset" data-idx="${pi}" data-preview-src="${uri}" title="Hover to preview, click to use this sample photo" style="padding:0;">
+      return `<button class="icon-btn preset-thumb ${isActive?'active':''}" data-role="preset" data-idx="${pi}" title="Use this sample photo" style="padding:0;">
         <img src="${uri}" style="width:100%; height:100%; object-fit:cover; display:block; border-radius:2px;" loading="lazy">
       </button>`;
     }).join('');
-    return `<div class="category-row" data-i="${i}">
-      ${hasImg ? `<span class="thumb-hover-wrap" data-preview-src="${s.categoryImages[cat]}"><img class="thumb" src="${s.categoryImages[cat]}" title="Hover to preview the divider photo"></span>` : `<div class="thumb empty" style="font-size:8px;">no photo</div>`}
+    return `<div class="category-row ${count===0?'category-row-empty':''}" data-i="${i}" draggable="true">
+      <span class="cat-drag-handle" title="Drag to reorder">☰</span>
+      <div class="cat-thumb-wrap">
+        <button type="button" class="cat-thumb-btn" data-role="thumb-toggle" title="Click to change this chapter's divider photo">
+          ${hasImg ? `<img class="thumb" src="${s.categoryImages[cat]}">` : `<div class="thumb empty">+</div>`}
+        </button>
+        <div class="cat-thumb-picker" data-role="thumb-picker" hidden>
+          <label class="btn secondary small" style="cursor:pointer; display:inline-block;">Upload your own<input type="file" accept="image/*" data-role="photo" style="display:none;"></label>
+          ${hasImg ? `<button type="button" class="btn secondary small" data-role="reposition">⤢ Reposition</button>` : ''}
+          <div class="cat-thumb-presets">${presetsHtml}</div>
+        </div>
+      </div>
       <input type="text" value="${escapeHtml(cat)}" data-role="name">
       <span class="count">${count} recipe${count===1?'':'s'}</span>
-      <label class="icon-btn" title="Upload your own divider photo" style="cursor:pointer;">📷<input type="file" accept="image/*" data-role="photo" style="display:none;"></label>
-      ${hasImg ? `<button class="icon-btn" data-role="reposition" title="Reposition this photo">⤢</button>` : ''}
-      ${presetsHtml}
+      ${count===0 ? `<span class="cat-empty-note">Won't appear: no recipes yet.</span>` : ''}
       <button class="icon-btn" data-role="up" title="Move up">↑</button>
       <button class="icon-btn" data-role="down" title="Move down">↓</button>
       <button class="icon-btn" data-role="del" title="Remove">✕</button>
     </div>`;
   }).join('');
+  const closeAllPickers = ()=>{ el.querySelectorAll('[data-role=thumb-picker]').forEach(p=>p.hidden=true); };
   el.querySelectorAll('.category-row').forEach(row=>{
     const i = parseInt(row.dataset.i,10);
     row.querySelector('[data-role=name]').oninput = e=>{
@@ -6955,12 +6909,19 @@ function renderCategoryList(){
       if(s.categoryImages[old]!==undefined){ s.categoryImages[e.target.value]=s.categoryImages[old]; delete s.categoryImages[old]; }
       if(s.categoryImagePositions[old]!==undefined){ s.categoryImagePositions[e.target.value]=s.categoryImagePositions[old]; delete s.categoryImagePositions[old]; }
     };
+    row.querySelector('[data-role=thumb-toggle]').onclick = e=>{
+      e.preventDefault(); e.stopPropagation();
+      const picker = row.querySelector('[data-role=thumb-picker]');
+      const wasHidden = picker.hidden;
+      closeAllPickers();
+      picker.hidden = !wasHidden;
+    };
     row.querySelectorAll('[data-role=preset]').forEach(btn=>{
       btn.onclick = ()=>{
         const cat = s.categories[i];
         const presets = CATEGORY_IMAGE_OPTIONS[categoryImagePresetKey(cat)] || [];
         const idx = parseInt(btn.dataset.idx,10);
-        if(presets[idx] !== undefined){ s.categoryImages[cat] = presets[idx]; delete s.categoryImagePositions[cat]; renderCategoryList(); }
+        if(presets[idx] !== undefined){ s.categoryImages[cat] = presets[idx]; delete s.categoryImagePositions[cat]; renderCategoryList(); refreshDesignPreviews(); }
       };
     });
     row.querySelector('[data-role=photo]').onchange = async e=>{
@@ -6970,13 +6931,15 @@ function renderCategoryList(){
         s.categoryImages[s.categories[i]] = await processUploadedImage(f, 'divider');
         delete s.categoryImagePositions[s.categories[i]];
         renderCategoryList();
+        refreshDesignPreviews();
       }catch(err){
         setUploadingState(row, false);
         toast("Couldn't upload that photo. Please try again.");
       }
     };
     const reposBtn = row.querySelector('[data-role=reposition]');
-    if(reposBtn) reposBtn.onclick = ()=>{
+    if(reposBtn) reposBtn.onclick = e=>{
+      e.preventDefault(); e.stopPropagation();
       const cat = s.categories[i];
       openImageReposition({
         src: s.categoryImages[cat], position: s.categoryImagePositions[cat], ratio: '210/297',
@@ -7004,26 +6967,26 @@ function renderCategoryList(){
       s.categories.splice(i,1);
       renderCategoryList();
     };
-  });
-
-  // Fixed preview panel (see .category-preview-panel CSS for why it's not
-  // a hover-anchored popup anymore): hovering/focusing ANY thumbnail in the
-  // whole list, in any row, just swaps this one panel's picture. It never
-  // moves and never depends on which row triggered it, so it can't ever
-  // land on top of another row's name, count or buttons.
-  const previewPanel = document.getElementById('categoryPreviewPanel');
-  if(previewPanel){
-    const placeholderHtml = '<div class="cp-placeholder">Hover a photo to preview it bigger</div>';
-    const showPreview = src=>{ previewPanel.innerHTML = `<img src="${src}">`; };
-    const clearPreview = ()=>{ previewPanel.innerHTML = placeholderHtml; };
-    el.querySelectorAll('[data-preview-src]').forEach(node=>{
-      const src = node.dataset.previewSrc;
-      node.addEventListener('mouseenter', ()=>showPreview(src));
-      node.addEventListener('focus', ()=>showPreview(src));
-      node.addEventListener('mouseleave', clearPreview);
-      node.addEventListener('blur', clearPreview);
+    row.addEventListener('dragstart', e=>{
+      categoryDragFromIndex = i;
+      row.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
     });
-  }
+    row.addEventListener('dragend', ()=>{ row.classList.remove('dragging'); categoryDragFromIndex = null; });
+    row.addEventListener('dragover', e=>{ e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+    row.addEventListener('drop', e=>{
+      e.preventDefault();
+      if(categoryDragFromIndex==null || categoryDragFromIndex===i) return;
+      const [moved] = s.categories.splice(categoryDragFromIndex, 1);
+      s.categories.splice(i, 0, moved);
+      categoryDragFromIndex = null;
+      renderCategoryList();
+    });
+  });
+  // Clicking anywhere outside an open picker closes it.
+  document.addEventListener('click', e=>{
+    if(!el.contains(e.target)) closeAllPickers();
+  }, {once:true});
 }
 
 // One card per Contents-strip photo, in order, plus a trailing "+" tile to
@@ -8506,6 +8469,17 @@ function renderPreview(body, actions){
   if(openGroup) jumpOptionsHtml += '</optgroup>';
 
   body.innerHTML = `
+    <div class="card design-section preview-inserts-card" id="previewInsertsCard">
+      <div class="sec-head" data-toggle="previewInserts">
+        <h3>Full-page inserts</h3>
+        <button type="button" class="sec-chevron" aria-label="Toggle Full-page inserts section">▾</button>
+      </div>
+      <div class="sec-body">
+        <p class="hint">A full page just for a photo collage or a single full-page photo — a memory photo, a wedding picture, or a scan of a handwritten recipe or keepsake. Pick which category it belongs to and exactly which recipe it should come after (or place it right at the start of the category); the actual photos get added afterwards by clicking the page itself below.</p>
+        <div class="page-insert-list" id="pageInsertList"></div>
+        <button class="btn secondary small" id="btnAddPageInsert" style="margin-top:12px;">+ Add full-page insert</button>
+      </div>
+    </div>
     <div class="preview-toolbar">
       <div class="zoom-group">Zoom
         <select id="zoomSel">
@@ -8530,6 +8504,33 @@ function renderPreview(body, actions){
     </div>
     <div class="book-pages" id="bookPages" style="zoom:${previewZoom}; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}">${html}</div>
   `;
+  // Round, 19 Dec ("redo the Design flow"): full-page inserts moved out of
+  // Design and into Preview (point under her Preview-tab additions) — same
+  // list/editor functions as before, just rendered here now, collapsed by
+  // default via the existing .design-section-style sec-head/sec-body
+  // disclosure pattern so it doesn't compete with the book pages below for
+  // attention unless she opens it.
+  {
+    const insertsCard = document.getElementById('previewInsertsCard');
+    if(insertsCard) insertsCard.classList.add('collapsed');
+    const insertsHead = document.querySelector('#previewInsertsCard .sec-head');
+    if(insertsHead) insertsHead.onclick = ()=>{ insertsCard.classList.toggle('collapsed'); };
+  }
+  renderPageInsertList();
+  document.getElementById('btnAddPageInsert').onclick = ()=>{
+    openPageInsertPositionModal({
+      insert:null,
+      onSave:({type, category, afterRecipeId})=>{
+        if(!category) return;
+        state.pageInserts.push({
+          id:uid(), type, category, afterRecipeId,
+          layoutId:null, cells:[],
+          scanImage:null, scanImagePosition:null, caption:''
+        });
+        renderPageInsertList();
+      }
+    });
+  };
   document.getElementById('btnGoExport').onclick=()=>{activeStep='export'; render();};
   const zoomSel = document.getElementById('zoomSel');
   zoomSel.value = String(previewZoom);
@@ -8597,7 +8598,7 @@ function renderPreview(body, actions){
     openRecipeDrawer(id);
   });
 
-  requestAnimationFrame(()=>{ flowRecipePagesIn(document); flagOverflows(); });
+  requestAnimationFrame(()=>{ flowRecipePagesIn(document); flagOverflows(); fitCoverText(document); });
 }
 
 function flagOverflows(){
@@ -8628,7 +8629,13 @@ function buildAllPagesHtml(book, c, bandText){
   });
 
   // intro page
-  if((s.introBody||'').trim() || s.introImage){
+  // Round, 19 Dec ("redo the Design flow"): the Opening-pages step's on/off
+  // switch (default OFF for new books) now gates this page explicitly — an
+  // old saved book keeps showing its intro exactly as before, since
+  // applySettingsDefaults() backfills introEnabled from whether it already
+  // had content, but a freshly toggled-off intro never prints even if some
+  // text or a photo is still sitting in storage underneath.
+  if(s.introEnabled && ((s.introBody||'').trim() || s.introImage || (s.introTitle||'').trim())){
     const introFolio = book.flow[0] ? book.flow[0].startFolio - 1 : s.startPageNumber;
     out += pageWrap(`${introPageHtml(c, {})}
       <div class="pg-num">${introFolio}</div>`, '', introFolio, '');
@@ -9478,6 +9485,7 @@ function loadDemoData(){
   state.settings.brideName = 'Margot';
   state.settings.subtitle = 'RECIPES WITH LOVE';
   state.settings.introBody = 'A few notes before you start cooking: bring ingredients to room temperature, taste as you go, and always read the recipe through once before you begin.';
+  state.settings.introEnabled = true;
   state.settings.coverImage = svgPlaceholder('Cover photo');
   state.recipes = [
     {id:uid(), category:'Entrées & Savoury', name:'Sourdough Crostini Entrées', contributor:'Mashie',

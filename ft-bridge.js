@@ -54,7 +54,7 @@ function css(){
     '#ftCover{position:fixed;inset:0;background:#fffdfa;z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font:500 15px "Plus Jakarta Sans",system-ui,sans-serif;color:#7a7068;text-align:center;padding:20px}' +
     '#ftCover b{color:#343834;font-size:18px}#ftCover a{color:#6e8a70}' +
     '#ftBack{display:block;margin:0 0 18px;padding:8px 12px;border-radius:10px;background:rgba(148,171,150,.18);color:#6e8a70;font:600 13px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}#ftBack:hover{background:rgba(148,171,150,.3)}#ftBack span{display:block;font-weight:500;color:#7a7068;font-size:12px;margin-top:2px}' +
-    '#ftStatus{position:fixed;right:16px;bottom:16px;z-index:9000;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:7px 14px;border-radius:999px;background:#f2efea;color:#6e8a70;border:1px solid #ddd9cc;box-shadow:0 6px 18px rgba(52,56,52,.08);transition:opacity .3s}' +
+    '#ftStatus{position:fixed;right:16px;bottom:78px;z-index:9000;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:7px 14px;border-radius:999px;background:#f2efea;color:#6e8a70;border:1px solid #ddd9cc;box-shadow:0 6px 18px rgba(52,56,52,.08);transition:opacity .3s}' +
     '#ftStatus.err{background:rgba(224,80,80,.08);color:#c9574c;border-color:#f0c4bf}' +
     '#ftBuy{position:fixed;inset:0;background:rgba(52,56,52,.35);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px}' +
     '#ftBuy .bx{background:#fffdfa;border-radius:14px;max-width:440px;padding:26px;font:500 15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:#343834;box-shadow:0 18px 50px rgba(52,56,52,.18)}' +
@@ -281,13 +281,19 @@ async function load(){
     lastDb[r.id] = { name:r.name, category:r.category, contributor:r.contributor, ingredients:r.ingredients, method:r.method,
       message:r.message, serves:r.serves, dish_photo:r.dish_photo, guest_photo:r.guest_photo, original:r.original, lang:r.lang };
     const m = meta[r.id] ? walk(meta[r.id], fromRef) : {};
+    // two-language books: a recipe a guest sent in Afrikaans gets the Afrikaans words once (only empty fields; she can change them after)
+    if(book.lang === 'both' && r.lang === 'af' && !m.autoWords){
+      const A = DEFAULT_LABELS.af;
+      ['labelIngredients','labelMethod','labelServes','labelWithLove'].forEach(k => { if(!m[k]) m[k] = A[k]; });
+      m.autoWords = 'af';
+    }
     return Object.assign({}, m, {
       id: r.id, name: r.name, category: label(r.category), contributor: r.contributor,
       ingredients: lines(r.ingredients), method: lines(r.method), message: r.message || '', serves: r.serves || '',
       recipeImage: r.dish_photo ? (signed[r.dish_photo] || (keep(r.id, 'dish_photo', r.dish_photo), null)) : null,
       guestImage: r.guest_photo ? (signed[r.guest_photo] || (keep(r.id, 'guest_photo', r.guest_photo), null)) : null,
       layout: m.layout || null,
-      labelIngredients: m.labelIngredients || '', labelMethod: m.labelMethod || '', labelServes: m.labelServes || ''
+      labelIngredients: m.labelIngredients || '', labelMethod: m.labelMethod || '', labelServes: m.labelServes || '', labelWithLove: m.labelWithLove || ''
     });
   });
 
