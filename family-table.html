@@ -1478,6 +1478,31 @@ body.drawer-open .fab-save{display:none;}
    pointer cursor on hover is the only hint, since a book page shouldn't look
    like a button. */
 .book-pages [data-recipe-id]{cursor:pointer;}
+/* Round, 20 Dec (Tableau Claude's v24 follow-up, item 8): "+ Add a page
+   here" between every pair of printed pages (and at the start of each
+   category) — the Preview-tab equivalent of the Recipes tab's own
+   insert-add-row (same idea, same openPageInsertPositionModal() flow, just
+   placed inline between rendered page sheets instead of table rows). See
+   injectPreviewInsertAddLinks(). Negative margin pulls it into the 30px gap
+   .book-pages already puts between every child, so it doesn't visibly
+   widen that gap while not hovered — nearly invisible until then, same
+   as the table version. app-only: never shows in Export/print (and see
+   the @media print comment above on why that rule no longer depends on
+   strict .sheet-wrap adjacency). */
+.preview-insert-add{
+  width:100%; max-width:210mm; height:30px; margin:-15px 0;
+  display:flex; align-items:center; justify-content:center; position:relative; z-index:2;
+}
+.preview-insert-add::before{
+  content:''; position:absolute; left:10%; right:10%; top:50%;
+  border-top:1px dashed var(--line); opacity:0; transition:opacity .12s;
+}
+.preview-insert-add:hover::before{opacity:1;}
+.preview-insert-add .insert-add-link{
+  background:var(--bg,#fff); border:none; cursor:pointer; opacity:0; transition:opacity .12s;
+  font-size:12px; color:var(--sage-deep); padding:4px 14px; border-radius:20px; position:relative;
+}
+.preview-insert-add:hover .insert-add-link{opacity:1;}
 .sheet-flag{
   position:absolute; top:-11px; left:50%; transform:translateX(-50%);
   background:var(--danger); color:#fff; font-size:10.5px; font-weight:700; letter-spacing:.03em;
@@ -1564,6 +1589,18 @@ body.drawer-open .fab-save{display:none;}
   transform:translate(var(--subtitle-offset-x, 0mm), var(--subtitle-offset, 0mm));
 }
 .pg-cover .subtitle.script-face{letter-spacing:.03em; text-transform:none;}
+/* Round, 20 Dec (Tableau Claude's v24 follow-up, item 5): fitCoverText()
+   (see its own comment) shrinks these to fit instead of ever letting them
+   wrap — but needs this nowrap so el.scrollWidth measures the text's true
+   single-line width. Without it, a subtitle long enough to wrap at its
+   base font-size (e.g. cover 1's "RECIPES WITH LOVE" at 40pt/0.35em) wraps
+   to 2 lines BEFORE fitCoverText ever measures it, and a wrapped box's
+   scrollWidth already fits its container — so no shrink ever triggered,
+   and the wrap (not the shrink) was what visually "fit" it. Forcing
+   nowrap here means scrollWidth always reflects the unwrapped width, so
+   the ratio-shrink in fitCoverText is what keeps it on one line, same as
+   it already does for the name on every template.*/
+.cover-fit-name, .cover-fit-sub{white-space:nowrap;}
 /* The double-space gap in a subtitle (see renderSubtitleWithGaps) — not
    scoped to cover 1's own .subtitle class, since every cover template's
    subtitle can use it. */
@@ -1847,6 +1884,34 @@ body.drawer-open .fab-save{display:none;}
 .half-split-page .half-content .sec-h{font-size:14pt; margin-bottom:2mm;}
 .half-split-page .half-content .ing-list, .half-split-page .half-content .method-list{font-size:9pt; line-height:1.5;}
 .half-split-page .half-content .serves-line{font-size:9.5pt; margin-top:2mm;}
+/* Round, 20 Dec: half-page scale version of .quote-box (see above) for
+   "Two short recipes on a page" — same structure, smaller throughout so it
+   fits a half page alongside ingredients/method rather than needing a
+   full page of its own. */
+.half-quote{display:flex; align-items:center; gap:4mm; margin-top:3mm; padding-top:3mm; border-top:1px dashed var(--line, #e0d6bd);}
+.half-quote.no-photo{justify-content:center; text-align:center;}
+.half-quote .hq-photo{width:14mm; height:14mm; border-radius:50%; overflow:hidden; flex:none; display:block;}
+.half-quote .hq-photo.placeholder{background:radial-gradient(circle at 35% 30%, #f2efea, #d0c9b8); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);}
+.half-quote .hq-photo-img{display:block; width:100%; height:100%; object-fit:cover;}
+.half-quote .hq-text{flex:1; font-size:8pt; font-style:italic; line-height:1.45; font-family:var(--f-signature, 'Mrs Saint Delafield', cursive);}
+.half-quote.no-photo .hq-text{flex:none; max-width:85mm;}
+.half-quote .hq-sign{display:block; margin-top:1mm; font-style:normal; opacity:.85;}
+/* Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): the half-page
+   memory-photo collage that can fill a lone "two short recipes" page's
+   blank other half — see halfPageCollageHtml(). Sized to the spec's own
+   182x121mm, centered in whatever room .half-slot.blank has (always at
+   least that much — the half-split page's own half is ~140mm tall). */
+.half-split-page .half-slot.blank{align-items:center; justify-content:center;}
+.hpc-slot{width:182mm; height:121mm; position:relative; display:flex; flex-direction:column;}
+.hpc-slot .cc-grid{flex:1; min-height:0;}
+.hpc-custom-img{width:100%; height:100%; object-fit:cover; display:block; border-radius:1px;}
+.hpc-caption{flex:none; text-align:center; margin-top:3mm; font-size:10.5pt; font-style:italic; font-family:var(--f-signature, 'Mrs Saint Delafield', cursive); color:var(--b-text,#343834);}
+.hpc-empty-invite{
+  width:100%; height:100%; display:flex; align-items:center; justify-content:center; text-align:center;
+  border:1px dashed var(--line, #cfc6ad); border-radius:3px; cursor:pointer; color:var(--muted); opacity:.65; transition:opacity .12s;
+}
+.hpc-empty-invite:hover{opacity:1;}
+.hpc-empty-title{font-size:11px; letter-spacing:.02em;}
 /* "Two short recipes on a page" (layout 5): a small photo beside that half's
    own ingredients, same idea as the full-page "Photo beside" layout just
    scaled down — half-top-right flips it to the other side, per that
@@ -2015,7 +2080,16 @@ body.drawer-open .fab-save{display:none;}
   .main{padding:0; min-height:0;}
   .main-body{padding:0;}
   .book-pages{gap:0;}
-  .sheet-wrap + .sheet-wrap{break-before:page; page-break-before:always;}
+  /* Round, 20 Dec: was ".sheet-wrap + .sheet-wrap" (strict adjacency) until
+     the Preview tab's own "+ Add a page here" markers (.preview-insert-add,
+     app-only — see injectPreviewInsertAddLinks()) started sitting between
+     .sheet-wrap siblings. app-only already hides them on screen from print,
+     but display:none doesn't remove an element from sibling-combinator
+     matching, so "+" would stop matching across one of these markers and
+     silently drop that page's break. :not(:first-child) gets the same
+     "every page break except the very first" result without depending on
+     literal adjacency, so it's unaffected either way. */
+  .sheet-wrap:not(:first-child){break-before:page; page-break-before:always;}
   .sheet{box-shadow:none; width:210mm; height:297mm;}
   .sheet-flag{display:none;}
   @page{size:A4; margin:0;}
@@ -2576,13 +2650,20 @@ function sizeVarsStyle(){
 // style) since the actual TEXT they show is shared with cover 1 (the
 // book's one bride name / subtitle / optional date), so switching between
 // templates never loses or duplicates what was typed.
+// Round, 20 Dec (Tableau Claude's v24 follow-up, item 4): cover6 ("Your own
+// design...") removed from this list — the Canva route's own 3-step card
+// already covers uploading a finished design, on any of the 5 templates
+// below, so a 6th "blank canvas" tile just duplicated that, on both routes.
+// cover6Html()/freshCover6()/state.settings.cover6 are left in place
+// (unreferenced from here on) for any book that still has one saved — see
+// the migration in applySettingsDefaults(), which moves such a book onto
+// cover1 + the Canva route instead, so it keeps rendering the same way.
 const COVER_TEMPLATES = [
   {id:'cover1', label:'Full-page photo & banner', blurb:'A full-bleed photo with a coloured banner overlay for the name and subtitle.'},
   {id:'cover2', label:'Framed portrait photo', blurb:'A portrait photo with an optional frame, centred on a colour background — name above, subtitle below.'},
   {id:'cover3', label:'Landscape photo, colour bands', blurb:'A wide photo with a coloured band top and bottom carrying the name and subtitle.'},
   {id:'cover4', label:'Photo card', blurb:'A portrait photo sitting on a coloured card, with the name and subtitle underneath it.'},
   {id:'cover5', label:'Side strip', blurb:'A large photo filling most of the page, with the name and subtitle running down a narrow strip on the left.'},
-  {id:'cover6', label:'Your own design (or our Canva templates)', blurb:'Designed your own cover elsewhere (Canva or similar)? Upload it here and it’s used exactly as-is, full page — no other settings.'},
 ];
 // Mash's own Canva covers, one per structured layout above (round 3,
 // 2026-12-02 — moved from a flat list under "Blank canvas" to live under
@@ -3097,10 +3178,31 @@ function freshState(){
       // ftGetBook already hands back the whole settings object wholesale.
       preprintChecks:{},
       // Round, 19 Dec: Fonts step's Standard/Larger body-text-size toggle.
-      textSize:'standard'
+      textSize:'standard',
+      // Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): the
+      // "Memory photos" pool for half-page collages (see
+      // state.halfPageCollages below) — one-time uploads, book-wide (not
+      // split per category the way fillerPhotos is, since these are
+      // general memory/wedding photos rather than dish photos for one
+      // section). {id, image} each — a photo placed into a collage copies
+      // this image data into its own cell (see attachHalfPageCollages()),
+      // so deleting a pool photo never empties a collage already using it.
+      memoryPhotos:[]
     },
     recipes:[],
-    pageInserts:[]
+    pageInserts:[],
+    // Round, 20 Dec: one entry per recipe whose leftover half-page space
+    // (the blank half of a lone "two short recipes" page, or room left
+    // below a shorter one-page recipe) has a half-page memory-photo
+    // collage attached — see attachHalfPageCollages()/halfPageCollageHtml().
+    // Auto-filled the first time an eligible spot is seen with photos
+    // already in the pool (mirrors autoLayoutFor()'s own "resolve once,
+    // then it's real stored data" pattern); left absent for a spot never
+    // auto-filled (empty pool at the time) or explicitly dismissed, which
+    // renders the faint in-app-only invite instead and never prints
+    // anything. {id, recipeId, mode:'grid'|'custom'|'dismissed', layoutId,
+    // cells:[{photoId,position}], customImage, customImagePosition, caption}
+    halfPageCollages:[]
   };
 }
 let state = freshState();
@@ -3151,10 +3253,27 @@ function needsPaywall(){ return isHosted() && !window.FT_HOST.paid; }
 // plain page, sized by rough length so two short recipes still have a
 // chance to share a sheet rather than every text-only recipe eating a
 // full page on its own.
+// Round, 20 Dec (Tableau Claude's v24 follow-up, item 1): a guest message
+// and "with love, Name" sign-off take up real room in each half of "Two
+// short recipes on a page" (see the quote box added to halfSlot() in
+// renderTwoOnPage() below) — previously this estimate only counted
+// ingredient/method lines, so a recipe with a long message could be sent
+// to two-on-page, where the message then had nowhere to go and was simply
+// never shown at all. Folding a rough line-estimate of the message (plus
+// one line for the sign-off, if there's a contributor name) into the same
+// threshold means a recipe whose message won't comfortably fit alongside
+// its ingredients/method in a half-page now falls through to its own full
+// page (no-photo) instead, same as a recipe with too many ingredients
+// already did.
+function messageLineEstimate(message, contributor){
+  if(!message && !contributor) return 0;
+  const msgLines = message ? Math.ceil(message.trim().length / 42) : 0;
+  return msgLines + (contributor ? 1 : 0);
+}
 function autoLayoutFor(r){
   if(r.handwrittenImage) return 'handwritten';
   if(r.recipeImage) return 'photo-beside';
-  const lineCount = (r.ingredients?r.ingredients.length:0) + (r.method?r.method.length:0);
+  const lineCount = (r.ingredients?r.ingredients.length:0) + (r.method?r.method.length:0) + messageLineEstimate(r.message, r.contributor);
   return lineCount <= 10 ? 'two-on-page' : 'no-photo';
 }
 // Item 5: "Deleting a recipe in hosted mode removes it from the book only.
@@ -3339,6 +3458,27 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.cover4==null) loaded.settings.cover4 = freshCover4();
   if(loaded.settings.cover5==null) loaded.settings.cover5 = freshCover5();
   if(loaded.settings.cover6==null) loaded.settings.cover6 = freshCover6();
+  // Round, 20 Dec (Tableau Claude's v24 follow-up, item 4): the 6th cover
+  // tile ("Your own design...") was removed from the grid — it only
+  // duplicated what the Canva route's own 3-step card already does. A book
+  // saved with cover6 still selected is migrated here to cover1 under the
+  // Canva route, carrying its uploaded artwork over to cover1's own image
+  // slot (the one activeCoverPhotoCfg() uses for cover1) so such a book
+  // keeps looking exactly the same. cover6 always rendered flattened/
+  // exactly-as-uploaded unconditionally (see the old isCurrentCoverFlattened
+  // before this round), regardless of coverSources, so this is forced to
+  // 'canva' directly rather than left to the generic coverRoute inference
+  // below — that inference keys off coverSources[activeId], which cover6
+  // never reliably wrote to.
+  if(loaded.settings.coverTemplate==='cover6'){
+    const c6 = loaded.settings.cover6;
+    if(c6 && c6.image && loaded.settings.coverImage==null){
+      loaded.settings.coverImage = c6.image;
+      loaded.settings.coverImagePosition = c6.imagePosition;
+    }
+    loaded.settings.coverTemplate = 'cover1';
+    loaded.settings.coverRoute = 'canva';
+  }
   if(loaded.settings.coverSources==null) loaded.settings.coverSources = {};
   if(loaded.settings.cover2 && loaded.settings.cover2.groupOffset==null) loaded.settings.cover2.groupOffset = 0;
   if(loaded.settings.cover3 && loaded.settings.cover3.groupOffset==null) loaded.settings.cover3.groupOffset = 0;
@@ -3360,6 +3500,10 @@ function applySettingsDefaults(loaded){
     loaded.settings.coverRoute = activeSource==='canva' ? 'canva' : 'builder';
   }
   if(!Array.isArray(loaded.pageInserts)) loaded.pageInserts = [];
+  // Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): half-page
+  // memory-photo collages — see freshState()'s own comment on both fields.
+  if(!Array.isArray(loaded.settings.memoryPhotos)) loaded.settings.memoryPhotos = [];
+  if(!Array.isArray(loaded.halfPageCollages)) loaded.halfPageCollages = [];
   return loaded;
 }
 
@@ -3374,7 +3518,7 @@ function ftLoadBook(data){
   data = data || {};
   let loaded;
   if(data.settings){
-    loaded = applySettingsDefaults({settings: data.settings, pageInserts: data.pageInserts || []});
+    loaded = applySettingsDefaults({settings: data.settings, pageInserts: data.pageInserts || [], halfPageCollages: data.halfPageCollages || []});
   } else {
     loaded = freshState();
     loaded.settings.brideName = data.honoree || '';
@@ -3398,7 +3542,7 @@ window.ftLoadBook = ftLoadBook;
 // swapped out, this must still hand back the real book, not the demo one.
 function ftGetBook(){
   const src = demoPreviewActive ? demoPreviewSavedState : state;
-  return { settings: src.settings, pageInserts: src.pageInserts, recipes: src.recipes };
+  return { settings: src.settings, pageInserts: src.pageInserts, recipes: src.recipes, halfPageCollages: src.halfPageCollages };
 }
 window.ftGetBook = ftGetBook;
 
@@ -4341,6 +4485,113 @@ function collageGridHtml(layout, cells, opts){
   return `<div class="cc-grid" style="grid-template-columns:${layout.gridCols}; grid-template-rows:${layout.gridRows};">${cellsHtml}</div>`;
 }
 
+// ---- Half-page memory-photo collages (round, 20 Dec; Tableau Claude's v24
+// follow-up, item 3) ----
+// A separate, smaller set of FIXED templates from COLLAGE_LAYOUTS above —
+// these fill one specific 182x121mm half-page gap (the blank half of a
+// lone "two short recipes" page, or spare room below a shorter one-page
+// recipe — see attachHalfPageCollages()), not a whole page of any size, so
+// there's no "pick a layout for however many photos you have" grouping
+// here, just 5 fixed compositions matching Mash's own reference sketches.
+// Same cell shape (col/row/aspect) as COLLAGE_LAYOUTS, so collageGridHtml()
+// renders these too.
+const HALF_COLLAGE_TEMPLATES = [
+  {id:'hc-tall-plus-2', count:3, label:'Tall left, two stacked right',
+   gridCols:'1.3fr 1fr', gridRows:'1fr 1fr', cells:[
+     {col:'1/2', row:'1/3', aspect:'portrait'},
+     {col:'2/3', row:'1/2', aspect:'landscape'},
+     {col:'2/3', row:'2/3', aspect:'landscape'},
+   ]},
+  {id:'hc-grid-2x2', count:4, label:'Four square',
+   gridCols:'1fr 1fr', gridRows:'1fr 1fr', cells:[
+     {col:'1/2', row:'1/2', aspect:'square'},
+     {col:'2/3', row:'1/2', aspect:'square'},
+     {col:'1/2', row:'2/3', aspect:'square'},
+     {col:'2/3', row:'2/3', aspect:'square'},
+   ]},
+  {id:'hc-tall-plus-grid', count:5, label:'Tall left, four-grid right',
+   gridCols:'1fr 1fr 1fr', gridRows:'1fr 1fr', cells:[
+     {col:'1/2', row:'1/3', aspect:'portrait'},
+     {col:'2/3', row:'1/2', aspect:'square'},
+     {col:'3/4', row:'1/2', aspect:'square'},
+     {col:'2/3', row:'2/3', aspect:'square'},
+     {col:'3/4', row:'2/3', aspect:'square'},
+   ]},
+  {id:'hc-stack-tall-stack', count:5, label:'Stacked pairs, tall centre',
+   gridCols:'1fr 1.2fr 1fr', gridRows:'1fr 1fr', cells:[
+     {col:'1/2', row:'1/2', aspect:'landscape'},
+     {col:'1/2', row:'2/3', aspect:'landscape'},
+     {col:'2/3', row:'1/3', aspect:'portrait'},
+     {col:'3/4', row:'1/2', aspect:'landscape'},
+     {col:'3/4', row:'2/3', aspect:'landscape'},
+   ]},
+  {id:'hc-side-by-side', count:2, label:'Two side by side',
+   gridCols:'1fr 1fr', gridRows:'1fr', cells:[
+     {col:'1/2', row:'1/2', aspect:'landscape'},
+     {col:'2/3', row:'1/2', aspect:'landscape'},
+   ]},
+];
+function halfCollageLayoutById(id){ return HALF_COLLAGE_TEMPLATES.find(l=>l.id===id) || null; }
+function halfPageCollageFor(recipeId){ return state.halfPageCollages.find(x=>x.recipeId===recipeId) || null; }
+// Gives every eligible leftover half-page slot (recipeId list, from
+// compileBook()) a decided entry — auto-filling from the memory-photo pool
+// the first time a slot is seen with at least 2 photos already in the pool
+// (same "resolve once, then it's real stored data" pattern as
+// autoLayoutFor()/rec.layout — see its own comment), so every render after
+// that sees stable data instead of re-rolling a different auto-fill each
+// time. A slot already decided (filled, switched to a custom upload, or
+// explicitly dismissed — see the collage editor) is left exactly as is.
+// Left WITHOUT an entry (not "dismissed") when the pool has fewer than 2
+// photos, so it stays eligible for auto-fill the moment she's uploaded
+// enough — until then it shows the faint in-app-only invite instead (see
+// halfPageCollageHtml()) and never prints anything. Cells copy the pool
+// photo's image data at the moment they're filled (same as the full-page
+// collage editor's own fillerPhotos pool below) rather than keeping a
+// reference to the pool entry, so deleting a pool photo later never
+// empties a collage already using it.
+let _halfCollageFillCursor = 0;
+function attachHalfPageCollages(eligibleIds){
+  const pool = state.settings.memoryPhotos;
+  if(pool.length < 2) return;
+  eligibleIds.forEach(recipeId=>{
+    if(halfPageCollageFor(recipeId)) return;
+    // Biggest template the pool can fill without repeating a photo —
+    // "fits with breathing room", not "crams every frame", so a smaller
+    // pool gets a smaller template rather than reusing the same photo
+    // twice in one collage.
+    const template = HALF_COLLAGE_TEMPLATES.filter(t=>t.count<=pool.length).sort((a,b)=>b.count-a.count)[0];
+    const cells = [];
+    for(let i=0;i<template.count;i++){
+      const photo = pool[_halfCollageFillCursor % pool.length];
+      cells.push({image:photo.image, position:{x:50,y:50}});
+      _halfCollageFillCursor++;
+    }
+    state.halfPageCollages.push({id:uid(), recipeId, mode:'grid', layoutId:template.id, cells, caption:''});
+  });
+}
+// The half-page collage itself, 182x121mm — the grid (collageGridHtml(),
+// shared with the full-page insert system), a custom uploaded image
+// (Canva route), or — nothing decided yet, or explicitly dismissed — the
+// in-app-only "click to add" invite (print-time: nothing at all, same
+// never-empty-in-print rule as every other filler in this app).
+function halfPageCollageHtml(recipeId){
+  const entry = halfPageCollageFor(recipeId);
+  if(!entry || entry.mode==='dismissed'){
+    return `<div class="hpc-slot hpc-empty-invite app-only" data-hpc-recipe-id="${recipeId}" data-hpc-action="add">
+      <div class="hpc-empty-title">+ Add a photo collage</div>
+    </div>`;
+  }
+  const inner = entry.mode==='custom'
+    ? (entry.customImage
+        ? `<img class="hpc-custom-img" src="${entry.customImage}" style="object-position:${imgPos(entry.customImagePosition)}; ${imgZoomStyle(entry.customImagePosition)}">`
+        : `<div class="hpc-empty-invite app-only" data-hpc-action="upload-custom"><div class="hpc-empty-title">+ Upload your collage</div></div>`)
+    : collageGridHtml(halfCollageLayoutById(entry.layoutId) || HALF_COLLAGE_TEMPLATES[0], entry.cells);
+  return `<div class="hpc-slot" data-hpc-recipe-id="${recipeId}" data-hpc-action="edit">
+    ${inner}
+    ${entry.caption ? `<div class="hpc-caption">${escapeHtml(entry.caption)}</div>` : ''}
+  </div>`;
+}
+
 // The Contents list always shows a recipe's name in "Capitalize Each Word"
 // style, regardless of how it's capitalized everywhere else in the book —
 // recipe headers on their own pages intentionally stay in full caps (that's
@@ -4364,6 +4615,14 @@ function compileBook(){
   let folio = state.settings.startPageNumber;
   const flow = []; // {type, category?, recipe?, pages, startFolio, continuesFolio?, top?, bottom?}
   const tocEntries = [];
+  // Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): recipe ids whose
+  // "two short recipes" page turned out to have no partner (renderTwoOnPage's
+  // "calm single half page" case) — the blank half a half-page memory-photo
+  // collage can go in. Collected while building flow below, then handed to
+  // attachHalfPageCollages() once, so state.halfPageCollages has a decided
+  // entry (auto-filled or not) for every eligible slot before any page
+  // actually renders — see that function and halfPageCollageHtml().
+  const soloTwoOnPageIds = [];
 
   orderedCats.forEach(cat=>{
     const recipesInCat = state.recipes.filter(r=>r.category===cat);
@@ -4415,6 +4674,7 @@ function compileBook(){
           if(layoutDef(cand.layout).type==='two-on-page' && !pairedIds.has(cand.id)){ partner = cand; break; }
         }
         if(partner) pairedIds.add(partner.id);
+        else soloTwoOnPageIds.push(r.id);
         flow.push({type:'two-on-page', top:r, bottom:partner, startFolio:folio});
         tocEntries.push({type:'recipe', label:titleCaseForContents(r.name), folio});
         if(partner) tocEntries.push({type:'recipe', label:titleCaseForContents(partner.name), folio});
@@ -4434,6 +4694,7 @@ function compileBook(){
     });
   });
 
+  attachHalfPageCollages(soloTwoOnPageIds);
   return {orderedCats, flow, tocEntries, finalFolio: folio-1};
 }
 
@@ -4608,6 +4869,14 @@ function renderShell(){
     const closeBtn = document.getElementById('btnCloseDemoPreview');
     if(closeBtn) closeBtn.onclick = exitDemoPreview;
   }
+
+  // Round, 20 Dec (Tableau Claude's v24 follow-up, item 7): Undo/Redo now
+  // also live in the Design tab's own sticky bottom bar (see renderDesign()),
+  // reachable on its longer steps where this header scrolls out of view —
+  // hidden here specifically on that tab so they're not shown in both
+  // places at once. Every other tab keeps them here same as before.
+  const headerUndoRedo = document.getElementById('undoRedoGroup');
+  if(headerUndoRedo) headerUndoRedo.style.display = (activeStep==='design') ? 'none' : '';
 
   renderSidebarStats();
 }
@@ -6407,30 +6676,12 @@ function renderDesign(body, actions){
         <div class="cover-template-grid" id="coverTemplateGrid">
           ${COVER_TEMPLATES.map(t=>`
             <button type="button" class="cover-template-opt ${coverTemplateId()===t.id?'active':''}" data-tpl="${t.id}" aria-label="${escapeHtml(t.label)}">
-              ${t.id==='cover6' ? coverTemplateThumbHtml('cover6') : (s.coverRoute==='canva' ? coverTemplateThumbHtml(t.id) : coverMiniRenderHtml(t.id, colors))}
+              ${s.coverRoute==='canva' ? coverTemplateThumbHtml(t.id) : coverMiniRenderHtml(t.id, colors)}
               <span class="ctt-label">${escapeHtml(t.label)}</span>
             </button>`).join('')}
         </div>
 
-        ${coverTemplateId()==='cover6' ? `
-          <div class="panel-photo-layout">
-            <div class="field" style="margin-bottom:0;">
-              <label>Your cover artwork</label>
-              <div class="upload-tile upload-tile-hero" id="coverFlatUploadTile">
-                ${(()=>{ const img = activeCoverPhotoCfg().image; return img ? `<img src="${img}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`; })()}
-                <input type="file" accept="image/*" id="coverFlatImgInput">
-              </div>
-            </div>
-            <div class="cover-blank-guide">
-              <p class="cover-blank-guide-lead">Your uploaded artwork is used exactly as-is, full page — no name, subtitle or styling is added on top, so there's nothing else to set here.</p>
-              <ul class="cover-blank-guide-list">
-                <li><strong>Size:</strong> A4, 210 × 297&nbsp;mm (2480 × 3508&nbsp;px at 300dpi), full page with no white border.</li>
-                <li><strong>Keep clear of the edges:</strong> leave at least 2&nbsp;cm around any text or detail you care about — the very outer edge can get trimmed or sit in the binding.</li>
-                <li><strong>From Canva:</strong> download it as a JPG or PNG at the highest quality setting (not a PDF), then upload it here.</li>
-              </ul>
-            </div>
-          </div>
-        ` : s.coverRoute==='canva' ? `
+        ${s.coverRoute==='canva' ? `
           <div class="canva-3step-card">
             <div class="c3s-step">
               <span class="c3s-num">1</span>
@@ -6441,7 +6692,7 @@ function renderDesign(body, actions){
             <div class="c3s-step">
               <span class="c3s-num">2</span>
               <div><div class="c3s-title">Download it</div>
-                <p class="hint" style="margin:0;">Download as a PNG or PDF, at A4 size — 210 × 297&nbsp;mm (2480 × 3508&nbsp;px at 300dpi) — keeping text clear of the outer 2cm, which can get trimmed.</p>
+                <p class="hint" style="margin:0;">Download as a PNG or PDF, at A4 size — 210 × 297&nbsp;mm (2480 × 3508&nbsp;px at 300dpi) — keeping text clear of the outer 2.5cm, which can get trimmed.</p>
               </div>
             </div>
             <div class="c3s-step">
@@ -6532,7 +6783,7 @@ function renderDesign(body, actions){
 
     <div class="card design-section" data-sec="recipe" ${designStepIndex===3?'':'hidden'}>
       <h3>Recipe pages</h3>
-      <div class="panel-photo-layout">
+      <div class="panel-photo-layout has-preview">
         <div>
           <div class="mini-preview-outer" id="recipeMiniPreview"></div>
           <div class="mini-preview-label">Sample recipe</div>
@@ -6581,15 +6832,17 @@ function renderDesign(body, actions){
       <div class="category-list" id="categoryList"></div>
       <div class="row" style="margin-top:12px; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="btnAddCategory">+ Add chapter</button>
-        <span class="spacer"></span>
-        <button type="button" class="btn secondary small" id="btnLoadCatsEn">Load default English categories</button>
-        <button type="button" class="btn secondary small" id="btnLoadCatsAfr">Load default Afrikaans categories</button>
       </div>
-      <span class="hint" style="display:block; margin-top:8px;">Replaces this whole list with the full default set in the language you pick, instead of adding all 12 by hand — handy when starting an Afrikaans book. Any recipe already using a category that isn't in the new list keeps that category and still gets its own section when the book is compiled; it just won't be in this list to reorder or add a divider photo to until you add it back.</span>
     </div>
 
     <div class="design-step-next-row">
-      <button type="button" class="btn secondary small" id="designStepBack" ${designStepIndex===0?'disabled':''}>← Back</button>
+      <div class="row" style="gap:10px; align-items:center;">
+        <button type="button" class="btn secondary small" id="designStepBack" ${designStepIndex===0?'disabled':''}>← Back</button>
+        <div class="undo-redo-group" id="designUndoRedoGroup">
+          <button type="button" class="pill-btn" id="btnUndoDesign" title="Undo (Ctrl/Cmd+Z)" ${canUndo()?'':'disabled'}>↶ Undo</button>
+          <button type="button" class="pill-btn" id="btnRedoDesign" title="Redo (Ctrl/Cmd+Shift+Z)" ${canRedo()?'':'disabled'}>Redo ↷</button>
+        </div>
+      </div>
       ${designStepIndex < DESIGN_STEPS.length-1
         ? `<button type="button" class="btn accent" id="designStepNext">Next → ${escapeHtml(DESIGN_STEPS[designStepIndex+1].label)}</button>`
         : `<button type="button" class="btn accent" id="designStepNext">Done — continue to Recipes →</button>`}
@@ -6792,20 +7045,13 @@ function renderDesign(body, actions){
     s.categories.push('New Category');
     renderCategoryList();
   };
-  document.getElementById('btnLoadCatsEn').onclick = ()=>{
-    if(!confirm('Replace the current category list with the default English categories?\n\nAny recipe already using a category not in this new list keeps its own category and still prints its own section — it just drops out of this list until you add it back.')) return;
-    s.categories = DEFAULT_CATEGORIES.slice();
-    renderCategoryList();
-    renderSidebarStats();
-    refreshDesignPreviews();
-  };
-  document.getElementById('btnLoadCatsAfr').onclick = ()=>{
-    if(!confirm('Replace the current category list with the default Afrikaans categories?\n\nAny recipe already using a category not in this new list keeps its own category and still prints its own section — it just drops out of this list until you add it back.')) return;
-    s.categories = AFRIKAANS_CATEGORIES.slice();
-    renderCategoryList();
-    renderSidebarStats();
-    refreshDesignPreviews();
-  };
+  // Round, 20 Dec (Tableau Claude's v24 follow-up, item 6): the "Load
+  // default English/Afrikaans categories" buttons and their wiring were
+  // removed from here — categories now come from the dashboard. The
+  // DEFAULT_CATEGORIES/AFRIKAANS_CATEGORIES arrays and the confirm-dialog
+  // copy they drove are left defined (see freshState()/new-book setup)
+  // since a brand-new book's starting categories still come from one of
+  // them; only this in-Design reload path is gone.
 
   // "Fine-tune (optional)" disclosure (still used by the Cover step's one
   // unified Fine-tune block) — a plain classList toggle, no re-render, so
@@ -6841,6 +7087,17 @@ function renderDesign(body, actions){
       render();
     }
   };
+  // Round, 20 Dec (Tableau Claude's v24 follow-up, item 7): Undo/Redo also
+  // live here in the sticky bottom bar now, next to Back — the header's own
+  // copy (still wired once at boot, see updateUndoRedoButtons()) scrolls out
+  // of view on longer steps (Opening pages, Chapters), unlike this sticky
+  // row. Hidden in the header specifically while on this tab (see
+  // renderShell()) so they're not shown twice at once. New elements each
+  // render, so wired fresh every time, same as Back/Next above.
+  const designUndoBtn = document.getElementById('btnUndoDesign');
+  if(designUndoBtn) designUndoBtn.onclick = performUndo;
+  const designRedoBtn = document.getElementById('btnRedoDesign');
+  if(designRedoBtn) designRedoBtn.onclick = performRedo;
 
   refreshDesignPreviews();
 }
@@ -7957,7 +8214,12 @@ function openRecipeDrawer(id){
   function resolveAutoLayout(){
     if(r.handwrittenImage) return 'handwritten';
     if(r.recipeImage) return 'photo-beside';
-    const lineCount = linesOf(document.getElementById('dIngredients').value).length + linesOf(document.getElementById('dMethod').value).length;
+    // Round, 20 Dec: mirrors autoLayoutFor()'s own message-length estimate
+    // (see its comment) — reads the drawer's live, possibly-unsaved message
+    // and contributor fields the same way the rest of this function already
+    // reads live ingredients/method.
+    const lineCount = linesOf(document.getElementById('dIngredients').value).length + linesOf(document.getElementById('dMethod').value).length
+      + messageLineEstimate(document.getElementById('dMessage').value, document.getElementById('dContributor').value.trim());
     return lineCount <= 10 ? 'two-on-page' : 'no-photo';
   }
   // The picker's tiles are real mini renders of the recipe being edited in
@@ -8432,6 +8694,292 @@ function openPageInsertCollageEditor(insertId){
   renderEditor();
 }
 
+// Editor for one half-page memory-photo collage (round, 20 Dec; Tableau
+// Claude's v24 follow-up, item 3) — same backdrop/modal mechanics as
+// openPageInsertCollageEditor() above, adapted for: a fixed 5-template
+// picker instead of "pick a layout for however many photos" (these always
+// fill the same 182x121mm gap), a book-wide photo pool instead of one per
+// category, a "design here" vs "upload your own" mode choice up front (the
+// Cover step's own route-choice pattern, just inline in this modal rather
+// than a whole step), and an optional caption.
+function openHalfPageCollageEditor(recipeId){
+  const entry = halfPageCollageFor(recipeId) || {id:uid(), recipeId, mode:null, layoutId:null, cells:[], caption:''};
+  const isNew = !halfPageCollageFor(recipeId);
+  let mode = entry.mode && entry.mode!=='dismissed' ? entry.mode : null;
+  let layoutId = mode==='grid' && halfCollageLayoutById(entry.layoutId) ? entry.layoutId : null;
+  let cells = [];
+  let caption = entry.caption || '';
+  let customImage = entry.customImage || null;
+  let customImagePosition = entry.customImagePosition || {x:50,y:50};
+  const syncCellsToLayout = ()=>{
+    const layout = halfCollageLayoutById(layoutId);
+    const count = layout ? layout.cells.length : 0;
+    const prior = cells;
+    cells = new Array(count).fill(null).map((_,i)=> prior[i] || null);
+  };
+  if(layoutId && Array.isArray(entry.cells)) cells = entry.cells.map(c=> c ? {image:c.image, position:c.position} : null);
+  syncCellsToLayout();
+  let activeCellIndex = null;
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'reposition-backdrop collage-editor-backdrop';
+  document.body.appendChild(backdrop);
+
+  function close(){ backdrop.remove(); }
+  function refreshBookBehindModal(){
+    const scrollY = window.scrollY;
+    render();
+    requestAnimationFrame(()=>window.scrollTo(0, scrollY));
+  }
+  function save(newEntry){
+    const i = state.halfPageCollages.findIndex(x=>x.recipeId===recipeId);
+    const merged = Object.assign({id:entry.id, recipeId}, newEntry);
+    if(i>=0) state.halfPageCollages[i] = merged; else state.halfPageCollages.push(merged);
+    close();
+    undoCaptureStep();
+    refreshBookBehindModal();
+  }
+
+  function photoPoolHtml(){
+    const pool = state.settings.memoryPhotos;
+    if(!pool.length) return '<p class="hint" style="margin:4px 0 0;">No memory photos loaded yet — upload one below to get started.</p>';
+    return `<div class="cc-pool-grid">${pool.map(p=>`<span class="cc-pool-thumb-wrap">
+      <button type="button" class="cc-pool-thumb${activeCellIndex==null?' disabled':''}" data-photo-id="${p.id}"><img src="${p.image}"></button>
+      <button type="button" class="cc-pool-thumb-del" data-del-photo-id="${p.id}" title="Delete this photo permanently">&times;</button>
+    </span>`).join('')}</div>`;
+  }
+
+  function layoutPickerHtml(){
+    return `<div class="cc-layout-options">${HALF_COLLAGE_TEMPLATES.map(l=>`
+      <button type="button" class="cc-layout-option${layoutId===l.id?' selected':''}" data-layout-id="${l.id}">
+        <div class="cc-layout-thumb">${collageGridHtml(l, [], {extraCellClass:'cc-layout-cell'})}</div>
+        <div class="cc-layout-option-label">${escapeHtml(l.label)}</div>
+      </button>`).join('')}</div>`;
+  }
+
+  function captionFieldHtml(){
+    return `<div class="field" style="margin-top:12px;">
+      <label>Caption (optional)</label>
+      <input type="text" id="hpcCaption" value="${escapeHtml(caption)}" placeholder="e.g. Growing up &middot; Our story so far &middot; With the people we love">
+      <span class="note">Shown in your signature font under the photos. Leave blank for no caption.</span>
+    </div>`;
+  }
+
+  function renderEditor(){
+    const layout = halfCollageLayoutById(layoutId);
+    let body;
+    if(!mode){
+      body = `
+        <p class="hint">How would you like to fill this page?</p>
+        <div class="cover-route-options">
+          <button type="button" class="cover-route-opt" data-mode="grid">
+            <div class="cro-title">Design it here</div>
+            <div class="cro-desc">Pick one of 5 layouts and fill it from your memory photos.</div>
+          </button>
+          <button type="button" class="cover-route-opt" data-mode="custom">
+            <div class="cro-title">Design in Canva</div>
+            <div class="cro-desc">More freedom with your own layout. Needs a free Canva account.</div>
+          </button>
+        </div>`;
+    } else if(mode==='custom'){
+      body = `
+        <div class="canva-3step-card">
+          <div class="c3s-step"><span class="c3s-num">1</span>
+            <div><div class="c3s-title">Open the collage template in Canva</div>
+              <a class="btn accent small" href="https://canva.link/gdgl0latjzfgj1q" target="_blank" rel="noopener">Open in Canva &#8599;</a>
+            </div>
+          </div>
+          <div class="c3s-step"><span class="c3s-num">2</span>
+            <div><div class="c3s-title">Download it</div>
+              <p class="hint" style="margin:0;">Download as a PNG or JPG, at 182 &times; 121&nbsp;mm (2150 &times; 1428&nbsp;px at 300dpi).</p>
+            </div>
+          </div>
+          <div class="c3s-step"><span class="c3s-num">3</span>
+            <div style="flex:1;"><div class="c3s-title">Upload it here</div>
+              <div class="upload-tile upload-tile-hero" id="hpcCustomUploadTile">
+                ${customImage ? `<img src="${customImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`}
+                <input type="file" accept="image/*" id="hpcCustomImgInput">
+              </div>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn secondary small" id="hpcChangeMode" style="margin-top:10px;">&larr; Change mode</button>
+        ${captionFieldHtml()}`;
+    } else if(!layout){
+      body = `<button type="button" class="btn secondary small" id="hpcChangeMode" style="margin-bottom:10px;">&larr; Change mode</button>
+        <div class="cc-layout-picker">${layoutPickerHtml()}</div>`;
+    } else {
+      body = `
+        <div class="cc-editor-body">
+          <div class="cc-editor-preview">${collageGridHtml(layout, cells, {editable:true})}</div>
+          <div class="cc-editor-side">
+            <button type="button" class="btn secondary small" id="ccChangeLayout">&larr; Change layout</button>
+            <div class="cc-pool-label">Memory photos</div>
+            ${photoPoolHtml()}
+            <label class="btn secondary small" style="cursor:pointer; margin-top:8px; align-self:flex-start;">+ Upload a new photo<input type="file" accept="image/*" id="ccUpload" style="display:none;"></label>
+            <p class="hint" style="margin-top:10px;">${activeCellIndex!=null ? 'Click a photo above to fill the selected frame.' : 'Click an empty frame in the collage to select it.'}</p>
+          </div>
+        </div>
+        ${captionFieldHtml()}`;
+    }
+    backdrop.innerHTML = `
+      <div class="reposition-modal collage-editor-modal">
+        <h3>Half-page photo collage</h3>
+        ${body}
+        <div class="row" style="margin-top:14px;">
+          ${!isNew ? `<button type="button" class="btn secondary small" id="hpcRemove" style="margin-right:auto;">Remove this collage</button>` : ''}
+          <button type="button" class="btn secondary small" id="hpcCancel">Cancel</button>
+          ${mode==='grid' && layout ? `<button type="button" class="btn accent small" id="hpcSave" ${cells.some(c=>c&&c.image)?'':'disabled'}>Save collage</button>` : ''}
+          ${mode==='custom' ? `<button type="button" class="btn accent small" id="hpcSave" ${customImage?'':'disabled'}>Save collage</button>` : ''}
+        </div>
+      </div>`;
+    wire();
+  }
+
+  function openReposition(i){
+    const layout = halfCollageLayoutById(layoutId);
+    const cellDef = layout.cells[i];
+    const ratio = cellDef.aspect==='portrait' ? '3/4' : cellDef.aspect==='square' ? '1/1' : '4/3';
+    const data = cells[i];
+    if(!data) return;
+    openImageReposition({
+      src: data.image, position: data.position, ratio, title:'Reposition photo', dpiCheck:false,
+      onSave: pos=>{ cells[i] = Object.assign({}, cells[i], {position:pos}); renderEditor(); }
+    });
+  }
+
+  function wire(){
+    const layout = halfCollageLayoutById(layoutId);
+    backdrop.querySelectorAll('[data-mode]').forEach(btn=>{
+      btn.onclick = ()=>{ mode = btn.dataset.mode; renderEditor(); };
+    });
+    const changeModeBtn = backdrop.querySelector('#hpcChangeMode');
+    if(changeModeBtn) changeModeBtn.onclick = ()=>{ mode = null; layoutId = null; renderEditor(); };
+
+    backdrop.querySelectorAll('[data-layout-id]').forEach(btn=>{
+      btn.onclick = ()=>{
+        layoutId = btn.dataset.layoutId;
+        syncCellsToLayout();
+        activeCellIndex = null;
+        renderEditor();
+      };
+    });
+    const changeLayoutBtn = backdrop.querySelector('#ccChangeLayout');
+    if(changeLayoutBtn) changeLayoutBtn.onclick = ()=>{ layoutId = null; activeCellIndex = null; renderEditor(); };
+
+    if(mode==='grid' && layout){
+      backdrop.querySelectorAll('.cc-cell[data-cell-i]').forEach(cellEl=>{
+        cellEl.onclick = e=>{
+          if(e.target.closest('.cc-reposition') || e.target.closest('.cc-remove')) return;
+          activeCellIndex = parseInt(cellEl.dataset.cellI, 10);
+          renderEditor();
+        };
+      });
+      backdrop.querySelectorAll('.cc-reposition').forEach(btn=>{
+        btn.onclick = e=>{ e.stopPropagation(); openReposition(parseInt(btn.dataset.cellI, 10)); };
+      });
+      backdrop.querySelectorAll('.cc-remove').forEach(btn=>{
+        btn.onclick = e=>{
+          e.stopPropagation();
+          cells[parseInt(btn.dataset.cellI, 10)] = null;
+          renderEditor();
+        };
+      });
+      backdrop.querySelectorAll('.cc-pool-thumb').forEach(btn=>{
+        btn.onclick = ()=>{
+          if(activeCellIndex==null) return;
+          const photo = state.settings.memoryPhotos.find(p=>p.id===btn.dataset.photoId);
+          if(!photo) return;
+          const i = activeCellIndex;
+          cells[i] = {image:photo.image, position:{x:50,y:50}};
+          activeCellIndex = null;
+          renderEditor();
+          openReposition(i);
+        };
+      });
+      backdrop.querySelectorAll('.cc-pool-thumb-del').forEach(btn=>{
+        btn.onclick = e=>{
+          e.stopPropagation();
+          const id = btn.dataset.delPhotoId;
+          state.settings.memoryPhotos = state.settings.memoryPhotos.filter(p=>p.id!==id);
+          renderEditor();
+        };
+      });
+      const uploadInput = backdrop.querySelector('#ccUpload');
+      if(uploadInput) uploadInput.onchange = async e=>{
+        const f = e.target.files[0];
+        if(!f) return;
+        const uploadLabel = uploadInput.closest('label');
+        setUploadingState(uploadLabel, true);
+        let img;
+        try{
+          img = await processUploadedImage(f, 'insert');
+        }catch(err){
+          setUploadingState(uploadLabel, false);
+          toast("Couldn't upload that photo. Please try again.");
+          return;
+        }
+        state.settings.memoryPhotos.push({id:uid(), image:img});
+        const i = activeCellIndex!=null ? activeCellIndex : cells.findIndex(c=>!c);
+        if(i>=0){
+          cells[i] = {image:img, position:{x:50,y:50}};
+          activeCellIndex = null;
+          renderEditor();
+          openReposition(i);
+        } else {
+          renderEditor();
+        }
+      };
+    }
+
+    if(mode==='custom'){
+      const tile = backdrop.querySelector('#hpcCustomUploadTile');
+      const input = backdrop.querySelector('#hpcCustomImgInput');
+      if(input) input.onchange = async e=>{
+        const f = e.target.files[0]; if(!f) return;
+        setUploadingState(tile, true);
+        try{
+          customImage = await processUploadedImage(f, 'insert');
+          customImagePosition = {x:50,y:50};
+          renderEditor();
+        }catch(err){
+          setUploadingState(tile, false);
+          toast("Couldn't upload that photo. Please try again.");
+        }
+      };
+      const repositionBtn = backdrop.querySelector('[data-role="reposition"]');
+      if(repositionBtn) repositionBtn.onclick = e=>{
+        e.stopPropagation();
+        openImageReposition({
+          src: customImage, position: customImagePosition, ratio:'182/121', title:'Reposition collage', dpiCheck:false,
+          onSave: pos=>{ customImagePosition = pos; renderEditor(); }
+        });
+      };
+      const removeBtn = backdrop.querySelector('[data-role="remove-photo"]');
+      if(removeBtn) removeBtn.onclick = e=>{ e.stopPropagation(); customImage = null; renderEditor(); };
+    }
+
+    const captionInput = backdrop.querySelector('#hpcCaption');
+    if(captionInput) captionInput.oninput = e=>{ caption = e.target.value; };
+
+    const saveBtn = backdrop.querySelector('#hpcSave');
+    if(saveBtn) saveBtn.onclick = ()=>{
+      if(mode==='grid'){
+        if(!cells.some(c=>c&&c.image)) return;
+        save({mode:'grid', layoutId, cells: cells.map(c=>c?{image:c.image, position:c.position}:null), caption});
+      } else if(mode==='custom'){
+        if(!customImage) return;
+        save({mode:'custom', customImage, customImagePosition, caption});
+      }
+    };
+    const removeBtn2 = backdrop.querySelector('#hpcRemove');
+    if(removeBtn2) removeBtn2.onclick = ()=>{ save({mode:'dismissed', layoutId:null, cells:[], caption:''}); };
+    backdrop.querySelector('#hpcCancel').onclick = close;
+    backdrop.onclick = e=>{ if(e.target===backdrop) close(); };
+  }
+
+  renderEditor();
+}
 
 function renderPreview(body, actions){
   actions.innerHTML = `<button class="btn accent" id="btnGoExport">Go to Export &rarr;</button>`;
@@ -8469,17 +9017,6 @@ function renderPreview(body, actions){
   if(openGroup) jumpOptionsHtml += '</optgroup>';
 
   body.innerHTML = `
-    <div class="card design-section preview-inserts-card" id="previewInsertsCard">
-      <div class="sec-head" data-toggle="previewInserts">
-        <h3>Full-page inserts</h3>
-        <button type="button" class="sec-chevron" aria-label="Toggle Full-page inserts section">▾</button>
-      </div>
-      <div class="sec-body">
-        <p class="hint">A full page just for a photo collage or a single full-page photo — a memory photo, a wedding picture, or a scan of a handwritten recipe or keepsake. Pick which category it belongs to and exactly which recipe it should come after (or place it right at the start of the category); the actual photos get added afterwards by clicking the page itself below.</p>
-        <div class="page-insert-list" id="pageInsertList"></div>
-        <button class="btn secondary small" id="btnAddPageInsert" style="margin-top:12px;">+ Add full-page insert</button>
-      </div>
-    </div>
     <div class="preview-toolbar">
       <div class="zoom-group">Zoom
         <select id="zoomSel">
@@ -8504,33 +9041,6 @@ function renderPreview(body, actions){
     </div>
     <div class="book-pages" id="bookPages" style="zoom:${previewZoom}; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}">${html}</div>
   `;
-  // Round, 19 Dec ("redo the Design flow"): full-page inserts moved out of
-  // Design and into Preview (point under her Preview-tab additions) — same
-  // list/editor functions as before, just rendered here now, collapsed by
-  // default via the existing .design-section-style sec-head/sec-body
-  // disclosure pattern so it doesn't compete with the book pages below for
-  // attention unless she opens it.
-  {
-    const insertsCard = document.getElementById('previewInsertsCard');
-    if(insertsCard) insertsCard.classList.add('collapsed');
-    const insertsHead = document.querySelector('#previewInsertsCard .sec-head');
-    if(insertsHead) insertsHead.onclick = ()=>{ insertsCard.classList.toggle('collapsed'); };
-  }
-  renderPageInsertList();
-  document.getElementById('btnAddPageInsert').onclick = ()=>{
-    openPageInsertPositionModal({
-      insert:null,
-      onSave:({type, category, afterRecipeId})=>{
-        if(!category) return;
-        state.pageInserts.push({
-          id:uid(), type, category, afterRecipeId,
-          layoutId:null, cells:[],
-          scanImage:null, scanImagePosition:null, caption:''
-        });
-        renderPageInsertList();
-      }
-    });
-  };
   document.getElementById('btnGoExport').onclick=()=>{activeStep='export'; render();};
   const zoomSel = document.getElementById('zoomSel');
   zoomSel.value = String(previewZoom);
@@ -8589,6 +9099,14 @@ function renderPreview(body, actions){
       }
       return;
     }
+    // Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): click a
+    // half-page memory-photo collage (filled, or the faint "+ Add a photo
+    // collage" invite) to open its editor — see halfPageCollageHtml().
+    const hpcEl = e.target.closest('[data-hpc-recipe-id]');
+    if(hpcEl){
+      openHalfPageCollageEditor(hpcEl.dataset.hpcRecipeId);
+      return;
+    }
     const target = e.target.closest('[data-recipe-id]');
     if(!target) return;
     const id = target.dataset.recipeId;
@@ -8598,7 +9116,81 @@ function renderPreview(body, actions){
     openRecipeDrawer(id);
   });
 
+  injectPreviewInsertAddLinks(book);
   requestAnimationFrame(()=>{ flowRecipePagesIn(document); flagOverflows(); fitCoverText(document); });
+}
+
+// Round, 20 Dec (Tableau Claude's v24 follow-up, item 8): "+ Add a page
+// here" inline between the rendered pages — the Preview-tab equivalent of
+// the Recipes tab's own insert-add-row (pageInsertAddRowHtml()), same
+// openPageInsertPositionModal() flow and the same (category, afterRecipeId)
+// anchor semantics, just placed between real page sheets instead of table
+// rows, "so she places an insert where she sees it". Replaces the
+// collapsible "Full-page inserts" card this tab used to show (removed —
+// existing inserts are still fully manageable, unaffected, from the
+// Recipes tab's own inline rows; this is purely the "add a new one" path).
+//
+// One marker per distinct anchor, not per recipe/page: a "two short
+// recipes on a page" pair shares one physical page, so it gets a single
+// marker after that whole page (keyed to the bottom recipe, or the top if
+// there's no partner) rather than one per half — simpler to look at, and
+// the Recipes tab's table remains where a page-insert can still be pinned
+// to the top half specifically, if that finer spot is ever needed.
+//
+// Built by walking book.flow in order and keeping, per anchor key, the
+// folio of the LAST page that belongs to it so far — a flow item's own
+// page(s), then overwritten again by any page-insert already stacked
+// after it (compileBook() always places those immediately following their
+// anchor), so the marker ends up after the whole group, same as the
+// table's one add-row after every insert already there.
+function injectPreviewInsertAddLinks(book){
+  const bookPages = document.getElementById('bookPages');
+  if(!bookPages) return;
+  const anchors = new Map(); // key -> {category, afterRecipeId, folio}
+  const setAnchor = (category, afterRecipeId, folio)=>{
+    anchors.set(category+'|'+(afterRecipeId||''), {category, afterRecipeId: afterRecipeId||null, folio});
+  };
+  book.flow.forEach(item=>{
+    if(item.type==='divider'){
+      setAnchor(item.category, null, item.startFolio);
+    } else if(item.type==='two-on-page'){
+      const last = item.bottom || item.top;
+      setAnchor(last.category, last.id, item.startFolio);
+    } else if(item.type==='page-insert'){
+      setAnchor(item.insert.category, item.insert.afterRecipeId, item.startFolio);
+    } else {
+      const lastFolio = item.continuesFolio || (item.startFolio + item.pages - 1);
+      setAnchor(item.recipe.category, item.recipe.id, lastFolio);
+    }
+  });
+  anchors.forEach(({category, afterRecipeId, folio})=>{
+    const sheet = bookPages.querySelector(`.sheet[data-folio="${CSS.escape(String(folio))}"]`);
+    const wrap = sheet && sheet.closest('.sheet-wrap');
+    if(!wrap) return;
+    const marker = document.createElement('div');
+    marker.className = 'preview-insert-add app-only';
+    marker.innerHTML = `<button type="button" class="insert-add-link">+ Add a page here</button>`;
+    marker.querySelector('.insert-add-link').onclick = ()=>{
+      openPageInsertPositionModal({
+        insert:null,
+        presetPosition:{category, afterRecipeId},
+        onSave:({type, category, afterRecipeId})=>{
+          if(!category) return;
+          state.pageInserts.push({
+            id:uid(), type, category, afterRecipeId,
+            layoutId:null, cells:[],
+            scanImage:null, scanImagePosition:null, caption:''
+          });
+          undoCaptureStep();
+          const scrollY = window.scrollY;
+          render();
+          requestAnimationFrame(()=>window.scrollTo(0, scrollY));
+          toast('Full-page insert added.');
+        }
+      });
+    };
+    wrap.insertAdjacentElement('afterend', marker);
+  });
 }
 
 function flagOverflows(){
@@ -8939,13 +9531,34 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
   const scriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' script-face' : '';
   const def = layoutDef('two-on-page');
   const halfSlot = (r)=>{
-    if(!r) return `<div class="half-slot blank"></div>`;
+    // Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): a lone "two
+    // short recipes" page's blank other half is exactly the half-page
+    // memory-photo collage's reliable trigger — compileBook() has already
+    // decided (auto-filled, customized, or dismissed) whether this one has
+    // a collage, keyed to the recipe it shares its page with (top.id, the
+    // only recipe this half-slot can be "attached to" when it's blank).
+    if(!r) return `<div class="half-slot blank">${halfPageCollageHtml(top.id)}</div>`;
     const labelIngredients = labelIngredientsFor(r);
     const labelMethod = labelMethodFor(r);
     const flipRight = !!r.layoutFlip;
     const imgTag = r.recipeImage ? recipePhotoFrameHtml('rc-photo-small', r, def) : '';
     const ingHtml = `<ul class="ing-list">${ingredientListItemsHtml(r.ingredients)}</ul>`;
     const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : '';
+    // Round, 20 Dec (Tableau Claude's v24 follow-up, item 1 — "the heart of
+    // this book"): a guest message/sign-off was previously dropped entirely
+    // on this layout. Same quote-box content as the full-page renderer
+    // above, just at half-page scale (.half-quote, see its CSS) — no guest
+    // photo at all shows a plain centred text block, same as the full-size
+    // version does.
+    const hasGuestPhoto = !!r.guestImage;
+    const quoteHtml = r.message || r.contributor ? `
+      <div class="half-quote ${hasGuestPhoto?'':'no-photo'}">
+        ${hasGuestPhoto ? `<span class="hq-photo"><img class="hq-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
+        <div class="hq-text">
+          ${escapeHtml(r.message)}
+          ${r.contributor?`<span class="hq-sign">${labelWithLoveFor(r)}, ${escapeHtml(r.contributor)}</span>`:''}
+        </div>
+      </div>` : '';
     return `<div class="half-slot" data-recipe-id="${r.id}">
       <div class="half-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
       <div class="half-content">
@@ -8958,6 +9571,7 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
         </div>
         ${methHtml}
         ${servesLineHtml(r)}
+        ${quoteHtml}
       </div>
     </div>`;
   };
@@ -9605,6 +10219,13 @@ function updateUndoRedoButtons(){
   const r = document.getElementById('btnRedo');
   if(u) u.disabled = !canUndo();
   if(r) r.disabled = !canRedo();
+  // Round, 20 Dec: the Design tab's own sticky-bar copy (see renderDesign()
+  // and renderShell()) — present only while that tab is showing, so these
+  // are null everywhere else.
+  const ud = document.getElementById('btnUndoDesign');
+  const rd = document.getElementById('btnRedoDesign');
+  if(ud) ud.disabled = !canUndo();
+  if(rd) rd.disabled = !canRedo();
 }
 // Called once at boot, and again whenever a different project (or the demo
 // set) is loaded — "Clear the history when a different project is loaded."

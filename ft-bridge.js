@@ -308,6 +308,7 @@ async function load(){
   const data = {
     settings,
     pageInserts: design && design.pageInserts ? walk(design.pageInserts, fromRef) : null,
+    halfPageCollages: design && design.halfPageCollages ? walk(design.halfPageCollages, fromRef) : [],
     recipes: list, categories, honoree: book.honoree || ''
   };
   // a category a guest chose that isn't in the book's list (e.g. renamed later) still gets a section
@@ -349,7 +350,7 @@ function buildDesign(b){
     Object.keys(r).forEach(k => { if(k !== 'id' && TEXT.indexOf(k) === -1 && IMG.indexOf(k) === -1 && k.charAt(0) !== '_') m[k] = r[k]; });
     meta[r.id] = walk(m, toRef);
   });
-  return { v:1, lang: book.lang === 'af' ? 'af' : 'en', settings: walk(b.settings, toRef), pageInserts: walk(b.pageInserts || [], toRef), order: b.recipes.map(r => r.id), meta };
+  return { v:1, lang: book.lang === 'af' ? 'af' : 'en', settings: walk(b.settings, toRef), pageInserts: walk(b.pageInserts || [], toRef), halfPageCollages: walk(b.halfPageCollages || [], toRef), order: b.recipes.map(r => r.id), meta };
 }
 function rowFrom(r){
   const u = unsigned[r.id] || {};
