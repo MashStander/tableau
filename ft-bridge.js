@@ -212,8 +212,10 @@ const toPath = s => (s && pathOf.has(s)) ? pathOf.get(s) : null;
 
 /* ---------- categories: the database keeps the English label as the key ---------- */
 let catToLabel = {}, labelToCat = {};
+// the language the book itself is printed in: 'af' or 'en' (two-language books: the organiser's choice, book_lang)
+const bookLang = () => book.lang === 'af' ? 'af' : (book.lang === 'both' && book.book_lang === 'af') ? 'af' : 'en';
 function setupCategories(){
-  const af = book.lang === 'af';
+  const af = bookLang() === 'af';
   catToLabel = {}; labelToCat = {};
   (book.categories || []).forEach(c => {
     const label = af ? (c.af || c.en) : c.en;
@@ -281,11 +283,14 @@ async function load(){
     lastDb[r.id] = { name:r.name, category:r.category, contributor:r.contributor, ingredients:r.ingredients, method:r.method,
       message:r.message, serves:r.serves, dish_photo:r.dish_photo, guest_photo:r.guest_photo, original:r.original, lang:r.lang };
     const m = meta[r.id] ? walk(meta[r.id], fromRef) : {};
-    // two-language books: a recipe a guest sent in Afrikaans gets the Afrikaans words once (only empty fields; she can change them after)
-    if(book.lang === 'both' && r.lang === 'af' && !m.autoWords){
-      const A = DEFAULT_LABELS.af;
-      ['labelIngredients','labelMethod','labelServes','labelWithLove'].forEach(k => { if(!m[k]) m[k] = A[k]; });
-      m.autoWords = 'af';
+    // two-language books: a recipe a guest wrote in the other language gets that language's words
+    // (only empty fields, or words we filled in automatically before; she can still change them)
+    if(book.lang === 'both'){
+      const RL = r.lang === 'af' ? 'af' : 'en', BL = bookLang(), K = ['labelIngredients','labelMethod','labelServes','labelWithLove'];
+      const auto = m.autoWords ? DEFAULT_LABELS[m.autoWords] : null;
+      if(auto) K.forEach(k => { if(m[k] === auto[k]) m[k] = ''; });     // clear our own earlier words
+      if(RL !== BL){ K.forEach(k => { if(!m[k]) m[k] = DEFAULT_LABELS[RL][k]; }); m.autoWords = RL; }
+      else delete m.autoWords;
     }
     return Object.assign({}, m, {
       id: r.id, name: r.name, category: label(r.category), contributor: r.contributor,
@@ -298,7 +303,7 @@ async function load(){
   });
 
   let settings = design && design.settings ? walk(design.settings, fromRef) : null;
-  const newLang = book.lang === 'af' ? 'af' : 'en', oldLang = (design && design.lang) || newLang;
+  const newLang = bookLang(), oldLang = (design && design.lang) || newLang;
   if(settings && oldLang !== newLang) settings = switchLanguage(settings, oldLang, newLang);
   // her own category order from the designer wins; categories added on the dashboard later go at the end
   const bookCats = (book.categories || []).map(c => label(c.en));
@@ -316,7 +321,7 @@ async function load(){
 
   window.FT_HOST.paid = !!book.paid;
   window.ftLoadBook(data);
-  if(!design && book.lang === 'af' && typeof window.ftGetBook === 'function'){
+  if(!design && bookLang() === 'af' && typeof window.ftGetBook === 'function'){
     const s = window.ftGetBook().settings;
     Object.assign(s, DEFAULT_LABELS.af);
     if(typeof render === 'function') render();
@@ -350,7 +355,7 @@ function buildDesign(b){
     Object.keys(r).forEach(k => { if(k !== 'id' && TEXT.indexOf(k) === -1 && IMG.indexOf(k) === -1 && k.charAt(0) !== '_') m[k] = r[k]; });
     meta[r.id] = walk(m, toRef);
   });
-  return { v:1, lang: book.lang === 'af' ? 'af' : 'en', settings: walk(b.settings, toRef), pageInserts: walk(b.pageInserts || [], toRef), halfPageCollages: walk(b.halfPageCollages || [], toRef), order: b.recipes.map(r => r.id), meta };
+  return { v:1, lang: bookLang(), settings: walk(b.settings, toRef), pageInserts: walk(b.pageInserts || [], toRef), halfPageCollages: walk(b.halfPageCollages || [], toRef), order: b.recipes.map(r => r.id), meta };
 }
 function rowFrom(r){
   const u = unsigned[r.id] || {};
@@ -390,7 +395,7 @@ async function save(){
       if(r.recipeImage && !now.dish_photo && String(r.recipeImage).startsWith('data:')) now.dish_photo = toPath(await window.FT_HOST.uploadImage(r.recipeImage, 'recipe'));
       if(r.guestImage && !now.guest_photo && String(r.guestImage).startsWith('data:')) now.guest_photo = toPath(await window.FT_HOST.uploadImage(r.guestImage, 'guest'));
       if(!was){
-        const row = Object.assign({ id: r.id, book_id: book.id, status: 'in', lang: book.lang === 'af' ? 'af' : 'en', edited: false }, now);
+        const row = Object.assign({ id: r.id, book_id: book.id, status: 'in', lang: bookLang(), edited: false }, now);
         const { error } = await sb.from('recipes').insert(row);
         if(error) throw error;
         lastDb[r.id] = Object.assign({ original: null, lang: row.lang }, now);

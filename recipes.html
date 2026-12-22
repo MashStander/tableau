@@ -2469,6 +2469,13 @@ const DEFAULT_CATS = [
 ];
 const OCC = {bridal_shower:'Bridal shower', wedding:'Wedding', other:'Something else'};
 const LANGS = {en:'English', af:'Afrikaans', both:'Both (guests choose)'};
+// two-language books: which language the book itself uses (section names, Contents, Ingredients, Method)
+function bookLangField(name, val, show){
+  return '<div class="field' + (show ? '' : ' hidden') + '" id="' + name + 'W"><label class="l">Which language should the book itself be in?</label>' +
+    '<div class="hint" style="margin:0 0 8px">Section names and headings like Contents, Ingredients and Method. Each guest\'s own words stay as they wrote them.</div>' +
+    '<div class="choice"><label><input type="radio" name="' + name + '" value="en"' + (val !== 'af' ? ' checked' : '') + '>English</label>' +
+    '<label><input type="radio" name="' + name + '" value="af"' + (val === 'af' ? ' checked' : '') + '>Afrikaans</label></div></div>';
+}
 const LANG_SHORT = {en:'English', af:'Afrikaans', both:'English & Afrikaans'};
 
 const sb = supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
@@ -2660,7 +2667,7 @@ async function copyBook(src, name){
   if(e2) throw e2;
   // 2. the new book (design comes later: it holds photo paths that must point to the new book)
   const { data: nb, error: e3 } = await sb.from('recipe_books').insert({
-    slug: slugify(name) + '-' + rand(5), honoree: name, occasion: full.occasion, lang: full.lang,
+    slug: slugify(name) + '-' + rand(5), honoree: name, occasion: full.occasion, lang: full.lang, book_lang: full.book_lang || null,
     intro: full.intro || '', intro2: full.intro2 || '', deadline: null, categories: full.categories || DEFAULT_CATS, status: 'open'
   }).select().single();
   if(e3) throw e3;
@@ -2792,11 +2799,14 @@ function renderCreate(){
         Object.keys(OCC).map((k,i) => '<label><input type="radio" name="cOcc" value="' + k + '"' + (i===0?' checked':'') + '>' + OCC[k] + '</label>').join('') + '</div></div>' +
       '<div class="field"><label class="l">Which language should the guest form be in?</label><div class="choice">' +
         Object.keys(LANGS).map((k,i) => '<label><input type="radio" name="cLang" value="' + k + '"' + (i===0?' checked':'') + '>' + LANGS[k] + '</label>').join('') + '</div></div>' +
+      bookLangField('cBookLang', 'en', false) +
       '<div class="field"><label class="l" for="cDead">Last day for recipes <span class="muted">(optional)</span></label><input type="date" id="cDead" style="max-width:220px"><div class="hint">Give guests at least 3–4 weeks, and leave yourself 3 weeks for printing.</div></div>' +
       '<div class="row"><button class="btn btn-primary" id="cGo">Create my recipe book</button></div>' +
       '<p class="muted" id="cMsg" style="margin-top:10px"></p>' +
     '</div>';
   const back = document.getElementById('back'); if(back) back.addEventListener('click', () => go(''));
+  document.querySelectorAll('[name=cLang]').forEach(r => r.addEventListener('change', () =>
+    document.getElementById('cBookLangW').classList.toggle('hidden', document.querySelector('[name=cLang]:checked').value !== 'both')));
   document.getElementById('cGo').addEventListener('click', async e => {
     const hon = document.getElementById('cHon').value.trim();
     if(!hon){ document.getElementById('cMsg').textContent = 'Please type who the book is for.'; return; }
@@ -2805,6 +2815,7 @@ function renderCreate(){
       slug: slugify(hon) + '-' + rand(5), honoree: hon,
       occasion: document.querySelector('[name=cOcc]:checked').value,
       lang: document.querySelector('[name=cLang]:checked').value,
+      book_lang: document.querySelector('[name=cLang]:checked').value === 'both' ? document.querySelector('[name=cBookLang]:checked').value : null,
       deadline: document.getElementById('cDead').value || null,
       categories: DEFAULT_CATS, status: 'open'
     };
@@ -2830,7 +2841,20 @@ function waText(b){
   const link = formLink(b), h = b.honoree;
   const en = 'Hi! We\'re putting together a recipe book for ' + h + '. Would you share a favourite recipe? It only takes a few minutes: ' + link + (b.deadline ? '\nPlease send it by ' + niceDate(b.deadline, 'en') + '. Thank you!' : ' Thank you!');
   const af = 'Hallo! Ons stel \'n resepteboek saam vir ' + h + '. Sal jy \'n gunstelingresep deel? Dit vat net \'n paar minute: ' + link + (b.deadline ? '\nStuur dit asseblief teen ' + niceDate(b.deadline, 'af') + '. Dankie!' : ' Dankie!');
-  return b.lang === 'af' ? af : b.lang === 'en' ? en : af + '\n\n' + en;
+  const L = msgLang(b);
+  return L === 'af' ? af : L === 'en' ? en : af + '\n\n' + en;
+}
+// two-language books: the organiser picks the language of the message she sends guests (remembered per book)
+function msgLang(b){
+  if(b.lang !== 'both') return b.lang === 'af' ? 'af' : 'en';
+  let v = null; try { v = localStorage.getItem('ft-msglang-' + b.id); } catch(e){}
+  return v === 'af' || v === 'en' || v === 'both' ? v : 'both';
+}
+function msgLangHtml(b){
+  if(b.lang !== 'both') return '';
+  const L = msgLang(b), opt = (k, t) => '<label><input type="radio" name="mLang" value="' + k + '"' + (L === k ? ' checked' : '') + '>' + t + '</label>';
+  return '<div class="field" style="margin:12px 0 0"><label class="l">Message in</label><div class="choice">' + opt('af','Afrikaans') + opt('en','English') + opt('both','Both') + '</div>' +
+    '<div class="hint">Guests can still choose their language on the form.</div></div>';
 }
 let recipesOpen = false;      // the recipe list starts folded; stays open while you work in this book
 let recipesOpenFor = null;
@@ -2852,6 +2876,7 @@ async function renderBook(){
     '<div class="card"><div class="sec-label">1 · Share with guests</div>' +
       (open ? '' : '<p class="note" style="margin:0 0 12px">The form is closed, so guests can\'t send recipes. <a href="#" id="reopen">Open it again</a></p>') +
       '<div class="share-link"><input type="text" id="link" readonly value="' + esc(formLink(book)) + '"><button class="btn btn-sage" id="copy">Copy link</button></div>' +
+      msgLangHtml(book) +
       '<div class="row" style="margin-top:10px"><a class="btn btn-line btn-sm" id="wa" target="_blank" rel="noopener">Send on WhatsApp</a><button class="btn btn-line btn-sm" id="copyMsg">Copy message</button><a class="btn btn-line btn-sm" href="' + esc(formLink(book)) + '" target="_blank" rel="noopener">See the form</a></div>' +
       '<div class="qr-wrap"><canvas id="qr"></canvas><div><div style="font-weight:600">QR code</div><div class="muted" style="margin-bottom:8px">For an invitation, a card at the shower or a message.</div><button class="btn btn-line btn-sm" id="qrDl">Download QR code</button></div></div>' +
     '</div>' +
@@ -2894,6 +2919,10 @@ async function renderBook(){
   document.getElementById('copy').addEventListener('click', () => copy(formLink(book), 'Link copied.'));
   document.getElementById('copyMsg').addEventListener('click', () => copy(waText(book), 'Message copied.'));
   document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(waText(book));
+  document.querySelectorAll('[name=mLang]').forEach(r => r.addEventListener('change', () => {
+    try { localStorage.setItem('ft-msglang-' + book.id, r.value); } catch(e){}
+    document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(waText(book));
+  }));
   const ro = document.getElementById('reopen'); if(ro) ro.addEventListener('click', e => { e.preventDefault(); setStatus('open'); });
   const cl = document.getElementById('close'); if(cl) cl.addEventListener('click', () => { if(confirm('Close the form? Guests won\'t be able to send recipes anymore. You can open it again in Settings.')) setStatus('closed'); });
   document.getElementById('dl').addEventListener('click', downloadZip);
@@ -3068,6 +3097,7 @@ function renderSettings(){
       '<div class="field"><label class="l" for="sHon">Who is the book for? <span class="muted">(this is also the book\'s name)</span></label><input type="text" id="sHon" maxlength="60" value="' + esc(b.honoree) + '"></div>' +
       '<div class="field"><label class="l">Occasion</label><div class="choice">' + Object.keys(OCC).map(k => '<label><input type="radio" name="sOcc" value="' + k + '"' + (b.occasion === k ? ' checked' : '') + '>' + OCC[k] + '</label>').join('') + '</div></div>' +
       '<div class="field"><label class="l">Guest form language</label><div class="choice">' + Object.keys(LANGS).map(k => '<label><input type="radio" name="sLang" value="' + k + '"' + (b.lang === k ? ' checked' : '') + '>' + LANGS[k] + '</label>').join('') + '</div></div>' +
+      bookLangField('sBookLang', b.book_lang, both) +
       (b.design ? '<p class="hint" id="sLangNote" style="margin:-8px 0 16px">Changing the language also switches the book\'s headings (like Ingredients) and section names in your design. Anything you typed yourself stays as it is.</p>' : '') +
       '<div class="field"><label class="l" for="sDead">Last day for recipes</label><input type="date" id="sDead" style="max-width:220px" value="' + esc(b.deadline || '') + '"><div class="hint">Leave empty for no due date.</div></div>' +
       '<div class="field"><label class="l" for="sIntro" id="sIntroL">' + (both ? 'A note to guests in English ' : 'A note to guests ') + '<span class="muted">(optional)</span></label><textarea id="sIntro" maxlength="600" placeholder="Leave empty for our friendly default.">' + esc(b.intro) + '</textarea></div>' +
@@ -3094,6 +3124,7 @@ function renderSettings(){
   drawCats();
   document.querySelectorAll('[name=sLang]').forEach(r => r.addEventListener('change', () => {
     document.getElementById('sIntro2W').classList.toggle('hidden', langNow() !== 'both');
+    document.getElementById('sBookLangW').classList.toggle('hidden', langNow() !== 'both');
     document.getElementById('sIntroL').firstChild.textContent = langNow() === 'both' ? 'A note to guests in English ' : 'A note to guests ';
     drawCats();
   }));
@@ -3104,6 +3135,7 @@ function renderSettings(){
     const clean = list.map(c => ({en:(c.en || c.af || '').trim(), af:(c.af || c.en || '').trim()})).filter(c => c.en);
     if(!clean.length) return toast('Keep at least one category.');
     const upd = { honoree: v('sHon') || b.honoree, occasion: document.querySelector('[name=sOcc]:checked').value, lang,
+      book_lang: lang === 'both' ? document.querySelector('[name=sBookLang]:checked').value : null,
       deadline: document.getElementById('sDead').value || null, intro: v('sIntro'), intro2: v('sIntro2'), categories: clean,
       status: document.querySelector('[name=sStatus]:checked').value, updated_at: new Date().toISOString() };
     const { error } = await sb.from('recipe_books').update(upd).eq('id', b.id);
@@ -3169,7 +3201,7 @@ async function downloadZip(e){
 
 /* ---------- progress overview for guests: per section, how many, which, and what's still needed ---------- */
 function progressData(){
-  const L = book.lang === 'af' ? 'af' : book.lang === 'both' ? 'both' : 'en';
+  const L = msgLang(book);
   const cats = (book.categories && book.categories.length ? book.categories : DEFAULT_CATS).map(c => typeof c === 'string' ? {en:c, af:c} : c);
   const label = c => L === 'af' ? (c.af || c.en) : L === 'both' && c.af && c.af !== c.en ? c.en + ' / ' + c.af : c.en;
   const inBook = recipes.filter(r => r.status !== 'hidden');
