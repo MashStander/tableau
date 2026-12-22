@@ -487,6 +487,17 @@ a{color:inherit;}
 .cpf-swatch{width:16px; height:16px; border-radius:3px; border:1px solid rgba(0,0,0,.15); cursor:pointer; padding:0;}
 .cpf-swatch:hover{outline:2px solid var(--accent,#8a9878); outline-offset:1px;}
 .align-btns{display:flex; gap:4px;}
+/* Photo-colour band/text swatch row (round, 22 Dec, v26 follow-up item 2) —
+   shared by the cover's "Adjust your cover" panel and chapter dividers. */
+.pbc-row{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:4px 0;}
+.pbc-swatch{width:24px; height:24px; border-radius:6px; border:1px solid rgba(0,0,0,.15); cursor:pointer; padding:0;}
+.pbc-swatch:hover{outline:2px solid var(--accent,#8a9878); outline-offset:1px;}
+.pbc-swatch.active{outline:2px solid var(--sage-deep,#5f8279); outline-offset:1px;}
+.pbc-more{width:18px; height:18px; display:flex; align-items:center; justify-content:center; font-size:12px; line-height:1; color:var(--muted); background:#fff;}
+.pbc-auto{padding:4px 11px; border-radius:14px; border:1px solid var(--line); background:#fff; font-size:11.5px; font-weight:600; cursor:pointer; color:var(--ink,#343834);}
+.pbc-auto.active{background:var(--sage-deep,#5f8279); color:#fff; border-color:transparent;}
+.pbc-more-picker{margin-top:6px; max-width:240px;}
+.pbc-warning{color:#9a4f2b; font-size:12px; margin-top:6px;}
 .align-btns button{width:32px; height:32px; border:1px solid var(--line); border-radius:4px; background:#fff; cursor:pointer; font-size:13px; line-height:1;}
 .align-btns button.active{border-color:var(--sage-deep); background:var(--panel,#f3efe4);}
 
@@ -1052,12 +1063,15 @@ table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color
 .font-pairing-preview-modal{width:auto; max-width:94vw; max-height:90vh; overflow-y:auto;}
 .font-pairing-preview-page{display:flex; justify-content:center; margin:14px 0;}
 
-/* "Make my own" (2026-11-27 simplification): one colour picker, no hex
-   fields — the row just stacks the picker field above the live contrast
-   hint, matching how .field/.hint already lay themselves out elsewhere. */
-.custom-color-row{display:flex; flex-direction:column; padding-top:4px;}
-.custom-color-row input[type=color]{width:52px; height:36px; border:1px solid var(--line); border-radius:6px; padding:0; cursor:pointer; background:none;}
-.custom-color-row .hint{font-size:12.5px; color:var(--muted); line-height:1.5; margin:0;}
+/* "Make my own" — round, 22 Dec: now sits directly under the palette
+   tiles inside .swatches (flex-basis:100% forces it onto its own line in
+   that flex-wrap row, right below "Make my own" rather than far below the
+   whole palette-layout, which used to leave a big gap under a tall sample
+   page). Uses the shared colorPickerFieldHtml component (swatches + hex +
+   eyedropper) rather than a bare <input type=color>, so quick deep-colour
+   picks are available here too. */
+.custom-color-row{display:block; flex-basis:100%; width:100%; padding-top:10px; max-width:280px;}
+.custom-color-row .hint{font-size:12.5px; color:var(--muted); line-height:1.5;}
 
 .category-list{display:flex; flex-direction:column; gap:8px;}
 .category-row{
@@ -2323,23 +2337,39 @@ const PRESETS = {
 };
 const DEFAULT_CUSTOM_COLORS = {accent:"#d8e6e1", accentDeep:"#5f8279", text:"#343834", heading:"#343834"};
 
-// "Make my own": one colour picker. Unlike the pastel-pass version of this
-// function, her pick is no longer used directly as `accent` — round 2 asks
-// for BOTH the band (light tint) and the deep (darker shade) to be derived
-// automatically from one pick, same as every built-in palette is a pair
-// worked from one hue. deriveBand()/deriveDeep() below do that, calibrated
-// against the 7 built-in pairs' own hue/lightness/saturation so a custom
-// pick lands in the same soft, muted family rather than a neon or washed-out
-// outlier — "the colours on display must all be muted" (Mash's own words).
+// "Make my own": one colour picker.
+// Round, 22 Dec (v26 follow-up item 1): no longer forces every pick through
+// deriveBand()'s fixed light-pastel lightness/saturation — that made a
+// genuinely dark pick (navy, charcoal, forest green, the new deep quick
+// swatches) impossible, when "dark colours must work" is exactly what was
+// asked for. Her own lightness is now kept (only pulled back from an
+// extreme near-black/near-white edge, and saturation lightly muted so a
+// very saturated pick still reads as "soft" like the 7 built-ins), and the
+// band's TEXT colour is chosen automatically by a real WCAG contrast check
+// against the resulting band — light text on a dark pick, dark text on a
+// light one — rather than always being hardcoded to dark ink.
 function applyCustomAccent(hex){
   const c = state.settings.customColors;
-  c.accent = deriveBand(hex);
+  const {h, s, l} = hexToHsl(hex);
+  const mutedS = Math.max(0.15, Math.min(s, 0.5));
+  const bandL = Math.max(0.14, Math.min(l, 0.92));
+  c.accent = hslToHex(h, mutedS, bandL);
+  // accentDeep is for headings/accents on WHITE pages — always needs to
+  // read on white regardless of how dark/light her band is, so this is
+  // still derived the same way as before (deriveDeep() already guarantees
+  // it clears a solid contrast ratio against white).
   c.accentDeep = deriveDeep(hex);
+  // Band text: pick whichever of the book's two standard text tones (dark
+  // ink / warm cream — the same pair contrastText() uses elsewhere)
+  // actually contrasts better against the resulting band, via the real
+  // WCAG ratio rather than a quick luminance guess.
+  c.heading = contrastRatio(c.accent, '#2b2b26') >= contrastRatio(c.accent, '#fffdf8') ? '#2b2b26' : '#fffdf8';
+  // Page-body text (ingredients/method prose, etc.) is always set on a
+  // white page regardless of her band colour, so it always stays dark ink.
   c.text = "#343834";
-  c.heading = "#343834";
   const hintEl = document.getElementById('customColorHint');
   if(hintEl){
-    hintEl.textContent = "We'll turn this into a soft band tint and a deeper shade for text, automatically.";
+    hintEl.textContent = "We'll work out a deeper shade for headings on white, and a band-text colour that reads clearly, automatically.";
     hintEl.style.color = 'var(--muted)';
   }
 }
@@ -2412,6 +2442,118 @@ function contrastRatio(hexA, hexB){
   const l1 = lum(hexA), l2 = lum(hexB);
   const hi = Math.max(l1,l2), lo = Math.min(l1,l2);
   return (hi+0.05)/(lo+0.05);
+}
+function rgbToHex(r,g,b){
+  const toHex=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0');
+  return '#'+toHex(r)+toHex(g)+toHex(b);
+}
+function hexToRgb(hex){
+  hex = hex.replace('#','');
+  return {r:parseInt(hex.substr(0,2),16), g:parseInt(hex.substr(2,2),16), b:parseInt(hex.substr(4,2),16)};
+}
+// Blends two hex colours — pctA 0-100, how much of hexA shows through.
+// Used to estimate how a translucent band actually reads once it sits over
+// a photo's own average colour (band-text auto-contrast, readability
+// guard), the same maths the real render does with CSS rgba() + a photo
+// underneath, just reduced to one flat colour instead of a whole image.
+function mixHex(hexA, hexB, pctA){
+  const a = hexToRgb(hexA), b = hexToRgb(hexB);
+  const t = Math.max(0, Math.min(100, pctA))/100;
+  return rgbToHex(a.r*t + b.r*(1-t), a.g*t + b.g*(1-t), a.b*t + b.b*(1-t));
+}
+// Round, 22 Dec (v26 follow-up item 2): extracts a small set of
+// representative colours from a photo, plus its overall average colour —
+// computed once at UPLOAD TIME from the already-downscaled dataURL (before
+// it's handed to FT_HOST.uploadImage), never later from a hosted storage
+// link (a cross-origin canvas read of a storage URL can fail/taint the
+// canvas). A simple bucketed-quantization pick (coarse-grid centroids,
+// chosen by frequency, skipping anything too close in colour to one
+// already picked) — real k-means isn't needed at 48×48/~2.3k samples.
+// avgColor is the true mean of every sampled pixel, used later to estimate
+// how a translucent band actually reads over this specific photo.
+function photoColorsFromDataUrl(dataUrl){
+  return new Promise(resolve=>{
+    const FALLBACK = {colors:[], avgColor:'#9a9284'};
+    if(!dataUrl){ resolve(FALLBACK); return; }
+    const img = new Image();
+    img.onload = ()=>{
+      try{
+        const DIM = 48;
+        const canvas = document.createElement('canvas');
+        canvas.width = DIM; canvas.height = DIM;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, DIM, DIM);
+        const data = ctx.getImageData(0, 0, DIM, DIM).data;
+        const buckets = new Map();
+        let sumR=0, sumG=0, sumB=0, n=0;
+        for(let i=0; i<data.length; i+=4){
+          const r=data[i], g=data[i+1], b=data[i+2], a=data[i+3];
+          if(a<128) continue;
+          sumR+=r; sumG+=g; sumB+=b; n++;
+          const key = (r>>5)+','+(g>>5)+','+(b>>5); // 8 levels/channel
+          let bk = buckets.get(key);
+          if(!bk){ bk = {r:0,g:0,b:0,n:0}; buckets.set(key, bk); }
+          bk.r+=r; bk.g+=g; bk.b+=b; bk.n++;
+        }
+        if(n===0){ resolve(FALLBACK); return; }
+        const avgColor = rgbToHex(sumR/n, sumG/n, sumB/n);
+        const sorted = Array.from(buckets.values()).sort((a,b)=>b.n-a.n);
+        const picked = [];
+        const MIN_DIST = 40;
+        for(const bk of sorted){
+          const cr = bk.r/bk.n, cg = bk.g/bk.n, cb = bk.b/bk.n;
+          const tooClose = picked.some(p=>{
+            const dr=p.r-cr, dg=p.g-cg, db=p.b-cb;
+            return Math.sqrt(dr*dr+dg*dg+db*db) < MIN_DIST;
+          });
+          if(!tooClose) picked.push({r:cr, g:cg, b:cb});
+          if(picked.length>=5) break;
+        }
+        resolve({ colors: picked.map(p=>rgbToHex(p.r,p.g,p.b)), avgColor });
+      }catch(err){ resolve(FALLBACK); }
+    };
+    img.onerror = ()=>resolve(FALLBACK);
+    img.src = dataUrl;
+  });
+}
+// Of a set of extracted photo colours, the one to use as a BAND default —
+// "a muted/darker photo colour (not the brightest)" (Mash's own words): the
+// one with the lowest lightness, so a new book's band reads as a deliberate
+// accent rather than picking whichever colour happened to be most common.
+function pickMutedPhotoColor(colors){
+  if(!colors || !colors.length) return null;
+  let best = colors[0], bestL = hexToHsl(colors[0]).l;
+  colors.forEach(c=>{ const l = hexToHsl(c).l; if(l < bestL){ best = c; bestL = l; } });
+  return best;
+}
+// How the band actually reads, for judging text against it: blended with
+// the photo's own average colour at the band's transparency, same as the
+// real rendered page, rather than judging the band colour alone.
+// style==='text' (no band at all) skips the blend and judges straight
+// against the photo. Before any photo exists yet (photoAvgColor null —
+// a brand-new book, or a template with no photo of its own), there's
+// nothing real to blend with, so this falls back to the band colour (or a
+// neutral mid-tone with no band at all) alone, rather than guessing against
+// a placeholder grey that isn't actually what will print.
+function effectiveBandBg(bandColor, opacityPct, photoAvgColor, style){
+  if(!photoAvgColor) return (style==='text' ? '#9a9284' : (bandColor || '#9a9284'));
+  return style==='text' ? photoAvgColor : mixHex(bandColor || '#9a9284', photoAvgColor, opacityPct!=null?opacityPct:45);
+}
+// Automatic band-text colour: picks whichever of the book's two standard
+// text tones (dark ink / warm cream) contrasts better against how the band
+// actually reads.
+function autoBandTextColor(bandColor, opacityPct, photoAvgColor, style){
+  const bg = effectiveBandBg(bandColor, opacityPct, photoAvgColor, style);
+  return contrastRatio(bg, '#2b2b26') >= contrastRatio(bg, '#fffdf8') ? '#2b2b26' : '#fffdf8';
+}
+// The readability-guard note (never blocking) — Mash's own wording, shown
+// whenever the CURRENT text/band/transparency combination (whatever chose
+// it, automatic or her own override) doesn't clear a real WCAG small-text
+// contrast ratio against how the band actually reads.
+function readabilityWarningHtml(textColor, bandColor, opacityPct, photoAvgColor, style){
+  const bg = effectiveBandBg(bandColor, opacityPct, photoAvgColor, style);
+  if(contrastRatio(textColor, bg) >= 4.5) return '';
+  return `<p class="note pbc-warning">This text may be hard to read. Try a darker band or less transparency.</p>`;
 }
 // A small "page" preview for the palette swatches (2026-11-27, replacing
 // flat colour half-blocks per Tableau-Claude's review) — a cream page with
@@ -2568,8 +2710,12 @@ const FONT_PAIRINGS = {
     fonts:{ coverName:'delafield', coverSubtitle:'raleway', contentsTitle:'delafield',
       sectionHeadings:'cormorant', categoryDivider:'cormorant', recipeNames:'cormorant',
       signature:'cormorant', proseText:'cormorant', listText:'raleway' },
+    // sectionHeadings (the "Ingredients"/"Method" labels) reduced from 30 to
+    // 26pt per Mash's follow-up (22 Dec) — about 13% smaller, roughly
+    // matching how big they read next to the Modern pairing's own heading
+    // size, while keeping Classic's own font (Cormorant Garamond).
     sizes:{ coverName:73, coverSubtitle:26, contentsTitle:47, categoryDivider:38, recipeNames:26,
-      sectionHeadings:30, signature:15, guestNote:15, tocEntries:11.5, ingredientsList:13,
+      sectionHeadings:26, signature:15, guestNote:15, tocEntries:11.5, ingredientsList:13,
       methodList:13, servesLine:12, introBody:22 },
     // Mrs Saint Delafield's capital "I" reads as a "J" — avoid it for a
     // bride's/contributor's name starting with "I". Used name-only here
@@ -2794,6 +2940,9 @@ function freshCover2(){
     bgColor:'#efe9df',
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
     frameEnabled:true, frameColor:'#ffffff', frameOpacity:100, frameWidthMM:6,
+    // Round, 22 Dec (v26 follow-up item 2): the frame's own independent
+    // band/text colour system — see activeCoverBannerFields().
+    style:'band', colorAuto:true, textColorMode:'auto',
     // Round, 19 Dec ("redo the Design flow"): fonts/sizes/letter-spacing set
     // to Mash's own defaults table (her spec's step 3, point 5) — Schibsted
     // Grotesk 48pt/36pt. Letter-spacing isn't in her table ("match by eye
@@ -2819,6 +2968,8 @@ function freshCover3(){
     bandColor:null, bandOpacity:100,
     lineColor:null, lineWidthMM:1.5,
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
+    // Round, 22 Dec (v26 follow-up item 2): see freshCover2's comment.
+    style:'band', colorAuto:true, textColorMode:'auto',
     // See freshCover2's comment — same round, same defaults table entry
     // (cover 3 shares cover 2's Schibsted Grotesk 48pt/36pt row).
     groupOffset:0,
@@ -2831,6 +2982,8 @@ function freshCover4(){
   return {
     bgColor:'#f4f1ea', boxColor:'#ffffff', boxOpacity:100,
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
+    // Round, 22 Dec (v26 follow-up item 2): see freshCover2's comment.
+    style:'band', colorAuto:true, textColorMode:'auto',
     // groupOffset nudges name+subtitle together (as one unit); nameGap is
     // the space between them — same two shared controls cover 1 has,
     // mirrored here at cover 1's own default values.
@@ -2850,6 +3003,8 @@ function freshCover4(){
 function freshCover5(){
   return {
     stripColor:'#ffffff', stripOpacity:100,
+    // Round, 22 Dec (v26 follow-up item 2): see freshCover2's comment.
+    style:'band', colorAuto:true, textColorMode:'auto',
     // Round, 19 Dec: Montserrat Light 90pt / 28pt, per Mash's table — the
     // "sizes are maximums, with auto-fit" rule matters most here, since a
     // long name at 90pt in this narrow strip is the one layout guaranteed
@@ -2880,14 +3035,19 @@ function freshCover6(){
 // support the EyeDropper API), and a row of quick-pick swatches.
 // Round 2 (2026-11-28): replaces the old black/charcoal/brown/gold quick
 // picks with the actual 7 book palettes (their band, then their deep tone)
-// plus ink and cream — "nothing darker than ink" per Tableau-Claude's own
-// instruction, so a bride styling her cover can't accidentally pick a colour
-// outside the book's own on-brand set, however the eyedropper/hex field
-// still allow any colour if she really wants one.
+// plus ink and cream.
+// Round, 22 Dec (v26 follow-up item 1): "nothing darker than ink" (this
+// list's old limit) is reversed — Mash asked for deeper, richer options
+// here too (forest green, navy, burgundy, charcoal, terracotta, olive), now
+// that a dark pick is something the book can actually use well (band text
+// adapts to it automatically — see applyCustomAccent() and the cover/
+// divider band-colour system). The eyedropper/hex field still allow any
+// colour beyond this set if she wants one.
 const QUICK_PALETTE_COLORS = [
   PRESETS.sage.accent, PRESETS.blush.accent, PRESETS.peach.accent, PRESETS.champagne.accent, PRESETS.lilac.accent, PRESETS.mist.accent, PRESETS.linen.accent,
   PRESETS.sage.accentDeep, PRESETS.blush.accentDeep, PRESETS.peach.accentDeep, PRESETS.champagne.accentDeep, PRESETS.lilac.accentDeep, PRESETS.mist.accentDeep, PRESETS.linen.accentDeep,
   '#343834', '#faf6ed',
+  '#3d5440', '#2e3b52', '#6b2e3a', '#3a3a38', '#a35c3f', '#6b6a3d', // forest green, navy, burgundy, charcoal, terracotta, olive
 ];
 function colorPickerFieldHtml(id, label, value){
   return `
@@ -2942,6 +3102,52 @@ function wireQuickSwatches(id, colorEl, hexEl, onChange){
       onChange(v);
     };
   });
+}
+// Round, 22 Dec (v26 follow-up item 2): the shared band/text colour swatch
+// row for the cover's "Adjust your cover" panel and the chapter dividers —
+// ordered photo colours (≈5, from the photo itself) → the book's palette
+// colours → white/near-black → "More colours" (free picker, smaller, last)
+// — "designed so a bride with a less-trained eye can't easily pick
+// something ugly" (Mash's own words): the best-matching options are always
+// in front, the free-for-all picker is the smallest, last resort.
+function photoBandSwatchColors(photoColors){
+  const seen = new Set();
+  const out = [];
+  const add = c=>{ if(!c) return; const k=c.toLowerCase(); if(seen.has(k)) return; seen.add(k); out.push(c); };
+  (photoColors||[]).forEach(add);
+  Object.values(PRESETS).forEach(p=>{ add(p.accent); add(p.accentDeep); });
+  add('#ffffff'); add('#1a1a1a');
+  return out;
+}
+// isAuto: whether to show a leading "Automatic" pill (text-colour rows
+// only — a band always needs an actual colour, so band rows skip it).
+function bandSwatchRowHtml(id, photoColors, selected, isAuto, autoActive){
+  const swatches = photoBandSwatchColors(photoColors);
+  const sel = (selected||'').toLowerCase();
+  return `
+    <div class="pbc-row" id="${id}">
+      ${isAuto ? `<button type="button" class="pbc-auto ${autoActive?'active':''}" data-auto="1">Automatic</button>` : ''}
+      ${swatches.map(c=>`<button type="button" class="pbc-swatch ${(!autoActive && c.toLowerCase()===sel)?'active':''}" data-color="${c}" style="background:${c};" title="${c}"></button>`).join('')}
+      <button type="button" class="pbc-swatch pbc-more" id="${id}MoreBtn" title="More colours">+</button>
+    </div>
+    <div class="pbc-more-picker" id="${id}MorePicker" hidden>
+      ${colorPickerFieldHtml(id+'More', 'Custom colour', selected || '#343834')}
+    </div>`;
+}
+function wireBandSwatchRow(id, onPick, onAuto){
+  const row = document.getElementById(id);
+  if(!row) return;
+  if(onAuto){
+    const autoBtn = row.querySelector('.pbc-auto');
+    if(autoBtn) autoBtn.onclick = onAuto;
+  }
+  row.querySelectorAll('.pbc-swatch:not(.pbc-more)').forEach(btn=>{
+    btn.onclick = ()=>onPick(btn.dataset.color);
+  });
+  const moreBtn = document.getElementById(id+'MoreBtn');
+  const morePicker = document.getElementById(id+'MorePicker');
+  if(moreBtn && morePicker) moreBtn.onclick = ()=>{ morePicker.hidden = !morePicker.hidden; };
+  wireColorPickerField(id+'More', v=>onPick(v));
 }
 // A colour + a transparency slider together — for every frame/band/strip/box
 // surface across the cover templates.
@@ -3125,6 +3331,14 @@ function freshState(){
       // unfinished"). Provisional until she sends exact Canva values; fully
       // adjustable either way in the Cover step's own panel.
       coverBandOpacity:45,
+      // Round, 22 Dec (v26 follow-up item 2): "Default for a new book:
+      // Band + text, band colour = a muted/darker photo colour, ~40-50%
+      // transparency, automatic text colour" — colorAuto/textColorMode
+      // start true/'auto' so the band/text colour resolve themselves the
+      // moment a cover photo is uploaded (applyCoverPhotoColorDefaults()),
+      // with no need to touch anything, matching her Canva covers.
+      coverBandStyle:'band', coverBandColorAuto:true, coverTextColorMode:'auto',
+      coverPhotoColors:[], coverPhotoAvgColor:null,
       coverBandWidth:100,
       coverBandHeight:26,
       coverBandOffset:0,
@@ -3167,23 +3381,22 @@ function freshState(){
       fontPairing: DEFAULT_FONT_PAIRING,
       categories: DEFAULT_CATEGORIES.slice(),
       categoryImages:{},
+      categoryImageColors:{}, categoryImageAvgColors:{},
       dividerTextPosition:'bottom',
-      // Divider band WITH a photo behind it (round 2 follow-up, 2026-11-28):
-      // Mash asked for this specific band to stay the same dark near-black
-      // overlay it always was, rather than tracking the active palette like
-      // the cover band now does — it needs to read against any photo, not
-      // just sit as a flat colour, so a fixed dark tone at low opacity is
-      // the safer default here. The no-photo flat divider page (see
-      // dividerPageHtml) is unaffected and still uses the palette colour.
+      // Round, 22 Dec (v26 follow-up item 2): dividers now get the same
+      // independent, photo-colour-driven band/text system as the cover
+      // (activeDividerBannerFields()/applyDividerPhotoColorDefaults()) —
+      // colours no longer track the active recipe palette (that was the
+      // "Lilac band over a warm photo clashes" bug). A fixed dark starting
+      // point is still sensible before any divider photo exists; once one
+      // is uploaded, colorAuto/textColorMode being true/'auto' means the
+      // band/text resolve themselves to a muted colour from that photo.
       dividerBandColor:'#1e1c14',
-      dividerBandOpacity:38,
+      dividerBandOpacity:45,
       dividerBandWidth:100,
       dividerBandHeight:10,
       dividerNameColor:'#faf6ed',
-      // Round, 19 Dec: Chapters step's 3-way Band picker — see
-      // applyDividerBandStyle(), which derives the four fields above from
-      // this and the active palette every time the Design tab renders.
-      dividerBandStyle:'dark',
+      dividerBandStyle:'band', dividerBandColorAuto:true, dividerTextColorMode:'auto',
       coverBleedMM:20,
       paperCaliperMM:0.115,
       coverSpineOverrideMM:'',
@@ -3396,8 +3609,29 @@ window.addEventListener('resize', ()=>{
 // 'recipepart' | 'handwritten' (the last two added for the 2026-12-12 layout
 // rewrite's "Recipe in parts" part photos and "Handwritten original" card),
 // exactly as FT_HOST.uploadImage expects.
-async function processUploadedImage(file, kind){
+async function processUploadedImage(file, kind, categoryKey){
   const dataUrl = await downscaleImage(file);
+  // Round, 22 Dec (v26 follow-up item 2): cover/divider photo colours are
+  // extracted HERE, from the dataURL, before it's handed off to
+  // FT_HOST.uploadImage — this is the only point a canvas read is
+  // guaranteed to work (a hosted storage link can be cross-origin). Stored
+  // alongside the image so the cover/divider band-colour pickers have
+  // something to draw their photo-colour swatches from; an older photo
+  // with nothing saved here just falls back to the book's palette swatches
+  // instead (never attempts to read pixels from a storage URL later).
+  if(kind==='cover'){
+    const {colors, avgColor} = await photoColorsFromDataUrl(dataUrl);
+    state.settings.coverPhotoColors = colors;
+    state.settings.coverPhotoAvgColor = avgColor;
+    applyCoverPhotoColorDefaults();
+  } else if(kind==='divider' && categoryKey){
+    const {colors, avgColor} = await photoColorsFromDataUrl(dataUrl);
+    state.settings.categoryImageColors = state.settings.categoryImageColors || {};
+    state.settings.categoryImageAvgColors = state.settings.categoryImageAvgColors || {};
+    state.settings.categoryImageColors[categoryKey] = colors;
+    state.settings.categoryImageAvgColors[categoryKey] = avgColor;
+    applyDividerPhotoColorDefaults();
+  }
   if(!isHosted()) return dataUrl;
   return await window.FT_HOST.uploadImage(dataUrl, kind);
 }
@@ -3430,6 +3664,13 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.coverNameColor==='#343834') loaded.settings.coverNameColor = '#faf6ed';
   if(loaded.settings.coverSubtitleColor==='#343834') loaded.settings.coverSubtitleColor = '#faf6ed';
   if(loaded.settings.coverDateColor==='#343834') loaded.settings.coverDateColor = '#faf6ed';
+  // Round, 22 Dec: Classic pairing's "Ingredients"/"Method" heading size
+  // (sectionHeadings) reduced from 30 to 26 to read closer to Modern's —
+  // a book already on Classic with that size untouched is upgraded the
+  // same way the cover defaults above are.
+  if(loaded.settings.fontPairing==='classic' && loaded.settings.sizes && loaded.settings.sizes.sectionHeadings===30){
+    loaded.settings.sizes.sectionHeadings = 26;
+  }
   const hadNoFonts = !loaded.settings.fonts;
   loaded.settings.fonts = Object.assign({}, DEFAULT_FONTS, loaded.settings.fonts||{});
   loaded.settings.sizes = Object.assign({}, DEFAULT_SIZES, loaded.settings.sizes||{});
@@ -3444,11 +3685,38 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.subtitleGapWidth==null) loaded.settings.subtitleGapWidth = 1.3;
   if(loaded.settings.dividerTextPosition==null) loaded.settings.dividerTextPosition = 'bottom';
   if(loaded.settings.dividerBandColor==null) loaded.settings.dividerBandColor = '#1e1c14';
-  if(loaded.settings.dividerBandOpacity==null) loaded.settings.dividerBandOpacity = 38;
+  if(loaded.settings.dividerBandOpacity==null) loaded.settings.dividerBandOpacity = 45;
   if(loaded.settings.dividerBandWidth==null) loaded.settings.dividerBandWidth = 100;
   if(loaded.settings.dividerBandHeight==null) loaded.settings.dividerBandHeight = 10;
   if(loaded.settings.dividerNameColor==null) loaded.settings.dividerNameColor = '#faf6ed';
-  if(loaded.settings.dividerBandStyle==null) loaded.settings.dividerBandStyle = 'dark';
+  // Round, 22 Dec (v26 follow-up item 2): dividerBandStyle's old 3-way
+  // values ('dark'/'light'/'none', always palette-derived) are replaced by
+  // the new 'band'/'text' style choice (photo-colour-driven) — 'dark' and
+  // 'light' both become 'band' (a band is still shown, just no longer
+  // palette-coloured — her own photo-colour swatches resolve a real colour
+  // for it below), 'none' becomes 'text' (no band, same as before).
+  if(loaded.settings.dividerBandStyle==='dark' || loaded.settings.dividerBandStyle==='light') loaded.settings.dividerBandStyle = 'band';
+  else if(loaded.settings.dividerBandStyle==='none') loaded.settings.dividerBandStyle = 'text';
+  else if(loaded.settings.dividerBandStyle==null) loaded.settings.dividerBandStyle = 'band';
+  if(loaded.settings.dividerBandColorAuto==null) loaded.settings.dividerBandColorAuto = true;
+  if(loaded.settings.dividerTextColorMode==null) loaded.settings.dividerTextColorMode = 'auto';
+  if(loaded.settings.coverBandStyle==null) loaded.settings.coverBandStyle = 'band';
+  if(loaded.settings.coverBandColorAuto==null) loaded.settings.coverBandColorAuto = !loaded.settings.coverBandColor;
+  if(loaded.settings.coverTextColorMode==null) loaded.settings.coverTextColorMode = 'auto';
+  if(!Array.isArray(loaded.settings.coverPhotoColors)) loaded.settings.coverPhotoColors = [];
+  if(loaded.settings.coverPhotoAvgColor===undefined) loaded.settings.coverPhotoAvgColor = null;
+  if(!loaded.settings.categoryImageColors || typeof loaded.settings.categoryImageColors!=='object') loaded.settings.categoryImageColors = {};
+  if(!loaded.settings.categoryImageAvgColors || typeof loaded.settings.categoryImageAvgColors!=='object') loaded.settings.categoryImageAvgColors = {};
+  // Backfills the new style/colorAuto/textColorMode fields onto an
+  // already-existing cover2-5 config object (freshCoverN() already includes
+  // them for a BRAND NEW one) — same reasoning as every other field above.
+  ['cover2','cover3','cover4','cover5'].forEach(id=>{
+    const cfg = loaded.settings[id];
+    if(!cfg) return;
+    if(cfg.style==null) cfg.style = 'band';
+    if(cfg.colorAuto==null) cfg.colorAuto = false; // an existing config's colour was already resolved under the old system — treat it as her own, not re-derive it out from under her
+    if(cfg.textColorMode==null) cfg.textColorMode = 'auto';
+  });
   if(loaded.settings.introPlacement==null) loaded.settings.introPlacement = 'top-center';
   if(loaded.settings.labelContents==null) loaded.settings.labelContents = 'Contents';
   if(loaded.settings.labelIngredients==null) loaded.settings.labelIngredients = 'Ingredients';
@@ -3588,6 +3856,9 @@ function ftLoadBook(data){
   state = loaded;
   lastSavedSnapshot = JSON.stringify(state);
   initUndoHistory();
+  // Round, 22 Dec: a book now opens on the Design step rather than Recipes
+  // — already changed in Tableau Claude's hosted copy; keeping it here too
+  // so the two stay in step.
   activeStep = 'design';
   render();
 }
@@ -6663,7 +6934,11 @@ function activeCoverTextFields(){
       // added here explicitly too.
       resetDefaults:()=>{ s.coverNameFont='corinthia'; s.coverSubtitleFont='montserrat'; s.coverNameSize=48; s.coverSubtitleSize=40;
         s.coverNameLetterSpacing=0; s.coverSubtitleLetterSpacing=0.3; s.coverNameColor='#faf6ed'; s.coverSubtitleColor='#faf6ed'; s.coverBandOffset=0; s.coverNameGap=-6;
-        s.coverBandColor=null; s.coverBandOpacity=45; },
+        s.coverBandColor=null; s.coverBandOpacity=45;
+        // Round, 22 Dec: back to following the photo automatically, same as
+        // a brand-new book.
+        s.coverBandStyle='band'; s.coverBandColorAuto=true; s.coverTextColorMode='auto';
+        applyCoverPhotoColorDefaults(); },
     };
   }
   const freshFns = {cover2:freshCover2, cover3:freshCover3, cover4:freshCover4, cover5:freshCover5};
@@ -6683,7 +6958,7 @@ function activeCoverTextFields(){
     setNameFont:v=>cfg.nameStyle.font=v, setNameSize:v=>cfg.nameStyle.size=v, setNameLetterSpacing:v=>cfg.nameStyle.letterSpacing=v,
     setSubFont:v=>cfg.subtitleStyle.font=v, setSubSize:v=>cfg.subtitleStyle.size=v, setSubLetterSpacing:v=>cfg.subtitleStyle.letterSpacing=v,
     setColor:v=>{ cfg.nameStyle.color=v; cfg.subtitleStyle.color=v; }, setPosition:v=>cfg.groupOffset=v, setNameGap:v=>cfg.nameGap=v,
-    resetDefaults:()=>{ s[id] = fresh(); },
+    resetDefaults:()=>{ s[id] = fresh(); applyCoverPhotoColorDefaults(); },
   };
 }
 function coverFineTuneFontOptionsHtml(selected){
@@ -6700,46 +6975,95 @@ function coverFineTuneFontOptionsHtml(selected){
 // can be turned off entirely) — not the old per-field "Frame styling" /
 // "Card styling" cards (see coverPanelCoverNHtml, unused since the 19 Dec
 // redo), which went well beyond what she's asked for back this round.
+// Round, 22 Dec (v26 follow-up item 2): extended with the cover's own
+// independent band/text colour system — style ('band'/'text'), colorAuto
+// (whether the band colour still follows the photo automatically, or she's
+// picked one herself), and textColor/textColorMode (routed through
+// activeCoverTextFields()'s existing name/subtitle colour, since that's
+// literally the same text item 2 calls "Text colour" for the cover — no
+// second, parallel colour needed). photoColors/photoAvgColor come from
+// whatever was extracted at upload time (processUploadedImage) — empty
+// until a photo exists, or for a photo uploaded before this version.
 function activeCoverBannerFields(){
   const s = state.settings;
   const id = coverTemplateId();
   const colors = activeColors();
+  const textFields = activeCoverTextFields();
+  const photoColors = s.coverPhotoColors || [];
+  const photoAvgColor = s.coverPhotoAvgColor || null;
+  function finish(base, cfgOrS, defaults){
+    const style = cfgOrS[defaults.styleKey]!=null ? cfgOrS[defaults.styleKey] : 'band';
+    return Object.assign(base, {
+      style, setStyle:v=>{ cfgOrS[defaults.styleKey]=v; },
+      colorAuto: cfgOrS[defaults.autoKey]!==false,
+      setColorAuto:v=>{ cfgOrS[defaults.autoKey]=v; },
+      photoColors, photoAvgColor,
+      textColor: textFields.color, setTextColor:v=>{ textFields.setColor(v); cfgOrS[defaults.textModeKey]='custom'; },
+      textColorMode: cfgOrS[defaults.textModeKey] || 'auto',
+      setTextColorAuto:()=>{ cfgOrS[defaults.textModeKey]='auto'; textFields.setColor(autoBandTextColor(base.color, base.opacity, photoAvgColor, style)); },
+    });
+  }
   if(id==='cover1'){
-    return {
-      label:'Banner', color: s.coverBandColor || colors.accentDeep, opacity: s.coverBandOpacity!=null?s.coverBandOpacity:45,
-      setColor:v=>s.coverBandColor=v, setOpacity:v=>s.coverBandOpacity=v,
-    };
+    const base = { label:'Banner', color: s.coverBandColor || colors.accentDeep, opacity: s.coverBandOpacity!=null?s.coverBandOpacity:45,
+      setColor:v=>{ s.coverBandColor=v; s.coverBandColorAuto=false; }, setOpacity:v=>s.coverBandOpacity=v };
+    return finish(base, s, {styleKey:'coverBandStyle', autoKey:'coverBandColorAuto', textModeKey:'coverTextColorMode'});
   }
   if(id==='cover2'){
     const cfg = s.cover2 || (s.cover2=freshCover2());
-    return {
-      label:'Frame', color: cfg.frameColor, opacity: cfg.frameOpacity,
-      setColor:v=>cfg.frameColor=v, setOpacity:v=>cfg.frameOpacity=v,
-      hasToggle:true, enabled: cfg.frameEnabled, setEnabled:v=>cfg.frameEnabled=v,
-    };
+    const base = { label:'Frame', color: cfg.frameColor, opacity: cfg.frameOpacity,
+      setColor:v=>{ cfg.frameColor=v; cfg.colorAuto=false; }, setOpacity:v=>cfg.frameOpacity=v,
+      hasToggle:true, enabled: cfg.frameEnabled, setEnabled:v=>cfg.frameEnabled=v };
+    return finish(base, cfg, {styleKey:'style', autoKey:'colorAuto', textModeKey:'textColorMode'});
   }
   if(id==='cover3'){
     const cfg = s.cover3 || (s.cover3=freshCover3());
-    return {
-      label:'Colour bands', color: cfg.bandColor || colors.accent, opacity: cfg.bandOpacity,
-      setColor:v=>cfg.bandColor=v, setOpacity:v=>cfg.bandOpacity=v,
-    };
+    const base = { label:'Colour bands', color: cfg.bandColor || colors.accent, opacity: cfg.bandOpacity,
+      setColor:v=>{ cfg.bandColor=v; cfg.colorAuto=false; }, setOpacity:v=>cfg.bandOpacity=v };
+    return finish(base, cfg, {styleKey:'style', autoKey:'colorAuto', textModeKey:'textColorMode'});
   }
   if(id==='cover4'){
     const cfg = s.cover4 || (s.cover4=freshCover4());
-    return {
-      label:'Card', color: cfg.boxColor, opacity: cfg.boxOpacity,
-      setColor:v=>cfg.boxColor=v, setOpacity:v=>cfg.boxOpacity=v,
-    };
+    const base = { label:'Card', color: cfg.boxColor, opacity: cfg.boxOpacity,
+      setColor:v=>{ cfg.boxColor=v; cfg.colorAuto=false; }, setOpacity:v=>cfg.boxOpacity=v };
+    return finish(base, cfg, {styleKey:'style', autoKey:'colorAuto', textModeKey:'textColorMode'});
   }
   if(id==='cover5'){
     const cfg = s.cover5 || (s.cover5=freshCover5());
-    return {
-      label:'Strip', color: cfg.stripColor, opacity: cfg.stripOpacity,
-      setColor:v=>cfg.stripColor=v, setOpacity:v=>cfg.stripOpacity=v,
-    };
+    const base = { label:'Strip', color: cfg.stripColor, opacity: cfg.stripOpacity,
+      setColor:v=>{ cfg.stripColor=v; cfg.colorAuto=false; }, setOpacity:v=>cfg.stripOpacity=v };
+    return finish(base, cfg, {styleKey:'style', autoKey:'colorAuto', textModeKey:'textColorMode'});
   }
   return null;
+}
+// Recomputes every cover template's band colour (where still in "auto"
+// mode) from the shared cover photo's extracted colours, and every
+// template's text colour (where still in "auto" mode) from the resulting
+// band — called right after a new cover photo is processed, so the look
+// updates immediately without her needing to touch anything, matching "a
+// new book... should look like her Canva covers without the bride touching
+// anything." Templates she's already customised (colorAuto/textColorMode
+// turned off) are left exactly as she set them.
+function applyCoverPhotoColorDefaults(){
+  const s = state.settings;
+  const photoColors = s.coverPhotoColors || [];
+  const photoAvgColor = s.coverPhotoAvgColor || null;
+  const muted = pickMutedPhotoColor(photoColors);
+  if(!muted) return;
+  const specs = [
+    {autoKey:'coverBandColorAuto', setColor:v=>s.coverBandColor=v, style:s.coverBandStyle||'band', opacity:s.coverBandOpacity!=null?s.coverBandOpacity:45, textModeKey:'coverTextColorMode', setText:v=>{ s.coverNameColor=v; s.coverSubtitleColor=v; }},
+    {autoKey:'colorAuto', cfg:s.cover2||(s.cover2=freshCover2()), setColor:v=>(s.cover2.frameColor=v), style:(s.cover2||{}).style||'band', opacity:(s.cover2||{}).frameOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover2.nameStyle.color=v; s.cover2.subtitleStyle.color=v; }},
+    {autoKey:'colorAuto', cfg:s.cover3||(s.cover3=freshCover3()), setColor:v=>(s.cover3.bandColor=v), style:(s.cover3||{}).style||'band', opacity:(s.cover3||{}).bandOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover3.nameStyle.color=v; s.cover3.subtitleStyle.color=v; }},
+    {autoKey:'colorAuto', cfg:s.cover4||(s.cover4=freshCover4()), setColor:v=>(s.cover4.boxColor=v), style:(s.cover4||{}).style||'band', opacity:(s.cover4||{}).boxOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover4.nameStyle.color=v; s.cover4.subtitleStyle.color=v; }},
+    {autoKey:'colorAuto', cfg:s.cover5||(s.cover5=freshCover5()), setColor:v=>(s.cover5.stripColor=v), style:(s.cover5||{}).style||'band', opacity:(s.cover5||{}).stripOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover5.nameStyle.color=v; s.cover5.subtitleStyle.color=v; }},
+  ];
+  specs.forEach(spec=>{
+    const store = spec.cfg || s;
+    if(store[spec.autoKey]!==false){ spec.setColor(muted); }
+    const bandColor = spec.cfg ? (spec.cfg.frameColor||spec.cfg.bandColor||spec.cfg.boxColor||spec.cfg.stripColor) : (s.coverBandColor||muted);
+    if((store[spec.textModeKey]||'auto')==='auto'){
+      spec.setText(autoBandTextColor(bandColor, spec.opacity, photoAvgColor, spec.style));
+    }
+  });
 }
 // Round, 20 Dec (v25 follow-up, items 1 & 3): "Adjust your cover" — replaces
 // the old collapsed, easy-to-miss "Fine-tune (optional)" link with a panel
@@ -6770,33 +7094,47 @@ function coverAdjustPanelHtml(){
           <div class="field"><label>Letter spacing <span class="note" id="cftSubLsLabel">${f.subLetterSpacing}em</span></label><input type="range" id="cftSubLs" min="0" max="0.4" step="0.01" value="${f.subLetterSpacing}"></div>
         </div>
         <div class="grid-2" style="margin-top:12px;">
-          ${colorPickerFieldHtml('cftColor', 'Text colour', f.color)}
           <div class="field"><label>Position <span class="note" id="cftPositionLabel">${f.position}mm</span></label><input type="range" id="cftPosition" min="-60" max="60" step="1" value="${f.position}">
             <span class="note">Moves the name and subtitle up or down together.</span>
           </div>
-        </div>
-        <div class="grid-2" style="margin-top:12px;">
           ${f.hasNameGap ? `
           <div class="field"><label>Space between name &amp; subtitle <span class="note" id="cftNameGapLabel">${f.nameGap}mm</span></label>
             <input type="range" id="cftNameGap" min="-30" max="50" step="1" value="${f.nameGap}">
             <span class="note">Lower, or below zero, lets the name sit close to — or overlap — the subtitle.</span>
           </div>` : ''}
-          <div class="field">
-            <label><input type="checkbox" id="cftGapEnabled" ${state.settings.subtitleGapEnabled?'checked':''}> Gap in the subtitle</label>
-            <input type="range" id="cftGapWidth" min="0" max="3" step="0.1" value="${state.settings.subtitleGapWidth!=null?state.settings.subtitleGapWidth:1.3}" ${state.settings.subtitleGapEnabled?'':'hidden'}>
-            <span class="note">Opens a space between the two middle words — handy for a name's initial to sit in, as in your Canva covers.</span>
-          </div>
+        </div>
+        <div class="field" style="margin-top:12px;">
+          <label><input type="checkbox" id="cftGapEnabled" ${state.settings.subtitleGapEnabled?'checked':''}> Gap in the subtitle</label>
+          <input type="range" id="cftGapWidth" min="0" max="3" step="0.1" value="${state.settings.subtitleGapWidth!=null?state.settings.subtitleGapWidth:1.3}" ${state.settings.subtitleGapEnabled?'':'hidden'}>
+          <span class="note">Opens a space between the two middle words — handy for a name's initial to sit in, as in your Canva covers.</span>
         </div>
         <span class="note" style="display:block; margin-top:4px;">Sizes are maximums — a long name shrinks automatically to fit.</span>
       </div>
       ${b ? `
       <div class="style-group" style="margin-top:14px;">
-        <h4>${escapeHtml(b.label)}</h4>
+        <h4>${escapeHtml(b.label)} &amp; text colour</h4>
         ${b.hasToggle ? `<div class="field"><label><input type="checkbox" id="cbfEnabled" ${b.enabled?'checked':''}> Show ${b.label.toLowerCase()}</label></div>` : ''}
         <div id="cbfColorFields" ${b.hasToggle && !b.enabled ? 'hidden' : ''}>
-          <div class="grid-2">
-            ${colorOpacityFieldsHtml('cbfColor','cbfOpacity', `${b.label} colour`, `${b.label} transparency`, b.color, b.opacity)}
+          <div class="field">
+            <label>Style</label>
+            <div class="choice-btns" data-cbf-style-group>
+              <button type="button" data-val="band" class="${b.style==='band'?'active':''}">Band + text</button>
+              <button type="button" data-val="text" class="${b.style==='text'?'active':''}">Text only</button>
+            </div>
           </div>
+          <div id="cbfBandFields" ${b.style==='text'?'hidden':''}>
+            <div class="field"><label>${escapeHtml(b.label)} colour</label>
+              ${bandSwatchRowHtml('cbfBandSwatches', b.photoColors, b.color, false)}
+            </div>
+            <div class="field"><label>${escapeHtml(b.label)} transparency <span class="note" id="cbfOpacityLabel">${b.opacity}%</span></label>
+              <input type="range" id="cbfOpacity" min="0" max="100" step="1" value="${b.opacity}">
+            </div>
+          </div>
+          <div class="field">
+            <label>Text colour</label>
+            ${bandSwatchRowHtml('cbfTextSwatches', b.photoColors, b.textColor, true, b.textColorMode==='auto')}
+          </div>
+          <div id="cbfWarning">${readabilityWarningHtml(b.textColor, b.color, b.opacity, b.photoAvgColor, b.style)}</div>
         </div>
       </div>` : ''}
       <button type="button" class="link-btn" id="cftReset" style="margin-top:10px;">Reset to this cover's defaults</button>
@@ -6807,6 +7145,22 @@ function wireCoverAdjustPanel(body, actions){
   const f = activeCoverTextFields();
   const b = activeCoverBannerFields();
   const refresh = ()=>refreshDesignPreviews();
+  // Keeps the banner group's own warning note + active swatch highlight in
+  // step with whatever just changed, without a full panel re-render (which
+  // would otherwise drop focus out of whatever slider she's dragging).
+  const refreshBannerExtras = ()=>{
+    const b2 = activeCoverBannerFields();
+    const warn = document.getElementById('cbfWarning');
+    if(warn) warn.innerHTML = readabilityWarningHtml(b2.textColor, b2.color, b2.opacity, b2.photoAvgColor, b2.style);
+    document.querySelectorAll('#cbfTextSwatches .pbc-swatch').forEach(btn=>{
+      btn.classList.toggle('active', b2.textColorMode!=='auto' && btn.dataset.color && btn.dataset.color.toLowerCase()===(b2.textColor||'').toLowerCase());
+    });
+    const autoBtn = document.querySelector('#cbfTextSwatches .pbc-auto');
+    if(autoBtn) autoBtn.classList.toggle('active', b2.textColorMode==='auto');
+    document.querySelectorAll('#cbfBandSwatches .pbc-swatch').forEach(btn=>{
+      btn.classList.toggle('active', btn.dataset.color && btn.dataset.color.toLowerCase()===(b2.color||'').toLowerCase());
+    });
+  };
   const nameFontEl = document.getElementById('cftNameFont');
   if(nameFontEl) nameFontEl.onchange = e=>{ f.setNameFont(e.target.value); refresh(); };
   const nameSizeEl = document.getElementById('cftNameSize');
@@ -6819,7 +7173,6 @@ function wireCoverAdjustPanel(body, actions){
   if(subSizeEl) subSizeEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setSubSize(v); document.getElementById('cftSubSizeLabel').textContent=v+'pt'; refresh(); };
   const subLsEl = document.getElementById('cftSubLs');
   if(subLsEl) subLsEl.oninput = e=>{ const v=parseFloat(e.target.value); f.setSubLetterSpacing(v); document.getElementById('cftSubLsLabel').textContent=v+'em'; refresh(); };
-  wireColorPickerField('cftColor', v=>{ f.setColor(v); refresh(); });
   const posEl = document.getElementById('cftPosition');
   if(posEl) posEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setPosition(v); document.getElementById('cftPositionLabel').textContent=v+'mm'; refresh(); };
   const nameGapEl = document.getElementById('cftNameGap');
@@ -6839,35 +7192,118 @@ function wireCoverAdjustPanel(body, actions){
       const fields = document.getElementById('cbfColorFields'); if(fields) fields.hidden = !e.target.checked;
       refresh();
     };
-    wireColorOpacityFields('cbfColor','cbfOpacity', v=>{ b.setColor(v); refresh(); }, v=>{ b.setOpacity(v); refresh(); });
+    // Each handler below mutates via the ORIGINAL `b` (fine — setters write
+    // straight into the live settings object), but re-fetches a FRESH
+    // activeCoverBannerFields() before calling setTextColorAuto(), since
+    // that recomputation needs the just-applied colour/opacity/style, not
+    // the values `b` captured when this panel was first drawn.
+    document.querySelectorAll('[data-cbf-style-group] button').forEach(btn=>{
+      btn.onclick = ()=>{
+        b.setStyle(btn.dataset.val);
+        document.querySelectorAll('[data-cbf-style-group] button').forEach(x=>x.classList.toggle('active', x===btn));
+        const bandFields = document.getElementById('cbfBandFields'); if(bandFields) bandFields.hidden = (btn.dataset.val==='text');
+        const bFresh = activeCoverBannerFields();
+        if(bFresh.textColorMode==='auto') bFresh.setTextColorAuto();
+        refresh(); refreshBannerExtras();
+      };
+    });
+    wireBandSwatchRow('cbfBandSwatches', v=>{
+      b.setColor(v);
+      const bFresh = activeCoverBannerFields();
+      if(bFresh.textColorMode==='auto') bFresh.setTextColorAuto();
+      refresh(); refreshBannerExtras();
+    });
+    wireBandSwatchRow('cbfTextSwatches', v=>{
+      b.setTextColor(v);
+      refresh(); refreshBannerExtras();
+    }, ()=>{
+      activeCoverBannerFields().setTextColorAuto();
+      refresh(); refreshBannerExtras();
+    });
+    const opacityEl = document.getElementById('cbfOpacity');
+    if(opacityEl) opacityEl.oninput = e=>{
+      const v = parseInt(e.target.value,10);
+      b.setOpacity(v);
+      document.getElementById('cbfOpacityLabel').textContent = v+'%';
+      const bFresh = activeCoverBannerFields();
+      if(bFresh.textColorMode==='auto') bFresh.setTextColorAuto();
+      refresh(); refreshBannerExtras();
+    };
   }
   const resetEl = document.getElementById('cftReset');
   if(resetEl) resetEl.onclick = ()=>{ f.resetDefaults(); renderDesign(body, actions); };
 }
-// Round, 19 Dec ("redo the Design flow"): Chapters step's "Divider style"
-// picker (point 1 of her spec) replaces the old free colour pickers +
-// transparency/width/height sliders with one 3-way Band choice (Dark/
-// Light/No band) whose actual colour always follows the book's palette —
-// "colours follow palette" in her words. This computes the underlying
-// dividerBandColor/Opacity/Width/Height/NameColor fields the existing
-// render pipeline (dividerPageHtml) already reads, so no page-rendering
-// code needed to change; old saved books keep rendering with whatever
-// style this resolves their backfilled dividerBandStyle ('dark') to.
-const DIVIDER_BAND_PRESETS = {
-  dark:  {opacity:85, useAccentDeep:true},
-  light: {opacity:20, useAccentDeep:false},
-  none:  {opacity:0,  useAccentDeep:true},
-};
-function applyDividerBandStyle(){
+// Round, 22 Dec (v26 follow-up item 2): dividers get the SAME independent,
+// photo-colour-driven band/text system as the cover (see
+// activeCoverBannerFields()/applyCoverPhotoColorDefaults() above) — no
+// longer "colours follow palette" (the old 3-way Dark/Light/No-band system,
+// whose colour was always activeColors().accent/accentDeep — the exact
+// coupling Mash's "Lilac band over a warm photo clashes" finding was
+// about). All divider photos' extracted colours are combined into one
+// shared swatch set (combinedDividerPhotoColors()) so every divider reads
+// as one look, same as she asked. Old saved books: dividerBandStyle's old
+// values ('dark'/'light'/'none') are migrated to the new ('band'/'text')
+// in applySettingsDefaults().
+function combinedDividerPhotoColors(){
+  const map = (state.settings.categoryImageColors)||{};
+  const all = [];
+  Object.values(map).forEach(arr=>(arr||[]).forEach(c=>all.push(c)));
+  if(!all.length) return [];
+  const picked = [];
+  const MIN_DIST = 40;
+  all.forEach(hex=>{
+    const p = hexToRgb(hex);
+    const tooClose = picked.some(q=>{
+      const qr = hexToRgb(q);
+      const dr=qr.r-p.r, dg=qr.g-p.g, db=qr.b-p.b;
+      return Math.sqrt(dr*dr+dg*dg+db*db) < MIN_DIST;
+    });
+    if(!tooClose) picked.push(hex);
+  });
+  return picked.slice(0,5);
+}
+function combinedDividerPhotoAvgColor(){
+  const map = (state.settings.categoryImageAvgColors)||{};
+  const vals = Object.values(map);
+  if(!vals.length) return null;
+  let sumR=0, sumG=0, sumB=0;
+  vals.forEach(hex=>{ const c=hexToRgb(hex); sumR+=c.r; sumG+=c.g; sumB+=c.b; });
+  return rgbToHex(sumR/vals.length, sumG/vals.length, sumB/vals.length);
+}
+// Mirrors activeCoverBannerFields()'s shape (style/color/opacity/textColor/
+// textColorMode/photoColors/photoAvgColor + setters) so the divider panel
+// can reuse the exact same bandSwatchRowHtml/wireBandSwatchRow markup and
+// wiring the cover panel uses.
+function activeDividerBannerFields(){
   const s = state.settings;
-  const c = activeColors();
-  const preset = DIVIDER_BAND_PRESETS[s.dividerBandStyle] || DIVIDER_BAND_PRESETS.dark;
-  const bandColor = preset.useAccentDeep ? (c.accentDeep||c.accent) : c.accent;
-  s.dividerBandColor = bandColor;
-  s.dividerBandOpacity = preset.opacity;
-  s.dividerBandWidth = 100;
-  s.dividerBandHeight = 10;
-  s.dividerNameColor = preset.opacity===0 ? (c.accentDeep||c.accent) : contrastText(bandColor);
+  const photoColors = combinedDividerPhotoColors();
+  const photoAvgColor = combinedDividerPhotoAvgColor();
+  return {
+    style: s.dividerBandStyle==='text' ? 'text' : 'band',
+    setStyle:v=>{ s.dividerBandStyle=v; },
+    color: s.dividerBandColor || '#1e1c14', opacity: s.dividerBandOpacity!=null?s.dividerBandOpacity:45,
+    setColor:v=>{ s.dividerBandColor=v; s.dividerBandColorAuto=false; },
+    setOpacity:v=>s.dividerBandOpacity=v,
+    textColor: s.dividerNameColor || '#faf6ed',
+    setTextColor:v=>{ s.dividerNameColor=v; s.dividerTextColorMode='custom'; },
+    textColorMode: s.dividerTextColorMode || 'auto',
+    setTextColorAuto:()=>{ s.dividerTextColorMode='auto'; s.dividerNameColor = autoBandTextColor(s.dividerBandColor, s.dividerBandOpacity, photoAvgColor, s.dividerBandStyle||'band'); },
+    photoColors, photoAvgColor,
+  };
+}
+// Recomputes the divider band colour (if still "auto") from all divider
+// photos combined, and the divider text colour (if still "auto") from the
+// resulting band — called right after a divider photo is processed, same
+// as applyCoverPhotoColorDefaults() for the cover.
+function applyDividerPhotoColorDefaults(){
+  const s = state.settings;
+  const photoColors = combinedDividerPhotoColors();
+  const muted = pickMutedPhotoColor(photoColors);
+  if(muted && s.dividerBandColorAuto!==false) s.dividerBandColor = muted;
+  if((s.dividerTextColorMode||'auto')==='auto'){
+    const photoAvgColor = combinedDividerPhotoAvgColor();
+    s.dividerNameColor = autoBandTextColor(s.dividerBandColor, s.dividerBandOpacity, photoAvgColor, s.dividerBandStyle||'band');
+  }
 }
 function renderDesign(body, actions){
   const s = state.settings;
@@ -6886,7 +7322,7 @@ function renderDesign(body, actions){
     </div>
     <div class="card design-section" data-sec="palette" ${designStepIndex===0?'':'hidden'}>
       <h3>Colour palette</h3>
-      <p class="hint">Applied to every banner, heading and accent throughout the book — the sample page beside the palettes updates instantly so you can see each one on a real page, no need to go to Preview.</p>
+      <p class="hint">Used for your recipe pages — every banner, heading and accent throughout the book. Your cover and section pages get their own colours from their photos instead, so a band never clashes with the photo behind it — the sample page beside the palettes updates instantly so you can see each one on a real page, no need to go to Preview.</p>
       <div class="palette-layout">
         <div class="swatches" id="swatchRow">
           ${Object.entries(PRESETS).map(([key,p])=>`
@@ -6907,16 +7343,13 @@ function renderDesign(body, actions){
             </span>
             <span class="label">Make my own</span>
           </button>
+          <div class="custom-color-row" id="customColorRow" ${s.colorScheme==='custom'?'':'hidden'}>
+            ${colorPickerFieldHtml('cAccent', 'Your main colour', s.customColors.accent)}
+            <p class="hint" id="customColorHint" style="margin:6px 0 0;">We'll work out a deeper shade for headings on white, and a band-text colour that reads clearly, automatically — try one of the deeper swatches above (forest green, navy, burgundy, charcoal, terracotta, olive) for a richer look.</p>
+          </div>
         </div>
         <div id="paletteSamplePanel">${paletteSamplePageHtml(s.colorScheme, s.colorScheme==='custom')}</div>
       </div>
-        <div class="custom-color-row" id="customColorRow" ${s.colorScheme==='custom'?'':'hidden'}>
-          <div class="field" style="max-width:200px; margin-bottom:6px;">
-            <label>Your main colour</label>
-            <input type="color" id="cAccent" value="${s.customColors.accent}">
-          </div>
-          <p class="hint" id="customColorHint" style="margin:0;">We'll work out a deeper shade for text, and a heading colour that reads clearly, automatically.</p>
-        </div>
     </div>
 
     <div class="card design-section" data-sec="fontpairing" ${designStepIndex===1?'':'hidden'}>
@@ -7093,21 +7526,35 @@ function renderDesign(body, actions){
 
     <div class="card design-section" data-sec="divider" ${designStepIndex===4?'':'hidden'}>
       <h3>Chapter dividers</h3>
-      <p class="hint">Applies once to every chapter's divider page — colours follow your palette.</p>
+      <p class="hint">Applies once to every chapter's divider page — band and text colours come from your divider photos (all of them together, so every divider shares one look), not your recipe palette, so a band never clashes with the photo behind it.</p>
       <div class="preview-fields-row">
         <div>
           <div class="mini-preview-outer" id="dividerMiniPreview"></div>
           <div class="mini-preview-label">Sample category</div>
         </div>
         <div class="pf-fields">
+          ${(()=>{ const d = activeDividerBannerFields(); return `
           <div class="field">
-            <label>Band</label>
-            <div class="choice-btns" data-divider-band-group>
-              <button type="button" data-val="dark" class="${(!s.dividerBandStyle||s.dividerBandStyle==='dark')?'active':''}">Dark</button>
-              <button type="button" data-val="light" class="${s.dividerBandStyle==='light'?'active':''}">Light</button>
-              <button type="button" data-val="none" class="${s.dividerBandStyle==='none'?'active':''}">No band</button>
+            <label>Style</label>
+            <div class="choice-btns" data-divider-style-group>
+              <button type="button" data-val="band" class="${d.style==='band'?'active':''}">Band + text</button>
+              <button type="button" data-val="text" class="${d.style==='text'?'active':''}">Text only</button>
             </div>
           </div>
+          <div id="dbfBandFields" ${d.style==='text'?'hidden':''}>
+            <div class="field"><label>Band colour</label>
+              ${bandSwatchRowHtml('dbfBandSwatches', d.photoColors, d.color, false)}
+            </div>
+            <div class="field"><label>Band transparency <span class="note" id="dbfOpacityLabel">${d.opacity}%</span></label>
+              <input type="range" id="dbfOpacity" min="0" max="100" step="1" value="${d.opacity}">
+            </div>
+          </div>
+          <div class="field">
+            <label>Text colour</label>
+            ${bandSwatchRowHtml('dbfTextSwatches', d.photoColors, d.textColor, true, d.textColorMode==='auto')}
+          </div>
+          <div id="dbfWarning">${readabilityWarningHtml(d.textColor, d.color, d.opacity, d.photoAvgColor, d.style)}</div>
+          `; })()}
           <div class="field">
             <label>Text position</label>
             <div class="choice-btns" data-divider-pos-group>
@@ -7142,7 +7589,11 @@ function renderDesign(body, actions){
         : `<button type="button" class="btn accent" id="designStepNext">Done — continue to Recipes →</button>`}
     </div>
   `;
-  applyDividerBandStyle();
+  // Round, 22 Dec: no longer recomputes the divider band from the recipe
+  // palette on every render (that was the old, now-removed
+  // applyDividerBandStyle()) — the divider band/text colours now only
+  // change in response to a divider photo upload
+  // (applyDividerPhotoColorDefaults()) or her own direct choice.
   // Cover-grid thumbnails (coverMiniRenderHtml) carry the same
   // .cover-fit-name/.cover-fit-sub classes as every other cover render, so
   // they need the same autofit pass once they're actually in the live DOM.
@@ -7264,14 +7715,55 @@ function renderDesign(body, actions){
   }
 
   // --- Chapters step: divider style + chapter list ---
-  document.querySelectorAll('[data-divider-band-group] button').forEach(btn=>{
+  // Round, 22 Dec (v26 follow-up item 2): same Style/Band-swatches/
+  // Opacity/Text-swatches system as the cover's "Adjust your cover" panel
+  // (activeDividerBannerFields() mirrors activeCoverBannerFields()'s
+  // shape), fed from all divider photos' extracted colours combined.
+  const refreshDividerExtras = ()=>{
+    const d2 = activeDividerBannerFields();
+    const warn = document.getElementById('dbfWarning');
+    if(warn) warn.innerHTML = readabilityWarningHtml(d2.textColor, d2.color, d2.opacity, d2.photoAvgColor, d2.style);
+    document.querySelectorAll('#dbfTextSwatches .pbc-swatch').forEach(btn=>{
+      btn.classList.toggle('active', d2.textColorMode!=='auto' && btn.dataset.color && btn.dataset.color.toLowerCase()===(d2.textColor||'').toLowerCase());
+    });
+    const autoBtn = document.querySelector('#dbfTextSwatches .pbc-auto');
+    if(autoBtn) autoBtn.classList.toggle('active', d2.textColorMode==='auto');
+    document.querySelectorAll('#dbfBandSwatches .pbc-swatch').forEach(btn=>{
+      btn.classList.toggle('active', btn.dataset.color && btn.dataset.color.toLowerCase()===(d2.color||'').toLowerCase());
+    });
+  };
+  document.querySelectorAll('[data-divider-style-group] button').forEach(btn=>{
     btn.onclick = ()=>{
       s.dividerBandStyle = btn.dataset.val;
-      document.querySelectorAll('[data-divider-band-group] button').forEach(b=>b.classList.toggle('active', b===btn));
-      applyDividerBandStyle();
-      refreshDesignPreviews();
+      document.querySelectorAll('[data-divider-style-group] button').forEach(b=>b.classList.toggle('active', b===btn));
+      const bandFields = document.getElementById('dbfBandFields'); if(bandFields) bandFields.hidden = (btn.dataset.val==='text');
+      const dFresh = activeDividerBannerFields();
+      if(dFresh.textColorMode==='auto') dFresh.setTextColorAuto();
+      refreshDesignPreviews(); refreshDividerExtras();
     };
   });
+  wireBandSwatchRow('dbfBandSwatches', v=>{
+    activeDividerBannerFields().setColor(v);
+    const dFresh = activeDividerBannerFields();
+    if(dFresh.textColorMode==='auto') dFresh.setTextColorAuto();
+    refreshDesignPreviews(); refreshDividerExtras();
+  });
+  wireBandSwatchRow('dbfTextSwatches', v=>{
+    activeDividerBannerFields().setTextColor(v);
+    refreshDesignPreviews(); refreshDividerExtras();
+  }, ()=>{
+    activeDividerBannerFields().setTextColorAuto();
+    refreshDesignPreviews(); refreshDividerExtras();
+  });
+  const dbfOpacityEl = document.getElementById('dbfOpacity');
+  if(dbfOpacityEl) dbfOpacityEl.oninput = e=>{
+    const v = parseInt(e.target.value,10);
+    activeDividerBannerFields().setOpacity(v);
+    document.getElementById('dbfOpacityLabel').textContent = v+'%';
+    const dFresh = activeDividerBannerFields();
+    if(dFresh.textColorMode==='auto') dFresh.setTextColorAuto();
+    refreshDesignPreviews(); refreshDividerExtras();
+  };
   document.querySelectorAll('[data-divider-pos-group] button').forEach(btn=>{
     btn.onclick = ()=>{
       s.dividerTextPosition = btn.dataset.val;
@@ -7315,24 +7807,25 @@ function renderDesign(body, actions){
       btn.addEventListener('blur', showSelectedInPanel);
     });
   }
-  // "Make my own" is a single colour picker — accentDeep (for anywhere the
-  // colour is used as text) and heading (the banner's text colour) are both
-  // derived automatically by applyCustomAccent(), the same way each of the
-  // 6 built-in pastel presets has its own hand-picked accentDeep/heading.
-  const cAccentEl = document.getElementById('cAccent');
-  if(cAccentEl){
-    cAccentEl.oninput = e=>{
-      applyCustomAccent(e.target.value);
-      refreshDesignPreviews();
-      // Round, 19 Dec: the Colours step's live sample page (point 1 of her
-      // spec) needs updating here too, same reasoning the old swatch-band
-      // comment above described — the baked-in HTML from the last full
-      // render otherwise sits stuck on the old colour while she drags the
-      // picker.
-      const panel = document.getElementById('paletteSamplePanel');
-      if(panel) panel.innerHTML = paletteSamplePageHtml('custom', true);
-    };
-  }
+  // "Make my own" — accentDeep (for anywhere the colour is used as text on
+  // white) and heading (the band's own text colour) are both derived
+  // automatically by applyCustomAccent(), the same way each of the 7
+  // built-in pastel presets has its own hand-picked accentDeep/heading.
+  // Round, 22 Dec: upgraded from a bare <input type=color> to the shared
+  // colorPickerFieldHtml component (swatches, incl. the new deep tones,
+  // plus hex field/eyedropper), so wiring goes through wireColorPickerField
+  // rather than a single oninput.
+  wireColorPickerField('cAccent', v=>{
+    applyCustomAccent(v);
+    refreshDesignPreviews();
+    // Round, 19 Dec: the Colours step's live sample page (point 1 of her
+    // spec) needs updating here too, same reasoning the old swatch-band
+    // comment above described — the baked-in HTML from the last full
+    // render otherwise sits stuck on the old colour while she drags the
+    // picker.
+    const panel = document.getElementById('paletteSamplePanel');
+    if(panel) panel.innerHTML = paletteSamplePageHtml('custom', true);
+  });
 
   renderCategoryList();
   document.getElementById('btnAddCategory').onclick = ()=>{
@@ -7459,6 +7952,10 @@ function renderCategoryList(){
       state.recipes.forEach(r=>{ if(r.category===old) r.category=e.target.value; });
       if(s.categoryImages[old]!==undefined){ s.categoryImages[e.target.value]=s.categoryImages[old]; delete s.categoryImages[old]; }
       if(s.categoryImagePositions[old]!==undefined){ s.categoryImagePositions[e.target.value]=s.categoryImagePositions[old]; delete s.categoryImagePositions[old]; }
+      // Round, 22 Dec: the per-category extracted photo colours move with a
+      // rename too, same as the image/position above.
+      if(s.categoryImageColors && s.categoryImageColors[old]!==undefined){ s.categoryImageColors[e.target.value]=s.categoryImageColors[old]; delete s.categoryImageColors[old]; }
+      if(s.categoryImageAvgColors && s.categoryImageAvgColors[old]!==undefined){ s.categoryImageAvgColors[e.target.value]=s.categoryImageAvgColors[old]; delete s.categoryImageAvgColors[old]; }
     };
     row.querySelector('[data-role=thumb-toggle]').onclick = e=>{
       e.preventDefault(); e.stopPropagation();
@@ -7472,14 +7969,24 @@ function renderCategoryList(){
         const cat = s.categories[i];
         const presets = CATEGORY_IMAGE_OPTIONS[categoryImagePresetKey(cat)] || [];
         const idx = parseInt(btn.dataset.idx,10);
-        if(presets[idx] !== undefined){ s.categoryImages[cat] = presets[idx]; delete s.categoryImagePositions[cat]; renderCategoryList(); refreshDesignPreviews(); }
+        if(presets[idx] !== undefined){
+          s.categoryImages[cat] = presets[idx]; delete s.categoryImagePositions[cat];
+          // A sample/preset image isn't a real uploaded photo — no pixels
+          // to extract colours from, and any colours saved from a PREVIOUS
+          // real upload for this category would now be stale, so they're
+          // cleared rather than left pointing at a photo that's gone.
+          if(s.categoryImageColors) delete s.categoryImageColors[cat];
+          if(s.categoryImageAvgColors) delete s.categoryImageAvgColors[cat];
+          applyDividerPhotoColorDefaults();
+          renderCategoryList(); refreshDesignPreviews();
+        }
       };
     });
     row.querySelector('[data-role=photo]').onchange = async e=>{
       const f = e.target.files[0]; if(!f) return;
       setUploadingState(row, true);
       try{
-        s.categoryImages[s.categories[i]] = await processUploadedImage(f, 'divider');
+        s.categoryImages[s.categories[i]] = await processUploadedImage(f, 'divider', s.categories[i]);
         delete s.categoryImagePositions[s.categories[i]];
         renderCategoryList();
         refreshDesignPreviews();
@@ -7515,6 +8022,8 @@ function renderCategoryList(){
       if(used) state.recipes.forEach(r=>{ if(r.category===cat) r.category='Miscellaneous'; });
       delete s.categoryImages[cat];
       delete s.categoryImagePositions[cat];
+      if(s.categoryImageColors) delete s.categoryImageColors[cat];
+      if(s.categoryImageAvgColors) delete s.categoryImageAvgColors[cat];
       s.categories.splice(i,1);
       renderCategoryList();
     };
