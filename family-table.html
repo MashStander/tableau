@@ -623,6 +623,20 @@ a{color:inherit;}
 @media (max-width: 1000px){.panel-photo-layout{grid-template-columns:1fr;} .panel-photo-layout.has-preview{grid-template-columns:auto auto;} .panel-photo-layout.has-preview > :nth-child(3){grid-column:1 / -1;} .panel-photo-layout.has-preview > :first-child{position:static;}}
 @media (max-width: 640px){.panel-photo-layout.has-preview{grid-template-columns:1fr;} .panel-photo-layout.has-preview > :nth-child(3){grid-column:auto;}}
 
+/* Round, 22 Dec (v27 fixes item 1): the cover editor's own 2-column layout —
+   sticky live preview on the left, the 4 collapsible control sections on
+   the right. Replaces the old arrangement where every control sat BELOW the
+   live preview (scroll down to change something, scroll back up to see it).
+   Reuses the exact same .edit-section/.edit-section-head/-summary/-chevron/
+   -body classes the Edit-recipe drawer's 4 collapsible sections use (see
+   the "layouts v2" round) — same look, same collapse/expand behaviour,
+   different data attributes (data-csec-*) so the two don't cross-wire if
+   both happen to exist in the DOM at once. */
+.cover-editor-layout{display:grid; grid-template-columns:calc(210mm * var(--mp-scale)) minmax(0,1fr); gap:24px; align-items:start; margin-top:20px;}
+.cover-editor-preview-col{position:sticky; top:20px; align-self:start;}
+.cover-editor-controls-col{min-width:0;}
+@media (max-width: 1000px){.cover-editor-layout{grid-template-columns:1fr;} .cover-editor-preview-col{position:static;}}
+
 /* Cover section (template 1 only): a 2-column layout below the shared
    photo/name/subtitle row — a narrow left column (matched to the live
    preview's own width) holding Banner styling, and a wider right column
@@ -1272,6 +1286,20 @@ table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color
 .lp-card-thumb .mini-preview-outer.lp-mini{box-shadow:0 0 0 1px rgba(40,32,10,0.18); pointer-events:none;}
 .lp-card-dpi-flag{position:absolute; top:2px; right:2px; width:16px; height:16px; border-radius:50%; background:#b5492f; color:#fff; font-size:11px; font-weight:700; line-height:16px; text-align:center;}
 .lp-card-label{font-size:11px; line-height:1.3; text-align:center; color:var(--ink,#2b2b26);}
+/* Round, 22 Dec (v28 follow-up item 3): Auto used to be its own full group
+   row holding one full-size (94x124) tile — taller than any single group
+   needs to be, pushing Half page/Full page/Two pages below the fold. Now a
+   single slim bar above the groups, the same height as a group's own
+   header, so all three groups are visible without scrolling. */
+.lp-auto-btn{
+  display:flex; align-items:center; gap:8px; width:100%; text-align:left;
+  background:var(--paper); border:1.5px solid var(--line); border-radius:6px;
+  padding:9px 12px; margin-bottom:10px; cursor:pointer; font:inherit; font-size:13px; color:var(--ink,#2b2b26);
+  transition:border-color .12s ease;
+}
+.lp-auto-btn:hover{border-color:var(--accent);}
+.lp-auto-btn.active{border-color:var(--accent-deep, var(--accent)); background:var(--panel);}
+.lp-auto-btn .lp-auto-icon{font-size:15px;}
 @media (max-width: 640px){.layout-picker-modal{width:94vw;} .lp-group-grid{grid-template-columns:repeat(auto-fill, minmax(88px, 1fr));}}
 .drawer-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; gap:14px;}
 .drawer-head h3{font-size:20px;}
@@ -1655,8 +1683,15 @@ body.drawer-open .fab-save{display:none;}
 .cover-fit-name, .cover-fit-sub{white-space:nowrap;}
 /* The double-space gap in a subtitle (see renderSubtitleWithGaps) — not
    scoped to cover 1's own .subtitle class, since every cover template's
-   subtitle can use it. */
-.gap{display:inline-block; width:var(--subtitle-gap-width, 1.3em);}
+   subtitle can use it. Round, 22 Dec (v27 fixes item 2): was `width`, which
+   only ever opens a gap along the HORIZONTAL axis — fine for every cover
+   except 5's side strip, whose subtitle runs in a vertical-rl writing mode,
+   where the gap needs to open along the text's own (vertical) reading
+   direction instead. `inline-size` is the logical equivalent of `width` —
+   it resolves to the writing-mode's own inline axis, so it's width in the
+   normal horizontal covers and height in cover 5's rotated vertical strip,
+   with no need to special-case either. */
+.gap{display:inline-block; inline-size:var(--subtitle-gap-width, 1.3em);}
 .pg-cover .cover-date{
   margin-top:4mm; font-family:var(--f-cover-date,'Jost',sans-serif);
   font-size:var(--sz-cover-date,13pt); letter-spacing:var(--date-letterspacing,.05em);
@@ -1790,9 +1825,23 @@ body.drawer-open .fab-save{display:none;}
 
 /* contents */
 .pg-contents{height:100%; display:flex;}
-.pg-contents .toc-col{flex:1; min-width:0; padding:22mm 18mm;}
+/* Round, 22 Dec (v27 fixes item 5): side margins brought down from 18mm to
+   14mm — the same outside/binding margin every recipe page uses
+   (.recipe-content's own 14mm), so Contents no longer looks narrower/more
+   cramped in the middle than the recipes either side of it. */
+.pg-contents .toc-col{flex:1; min-width:0; padding:22mm 14mm;}
 .pg-contents .contents-strip{flex:none; width:var(--strip-w, 68mm); height:100%; overflow:hidden;}
 .pg-contents .contents-strip img{width:100%; height:100%; object-fit:cover; display:block;}
+/* Round, 22 Dec (v27 fixes item 5): "Photo beside the list" placeholder —
+   same soft gradient as the intro page's own empty-photo placeholder, with
+   a centred label since (unlike intro's blank card) this one needs to read
+   as "a photo will sit here" rather than just empty decoration. */
+.pg-contents .contents-strip.placeholder{
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  background:linear-gradient(180deg, #f2efea, #d6cfbe);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);
+}
+.pg-contents .contents-strip.placeholder span{font-size:10pt; color:var(--muted,#8a8578); padding:0 6mm; font-family:'Jost',sans-serif;}
 /* On a multi-page Contents section, the strip alternates to the outer edge
    of each page for a balanced, mirrored spread — see contentsStripSideLeft().
    The DOM order (toc-col then contents-strip) never changes, so the TOC
@@ -3003,9 +3052,16 @@ function freshCover2(){
     // added so "position (up/down)" has one shared slider to drive, same as
     // cover 4 already had.
     groupOffset:0,
-    nameStyle: defaultTextStyle({font:'schibsted', case:'none', letterSpacing:0.04, size:48, color:'#8a7355'}),
-    subtitleStyle: defaultTextStyle({font:'schibsted', case:'upper', letterSpacing:0.3, size:36, color:'#8a7355'}),
-    dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:12, color:'#8a7355'}),
+    // Round, 22 Dec (v27 follow-up item 2): these three used to be a fixed
+    // tan/brown (#8a7355) — a reset with no photo-derived colour to fall
+    // back on left that literal in place, which read as "reset turns
+    // everything brown." Matched to the same neutral ink cover3/cover4
+    // already used, so the worst-case fallback (no photo at all) is neutral,
+    // not brown — applyCoverPhotoColorDefaults() still overrides this with
+    // the real photo colour whenever one is available.
+    nameStyle: defaultTextStyle({font:'schibsted', case:'none', letterSpacing:0.04, size:48, color:'#343834'}),
+    subtitleStyle: defaultTextStyle({font:'schibsted', case:'upper', letterSpacing:0.3, size:36, color:'#343834'}),
+    dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:12, color:'#343834'}),
   };
 }
 function freshCover3(){
@@ -3041,7 +3097,11 @@ function freshCover4(){
     // mirrored here at cover 1's own default values.
     groupOffset:0, nameGap:6,
     // Round, 19 Dec: Corinthia 60pt / Montserrat 28pt, per Mash's table.
-    nameStyle: defaultTextStyle({font:'corinthia', case:'none', letterSpacing:0, size:60, color:'#343834', offsetY:-18, offsetX:0}),
+    // Round, 22 Dec (v27 fixes item 3): offsetY was -18 — see
+    // ensureCover4Nudge's comment on why that overlapped the name onto the
+    // photo above it. 0 now; the name sits centred on the card below the
+    // photo, as it should.
+    nameStyle: defaultTextStyle({font:'corinthia', case:'none', letterSpacing:0, size:60, color:'#343834', offsetY:0, offsetX:0}),
     // Round, 19 Dec: subtitle font is 'montserratlight' rather than plain
     // 'montserrat' so the Cover step's restricted 3-font Fine-tune picker
     // (COVER_FINE_TUNE_FONTS — Corinthia/Schibsted/Montserrat Light only)
@@ -3067,9 +3127,11 @@ function freshCover5(){
     // the fixed 6mm the flex gap used to give these two for free.
     groupOffset:0, nameGap:6,
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
-    nameStyle: defaultTextStyle({font:'montserratlight', case:'none', letterSpacing:0.06, size:90, color:'#b08d4f', offsetX:0}),
-    subtitleStyle: defaultTextStyle({font:'montserratlight', case:'upper', letterSpacing:0.3, size:28, color:'#b08d4f', offsetX:0}),
-    dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:9, color:'#b08d4f'}),
+    // Round, 22 Dec (v27 follow-up item 2): see freshCover2's comment — same
+    // tan/brown-to-neutral-ink fix (#b08d4f → #343834).
+    nameStyle: defaultTextStyle({font:'montserratlight', case:'none', letterSpacing:0.06, size:90, color:'#343834', offsetX:0}),
+    subtitleStyle: defaultTextStyle({font:'montserratlight', case:'upper', letterSpacing:0.3, size:28, color:'#343834', offsetX:0}),
+    dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:9, color:'#343834'}),
   };
 }
 // ---- cover 6: "blank canvas" — a full-bleed upload with no name/subtitle
@@ -3357,6 +3419,9 @@ function freshState(){
       brideName:"", subtitle:"RECIPES WITH LOVE",
       introTitle:"", introBody:"", introImage:null,
       introImagePosition:{x:50,y:50},
+      // Round, 22 Dec (v27 fixes item 4): Small/Medium/Large text-size
+      // choice for the intro page (see INTRO_TEXT_SIZE_SCALE).
+      introTextSize:'medium',
       // Round, 19 Dec: Opening-pages step's on/off switch — off by default
       // for a new book (point 1 of her spec's Intro-page section).
       introEnabled:false,
@@ -3580,6 +3645,18 @@ function autoLayoutFor(r){
   if(lineCount <= 10) return hasPhoto ? 'H3' : 'H1';
   if(lineCount <= 24) return hasPhoto ? 'F2' : 'F6';
   return hasPhoto ? 'S3' : 'F6';
+}
+// Round, 22 Dec (v28 follow-up item 1): r.layout is null/unset for as long
+// as a recipe is left on Auto — it no longer gets permanently baked into a
+// fixed code on load/save (see normalizeLoadedRecipe's comment). Every
+// render or layout-structure lookup should resolve through this instead of
+// reading r.layout directly, so Auto keeps re-resolving to whatever
+// currently fits (a photo gets added, the recipe gets longer, etc.) instead
+// of freezing at whatever it first resolved to. The picker's own "is Auto
+// currently selected" check is the one place that should still read the
+// raw r.layout (falsy = Auto is on).
+function effectiveLayout(r){
+  return (r && r.layout) || autoLayoutFor(r);
 }
 // Item 5: "Deleting a recipe in hosted mode removes it from the book only.
 // The bridge marks it 'hidden' in the database, so the guest's original is
@@ -3868,6 +3945,11 @@ function applySettingsDefaults(loaded){
   // flip how the active cover renders. A book that never touched Canva mode
   // anywhere defaults to "builder", same as a brand-new book.
   if(loaded.settings.textSize==null) loaded.settings.textSize = 'standard';
+  // Round, 22 Dec (v27 fixes item 4): Intro page's own Small/Medium/Large
+  // text-size choice (see INTRO_TEXT_SIZE_SCALE/introPageHtml) — Medium is
+  // the size every existing book's intro already rendered at, so backfill
+  // to 'medium' rather than leaving it unset.
+  if(loaded.settings.introTextSize==null) loaded.settings.introTextSize = 'medium';
   if(loaded.settings.coverRoute==null){
     const activeId = COVER_TEMPLATES.some(t=>t.id===loaded.settings.coverTemplate) ? loaded.settings.coverTemplate : 'cover1';
     const activeSource = (loaded.settings.coverSources||{})[activeId];
@@ -4663,14 +4745,16 @@ const LAYOUT_SWITCH_DEFAULTS = {
 };
 function layoutSwitchDefaults(layoutId){ return LAYOUT_SWITCH_DEFAULTS[layoutId] || {}; }
 function effPhotoShape(r){
-  const def = layoutDef(r.layout);
+  const eff = effectiveLayout(r);
+  const def = layoutDef(eff);
   if(!def.hasPhotoShape) return null;
-  return r.photoShape || layoutSwitchDefaults(r.layout).photoShape || 'portrait';
+  return r.photoShape || layoutSwitchDefaults(eff).photoShape || 'portrait';
 }
 function effIngredientColumns(r){
-  const def = layoutDef(r.layout);
+  const eff = effectiveLayout(r);
+  const def = layoutDef(eff);
   if(!def.hasIngCols) return 1;
-  return r.ingredientColumns || layoutSwitchDefaults(r.layout).ingredientColumns || 1;
+  return r.ingredientColumns || layoutSwitchDefaults(eff).ingredientColumns || 1;
 }
 // How many physical pages this recipe's own layout takes — a plain
 // def.pages for every layout except S2, whose page count depends on how
@@ -4678,7 +4762,7 @@ function effIngredientColumns(r){
 // splitRecipeIntoParts) — at least 1, so a recipe with no detected parts
 // still gets a single page rather than none.
 function layoutPageCount(r){
-  const def = layoutDef(r.layout);
+  const def = layoutDef(effectiveLayout(r));
   if(def.dynamicPages) return Math.max(1, splitRecipeIntoParts(r).length);
   return def.pages;
 }
@@ -4747,7 +4831,16 @@ function normalizeLoadedRecipe(r){
   }, r);
   migrateLayoutId(rec);
   rec.layoutFlip = !!rec.layoutFlip;
-  if(!rec.layout) rec.layout = autoLayoutFor(rec);
+  // Round, 22 Dec (v28 follow-up item 1): used to bake rec.layout to
+  // autoLayoutFor(rec) right here, the first time a recipe on Auto was ever
+  // loaded — after that it was a fixed code forever, no longer Auto at all
+  // (the picker stopped showing Auto as selected, and adding a photo or
+  // lengthening the recipe stopped changing its layout). Leaving it null
+  // keeps it genuinely on Auto; see effectiveLayout(), which every render
+  // site now goes through instead of reading rec.layout directly. A book
+  // saved before this fix, whose layout was already baked to a fixed code,
+  // is indistinguishable from one she picked herself — left exactly as-is,
+  // per her instruction not to try to "unbake" those.
   if(!Array.isArray(rec.partPhotos)) rec.partPhotos = [];
   return rec;
 }
@@ -4768,11 +4861,108 @@ function ldLines(x,y,w,h,count){
   return out;
 }
 
-// Round, 22 Dec ("layouts v2"): the drawer's own "Page layout" trigger
-// button thumb now shows a tiny REAL mini-render of this recipe (same idea
-// as the picker's own tiles, just much smaller) instead of a schematic
-// diagram — with 15 templates now, a real render stays accurate without
-// needing a hand-drawn shape kept in sync with every one of them.
+// Round, 22 Dec (v28 follow-up item 2): the picker's own grid tiles went
+// back to schematic diagrams — a real mini-render of THIS recipe at the
+// grid's tiny scale made H1-H4 (and most F1-F7) look nearly identical
+// (faint grey lines, no photo block at all when the recipe doesn't have one
+// yet), which defeated the point of a picker meant to show her the
+// different shapes at a glance. A schematic block diagram reads clearly at
+// any size and never depends on what's actually in the recipe being
+// edited — a photo-bearing layout always shows its photo block, even when
+// this particular recipe has no photo uploaded (per her spec). The big live
+// preview beside the drawer already shows the real recipe in the real
+// layout, so nothing is lost by the tiles going back to diagrams. The
+// trigger button (the single small thumb on the collapsed "Page layout"
+// field) keeps its own real mini-render — see layoutTriggerThumbHtml below
+// — since there's only one of it and it's meant to say "here's what THIS
+// recipe looks like right now", not "here's the shape of this layout".
+const LAYOUT_SCHEMATIC_ROWS = {
+  // Half page
+  'h1-sidebar':        [{k:'sidebar', h:68, sw:26, sc:5}, {k:'gap', h:6}, {k:'msg', h:14}],
+  'h2-stacked':         [{k:'twocol', h:28, c:4}, {k:'gap', h:6}, {k:'lines', h:34, c:5}, {k:'gap', h:4}, {k:'msg', h:14}],
+  'h3-photo-beside':    [{k:'beside', h:42, pw:28, c:5}, {k:'gap', h:6}, {k:'lines', h:24, c:4}, {k:'gap', h:4}, {k:'msg', h:14}],
+  'h4-sidebar-photo':   [{k:'sidebar-photo', h:68, sw:20, pw:18, c:5}, {k:'gap', h:6}, {k:'msg', h:14}],
+  // Full page
+  'f1-top-stacked':     [{k:'photo', h:38}, {k:'gap', h:5}, {k:'twocol', h:24, c:4}, {k:'gap', h:5}, {k:'lines', h:24, c:4}, {k:'gap', h:4}, {k:'msg', h:10}],
+  'f2-beside':          [{k:'beside', h:46, pw:30, c:6}, {k:'gap', h:6}, {k:'lines', h:38, c:5}, {k:'gap', h:4}, {k:'msg', h:14}],
+  'f3-tall':            [{k:'beside', h:104, pw:34, c:9}, {k:'gap', h:0}, {k:'msg', h:0}],
+  'f4-top-sidebar':     [{k:'photo', h:34}, {k:'gap', h:5}, {k:'sidebar', h:50, sw:26, sc:4}, {k:'gap', h:4}, {k:'msg', h:11}],
+  'f5-centred-sidebar': [{k:'photo-centred', h:34, pw:40}, {k:'gap', h:5}, {k:'sidebar', h:50, sw:26, sc:4}, {k:'gap', h:4}, {k:'msg', h:11}],
+  'f6-sidebar':         [{k:'sidebar', h:90, sw:26, sc:7}, {k:'gap', h:6}, {k:'msg', h:14}],
+  'f7-bottom':          [{k:'twocol', h:24, c:4}, {k:'gap', h:5}, {k:'lines', h:28, c:5}, {k:'gap', h:5}, {k:'photo', h:34}, {k:'gap', h:3}, {k:'msg', h:9}],
+  // Two pages (S1/S3 reuse F1/F2's own shape for page 1 — see def.type)
+  'recipe-parts-v2':    [{k:'beside', h:48, pw:24, c:5}, {k:'gap', h:5}, {k:'beside', h:48, pw:24, c:5}, {k:'gap', h:0}, {k:'msg', h:0}],
+  'handwritten':        [{k:'beside', h:104, pw:44, c:0}, {k:'gap', h:0}, {k:'msg', h:0}],
+};
+// Renders one schematic diagram, laying its rows out top-to-bottom inside a
+// fixed 94x124 box (same proportions as the picker tile itself, so nothing
+// is stretched) — see LAYOUT_SCHEMATIC_ROWS above for each layout's own
+// row recipe. flip mirrors any photo/sidebar block to the right instead of
+// the left, matching layoutFlip's own meaning for a flippable layout.
+function layoutSchematicSvg(type, flip){
+  const rows = LAYOUT_SCHEMATIC_ROWS[type] || LAYOUT_SCHEMATIC_ROWS['f6-sidebar'];
+  const x0 = 7, w0 = 80;
+  let y = 7, out = '';
+  rows.forEach(row=>{
+    const h = row.h;
+    if(h>0) switch(row.k){
+      case 'gap': break;
+      case 'msg':
+        out += ldLines(x0, y+2, w0*0.6, h-4, 2);
+        break;
+      case 'lines':
+        out += ldLines(x0, y, w0, h, row.c);
+        break;
+      case 'twocol':{
+        const cw = (w0-6)/2;
+        out += ldLines(x0, y, cw, h, row.c) + ldLines(x0+cw+6, y, cw, h, row.c);
+        break;
+      }
+      case 'photo':
+        out += `<rect class="ld-photo" x="${x0}" y="${y}" width="${w0}" height="${h}" rx="1.5"/>`;
+        break;
+      case 'photo-centred':{
+        const px = x0 + (w0-row.pw)/2;
+        out += `<rect class="ld-photo" x="${px}" y="${y}" width="${row.pw}" height="${h}" rx="1.5"/>`;
+        break;
+      }
+      case 'sidebar':{
+        const sw = row.sw;
+        const sx = flip ? x0+w0-sw : x0;
+        const lx = flip ? x0 : x0+sw+4;
+        out += `<rect class="ld-photo" x="${sx}" y="${y}" width="${sw}" height="${h}" rx="1.5"/>`;
+        out += ldLines(sx+2.5, y+3, sw-5, h-6, row.sc||4);
+        out += ldLines(lx, y, w0-sw-4, h, (row.c!=null?row.c:5));
+        break;
+      }
+      case 'beside':{
+        const pw = row.pw;
+        const px = flip ? x0+w0-pw : x0;
+        const lx = flip ? x0 : x0+pw+4;
+        out += `<rect class="ld-photo" x="${px}" y="${y}" width="${pw}" height="${h}" rx="1.5"/>`;
+        if(row.c) out += ldLines(lx, y, w0-pw-4, h, row.c);
+        break;
+      }
+      case 'sidebar-photo':{
+        // ingredients sidebar on one side, a small photo on the other,
+        // method filling the middle (H4's own three-way split).
+        const sw = row.sw, pw = row.pw;
+        const sx = flip ? x0+w0-sw : x0;
+        const px = flip ? x0 : x0+w0-pw;
+        const lx = flip ? x0+pw+4 : x0+sw+4;
+        const lw = w0-sw-pw-8;
+        out += `<rect class="ld-photo" x="${sx}" y="${y}" width="${sw}" height="${h}" rx="1.5"/>`;
+        out += ldLines(sx+2.5, y+3, sw-5, h-6, row.sc||4);
+        out += `<rect class="ld-photo" x="${px}" y="${y}" width="${pw}" height="${h*0.55}" rx="1.5"/>`;
+        out += ldLines(lx, y, lw, h, row.c||5);
+        break;
+      }
+    }
+    y += h;
+  });
+  return `<svg class="layout-diagram" viewBox="0 0 94 124" xmlns="http://www.w3.org/2000/svg"><rect class="ld-page" x="1" y="1" width="92" height="122" rx="2"/>${out}</svg>`;
+}
+
 function layoutTriggerThumbHtml(layoutId, draft, c, bandText){
   const rawHtml = renderRecipePages(draft, layoutId, 1, c, bandText);
   const firstPage = rawHtml.split(/(?=<div class="sheet-wrap">)/).filter(s=>s.trim())[0] || rawHtml;
@@ -4817,7 +5007,7 @@ function overflowMeasureSignature(recipes){
   });
 }
 function measureOverflowNeeds(){
-  const candidates = state.recipes.filter(r=>layoutDef(r.layout).group!=='half');
+  const candidates = state.recipes.filter(r=>layoutDef(effectiveLayout(r)).group!=='half');
   if(!candidates.length) return {};
   const sig = overflowMeasureSignature(candidates);
   if(_overflowMeasureCache.key === sig) return _overflowMeasureCache.result;
@@ -4829,7 +5019,7 @@ function measureOverflowNeeds(){
   // Always render WITH a (dummy-folio) continuation shell so there's
   // somewhere for overflow to land if there is any — whether that shell
   // actually gets used is exactly the question being measured.
-  holder.innerHTML = candidates.map(r=>renderRecipePages(r, r.layout, 1, c, bandText, 1)).join('');
+  holder.innerHTML = candidates.map(r=>renderRecipePages(r, effectiveLayout(r), 1, c, bandText, 1)).join('');
   document.body.appendChild(holder);
 
   flowRecipePagesIn(holder);
@@ -5194,7 +5384,7 @@ function compileBook(){
     recipesInCat.forEach((r, idx)=>{
       if(pairedIds.has(r.id)){ pushInsertsAfter(r.id); return; }
 
-      const def = layoutDef(r.layout);
+      const def = layoutDef(effectiveLayout(r));
 
       // Round, 22 Dec ("layouts v2"): any two half-page recipes pair up to
       // share a page now, whichever of H1-H4 each is on — see
@@ -5203,7 +5393,7 @@ function compileBook(){
         let partner = null;
         for(let j=idx+1;j<recipesInCat.length;j++){
           const cand = recipesInCat[j];
-          if(layoutDef(cand.layout).group==='half' && !pairedIds.has(cand.id)){ partner = cand; break; }
+          if(layoutDef(effectiveLayout(cand)).group==='half' && !pairedIds.has(cand.id)){ partner = cand; break; }
         }
         if(partner) pairedIds.add(partner.id);
         else soloTwoOnPageIds.push(r.id);
@@ -5629,8 +5819,9 @@ function checkLowResPhotos(onReady){
   state.recipes.forEach(r=>{
     let soft = false;
     if(r.recipeImage){
-      const def = layoutDef(r.layout);
-      const frame = def.largePhoto ? largePhotoFrameMm(r.layout) : (def.hasPhotoShape ? besidePhotoDims(r, def.group==='half'?'half':'full') : null);
+      const eff = effectiveLayout(r);
+      const def = layoutDef(eff);
+      const frame = def.largePhoto ? largePhotoFrameMm(eff) : (def.hasPhotoShape ? besidePhotoDims(r, def.group==='half'?'half':'full') : null);
       if(frame){
         const dpi = getPhotoDpi(r.recipeImage, frame.w, frame.h, imgZoom(r.recipeImagePosition), onReady);
         if(dpi!=null && dpi<150) soft = true;
@@ -5974,8 +6165,8 @@ function cover1Html(c){
     <div class="pg-cover pos-${s.coverTextPosition||'middle'}" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-heading:${c.heading}; --band-bg:${hexToRgba(s.coverBandColor || c.accentDeep, s.coverBandOpacity!=null?s.coverBandOpacity:45)}; --band-width:${s.coverBandWidth!=null?s.coverBandWidth:100}%; --band-vpad:${s.coverBandHeight!=null?s.coverBandHeight:16}mm; --band-offset:${s.coverBandOffset!=null?s.coverBandOffset:0}mm; --name-gap:${s.coverNameGap!=null?s.coverNameGap:-6}mm; --name-offset:${s.coverNameOffset!=null?s.coverNameOffset:0}mm; --subtitle-offset:${s.coverSubtitleOffset!=null?s.coverSubtitleOffset:0}mm; --name-offset-x:${s.coverNameOffsetX!=null?s.coverNameOffsetX:0}mm; --subtitle-offset-x:${s.coverSubtitleOffsetX!=null?s.coverSubtitleOffsetX:0}mm; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em; --name-color:${s.coverNameColor||'#faf6ed'}; --subtitle-color:${s.coverSubtitleColor||'#faf6ed'}; --cover-img-opacity:${(s.coverImageOpacity!=null?s.coverImageOpacity:100)/100}; --name-transform:${nameTransform}; --name-letterspacing:${s.coverNameLetterSpacing||0}em; --name-align:${s.coverNameAlign||'center'}; --subtitle-transform:${subTransform}; --subtitle-letterspacing:${s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.35}em; --subtitle-align:${s.coverSubtitleAlign||'center'};">
       ${s.coverImage ? `<img class="cover-img" src="${s.coverImage}" style="object-position:${imgPos(s.coverImagePosition)}; ${imgZoomStyle(s.coverImagePosition)}">` : `<div class="cover-img placeholder"></div>`}
       <div class="band">
-        <div class="bride-name cover-fit-name" style="font-family:${fontFamilyOf(s.coverNameFont||'corinthia')}; font-weight:${fontWeightOf(s.coverNameFont||'corinthia')}; font-size:${s.coverNameSize||48}pt;">${escapeHtml(s.brideName||'Your Name')}</div>
-        <div class="subtitle cover-fit-sub${isScriptFont(s.coverSubtitleFont||'montserratlight')?' script-face':''}" style="font-family:${fontFamilyOf(s.coverSubtitleFont||'montserratlight')}; font-weight:${fontWeightOf(s.coverSubtitleFont||'montserratlight')}; font-size:${s.coverSubtitleSize||40}pt;">${renderSubtitleWithGaps(s.subtitle)}</div>
+        <div class="bride-name cover-fit-name" data-base-size="${s.coverNameSize||48}" style="font-family:${fontFamilyOf(s.coverNameFont||'corinthia')}; font-weight:${fontWeightOf(s.coverNameFont||'corinthia')}; font-size:${s.coverNameSize||48}pt;">${escapeHtml(s.brideName||'Your Name')}</div>
+        <div class="subtitle cover-fit-sub${isScriptFont(s.coverSubtitleFont||'montserratlight')?' script-face':''}" data-base-size="${s.coverSubtitleSize||40}" style="font-family:${fontFamilyOf(s.coverSubtitleFont||'montserratlight')}; font-weight:${fontWeightOf(s.coverSubtitleFont||'montserratlight')}; font-size:${s.coverSubtitleSize||40}pt;">${renderSubtitleWithGaps(s.subtitle)}</div>
         ${coverDateHtml('cover-date', dateTs)}
       </div>
     </div>`;
@@ -5995,14 +6186,14 @@ function cover2Html(c){
   const subStyle = Object.assign({}, cfg.subtitleStyle, {offsetY:(cfg.subtitleStyle.offsetY||0)+groupOffset});
   return `
     <div class="pg-cover2" style="--c2-bg:${cfg.bgColor}; --c2-frame-bg:${cfg.frameEnabled?hexToRgba(cfg.frameColor, cfg.frameOpacity):'transparent'}; --c2-frame-w:${cfg.frameEnabled?(cfg.frameWidthMM||0):0}mm; --c2-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100}; --b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
-      <div class="c2-name cover-fit-name" style="${textStyleCss(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
+      <div class="c2-name cover-fit-name" data-base-size="${nameStyle.size}" style="${textStyleCss(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
       <div class="c2-photo-wrap">
         <div class="c2-photo${img?'':' placeholder'}">
           ${img?`<img src="${img}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
         </div>
       </div>
       <div class="c2-foot">
-        <div class="c2-sub cover-fit-sub" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
+        <div class="c2-sub cover-fit-sub" data-base-size="${subStyle.size}" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
         ${coverDateHtml('c2-date', cfg.dateStyle)}
       </div>
     </div>`;
@@ -6019,13 +6210,13 @@ function cover3Html(c){
   return `
     <div class="pg-cover3" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --c3-line-color:${cfg.lineColor||c.accentDeep}; --c3-line-w:${cfg.lineWidthMM!=null?cfg.lineWidthMM:1.5}mm; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c3-band c3-band-top" style="--c3-band-bg:${hexToRgba(cfg.bandColor||c.accent, cfg.bandOpacity)};">
-        <div class="c3-name cover-fit-name" style="${textStyleCss(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
+        <div class="c3-name cover-fit-name" data-base-size="${nameStyle.size}" style="${textStyleCss(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
       </div>
       <div class="c3-photo${img?'':' placeholder'}" style="--c3-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
         ${img?`<img src="${img}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
       </div>
       <div class="c3-band c3-band-bottom" style="--c3-band-bg:${hexToRgba(cfg.bandColor||c.accent, cfg.bandOpacity)};">
-        <div class="c3-sub cover-fit-sub" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
+        <div class="c3-sub cover-fit-sub" data-base-size="${subStyle.size}" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
         ${coverDateHtml('c3-date', cfg.dateStyle)}
       </div>
     </div>`;
@@ -6035,7 +6226,15 @@ function cover3Html(c){
 // cover 1's own name/subtitle nudges start at — mutates cfg in place, safe
 // to call repeatedly.
 function ensureCover4Nudge(cfg){
-  if(cfg.nameStyle.offsetY==null) cfg.nameStyle.offsetY = -18;
+  // Round, 22 Dec (v27 fixes item 3): this used to backfill -18 — pulling
+  // the name 18mm up from its natural spot right below the photo, which
+  // overlapped it onto the photo itself (reported as "the name disappeared"
+  // against a real, busier photo than the placeholder). The name belongs
+  // centred on the card BELOW the photo, so the backfill (and freshCover4's
+  // own matching default, see below) is just 0 now — any nudge up/down is
+  // the shared Position slider (groupOffset), which moves name+subtitle
+  // together without pushing either onto the photo.
+  if(cfg.nameStyle.offsetY==null) cfg.nameStyle.offsetY = 0;
   if(cfg.nameStyle.offsetX==null) cfg.nameStyle.offsetX = 0;
   if(cfg.subtitleStyle.offsetY==null) cfg.subtitleStyle.offsetY = 0;
   if(cfg.subtitleStyle.offsetX==null) cfg.subtitleStyle.offsetX = 0;
@@ -6056,8 +6255,8 @@ function cover4Html(c){
           ${img?`<img src="${img}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
         </div>
         <div class="c4-foot" style="--c4-group-offset:${cfg.groupOffset}mm;">
-          <div class="c4-name cover-fit-name" style="${textStyleCss(cfg.nameStyle)} margin-bottom:${cfg.nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
-          <div class="c4-sub cover-fit-sub" style="${textStyleCss(cfg.subtitleStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
+          <div class="c4-name cover-fit-name" data-base-size="${cfg.nameStyle.size}" style="${textStyleCss(cfg.nameStyle)} margin-bottom:${cfg.nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
+          <div class="c4-sub cover-fit-sub" data-base-size="${cfg.subtitleStyle.size}" style="${textStyleCss(cfg.subtitleStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
           ${coverDateHtml('c4-date', cfg.dateStyle)}
         </div>
       </div>
@@ -6075,8 +6274,8 @@ function cover5Html(c){
     <div class="pg-cover5" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c5-strip" style="--c5-strip-bg:${hexToRgba(cfg.stripColor, cfg.stripOpacity)};">
         <div class="c5-strip-inner">
-          <div class="c5-name cover-fit-name" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0)+groupOffset}))}; margin-inline-end:${nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
-          <div class="c5-sub cover-fit-sub" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0)+groupOffset}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
+          <div class="c5-name cover-fit-name" data-base-size="${cfg.nameStyle.size}" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0)+groupOffset}))}; margin-block-end:${nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
+          <div class="c5-sub cover-fit-sub" data-base-size="${cfg.subtitleStyle.size}" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0)+groupOffset}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
           ${coverDateHtml('c5-date', Object.assign({}, cfg.dateStyle, {offsetY: -(cfg.dateStyle.offsetY||0)}))}
         </div>
       </div>
@@ -6257,6 +6456,18 @@ function refreshCoverSpreadPreview(){
   }
 }
 
+// Round, 22 Dec (v27 fixes item 4): the Intro page's own Small/Medium/Large
+// text-size choice — separate from the Fonts step's book-wide
+// Standard/Larger toggle, and from --sz-sectionHeadings (used everywhere
+// else for every recipe's Ingredients/Method headings). Scaling that shared
+// var here would have resized every recipe heading in the book along with
+// the intro, so instead this computes explicit pt sizes locally and sets
+// them as inline font-size overrides on just these two elements — title and
+// body move together ("the title follows the same choice"), nothing else
+// in the book is touched. Medium (1x) == the size before this choice
+// existed, so an existing book's intro looks exactly the same until she
+// changes it.
+const INTRO_TEXT_SIZE_SCALE = {small:0.85, medium:1, large:1.15};
 function introPageHtml(c, opts){
   opts = opts || {};
   const s = state.settings;
@@ -6265,13 +6476,16 @@ function introPageHtml(c, opts){
   const placement = s.introPlacement || 'top-center';
   const posClass = 'intro-pos-' + placement;
   const padStyle = placement==='middle-center' ? '' : 'padding-top:20mm;';
+  const introScale = INTRO_TEXT_SIZE_SCALE[s.introTextSize] || 1;
+  const titleSizePt = Math.round(sizeOf('sectionHeadings') * introScale * 10) / 10;
+  const bodySizePt = Math.round(sizeOf('introBody') * introScale * 10) / 10;
   return `
     <div class="recipe-content pg-intro ${posClass}${s.introImage?' has-image':''}" style="${padStyle} --b-text:${c.text};">
       ${s.introImage ? `<span class="intro-img"><img class="intro-img-img" src="${s.introImage}" style="object-position:${imgPos(s.introImagePosition)}; ${imgZoomStyle(s.introImagePosition)}"></span>`
         : (opts.preview ? `<div class="intro-img placeholder" style="width:70%; max-width:110mm; aspect-ratio:3/4; margin:0 auto 8mm; border-radius:3px; background:linear-gradient(180deg, #f2efea, #d6cfbe); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12);"></div>` : '')}
-      ${introTitleTrim ? `<div class="sec-h" style="--b-accent-deep:${c.accentDeep}; color:${c.accentDeep};">${escapeHtml(introTitleTrim)}</div>` : ''}
-      ${bodyTrim ? `<p style="white-space:pre-wrap; font-size:var(--sz-introBody, 11pt); line-height:1.8; font-family:var(--f-prose, 'Jost', sans-serif);">${escapeHtml(s.introBody)}</p>`
-        : (opts.preview ? `<p style="white-space:pre-wrap; font-size:var(--sz-introBody, 11pt); line-height:1.8; font-family:var(--f-prose, 'Jost', sans-serif); opacity:.35;">Type a quote, special verse, or dedication here below your photo.</p>` : '')}
+      ${introTitleTrim ? `<div class="sec-h" style="--b-accent-deep:${c.accentDeep}; color:${c.accentDeep}; font-size:${titleSizePt}pt;">${escapeHtml(introTitleTrim)}</div>` : ''}
+      ${bodyTrim ? `<p style="white-space:pre-wrap; font-size:${bodySizePt}pt; line-height:1.8; font-family:var(--f-prose, 'Jost', sans-serif);">${escapeHtml(s.introBody)}</p>`
+        : (opts.preview ? `<p style="white-space:pre-wrap; font-size:${bodySizePt}pt; line-height:1.8; font-family:var(--f-prose, 'Jost', sans-serif); opacity:.35;">Type a quote, special verse, or dedication here below your photo.</p>` : '')}
     </div>`;
 }
 // Which strip photo (if any) belongs on Contents page i (0-based): the
@@ -6295,11 +6509,17 @@ function contentsStripSideLeft(i, tocPageCount){
   if(!(tocPageCount > 1)) return false;
   return i % 2 === 0;
 }
-function contentsPageHtml(c, chunk, isFirstPage, stripForThisPage, sideLeft){
+function contentsPageHtml(c, chunk, isFirstPage, stripForThisPage, sideLeft, opts){
+  opts = opts || {};
   const s = state.settings;
+  // Round, 22 Dec (v27 fixes item 5): before any photo's uploaded, show what
+  // "Photo beside the list" will look like — same soft sky/hill placeholder
+  // style as the intro page's own empty-photo state, labelled so it's clear
+  // it's a placeholder, not a stray empty strip. Preview-only (opts.preview)
+  // — the real exported book never fakes a photo that isn't there.
   const contentsStripHtml = stripForThisPage
     ? `<div class="contents-strip"><img src="${stripForThisPage.image}" style="opacity:${(s.contentsStripOpacity!=null?s.contentsStripOpacity:100)/100}; object-position:${imgPos(stripForThisPage.position)}; ${imgZoomStyle(stripForThisPage.position)}"></div>`
-    : '';
+    : (opts.preview ? `<div class="contents-strip placeholder"><span>Your photo here</span></div>` : '');
   return `
     <div class="pg-contents${sideLeft?' strip-left':''}" style="--b-text:${c.text}; --b-accent:${c.accent}; --b-accent-deep:${c.accentDeep};">
       <div class="toc-col">
@@ -6438,12 +6658,27 @@ function fitCoverText(root){
   (root||document).querySelectorAll('.cover-fit-name, .cover-fit-sub').forEach(el=>{
     const parent = el.parentElement;
     if(!parent) return;
-    // Round, 20 Dec (v25 follow-up, item 6): clear any earlier shrink first
-    // so every call re-measures from the CSS-declared size, never a
+    // Round, 20 Dec (v25 follow-up, item 6): reset any earlier shrink first
+    // so every call re-measures from the DECLARED size, never a
     // previously-shrunk one — makes this safe to call more than once (see
     // refitCoverTextWhenFontsReady() below) without compounding an earlier,
     // possibly-wrong shrink into an even smaller one.
-    el.style.fontSize = '';
+    //
+    // Round, 22 Dec (v27 follow-up item 2 fix): this used to just clear the
+    // inline font-size (`el.style.fontSize = ''`) on the assumption the
+    // element would then fall back to "the CSS-declared size" — but these
+    // elements have NO font-size in any CSS class (.cover-fit-name/-sub only
+    // set white-space:nowrap); the size has only ever come from this same
+    // inline style, baked in fresh by every render from her slider's value
+    // (data-base-size carries that same number). So clearing it didn't
+    // reveal her chosen size — it revealed the browser's unstyled default,
+    // which is why dragging a size slider visibly changed the pt label but
+    // never the preview. Re-declaring it from data-base-size instead of
+    // blanking it fixes that, while still re-measuring from scratch (so a
+    // previous shrink never compounds) and still only ever shrinking, never
+    // growing past what she chose.
+    const baseSizePt = parseFloat(el.dataset.baseSize);
+    el.style.fontSize = baseSizePt ? (baseSizePt + 'pt') : '';
     const available = parent.clientWidth;
     if(!available) return; // hidden/not laid out yet — nothing to measure against
     const baseSize = parseFloat(getComputedStyle(el).fontSize) || 0;
@@ -6485,7 +6720,7 @@ function refreshDesignPreviews(){
   const intro = document.getElementById('introMiniPreview');
   if(intro) intro.innerHTML = miniPreviewWrap(introPageHtml(c, {preview:true}), c);
   const cont = document.getElementById('contentsMiniPreview');
-  if(cont) cont.innerHTML = miniPreviewWrap(contentsPageHtml(c, SAMPLE_TOC_CHUNK, true, contentsStripForPage(0)), c);
+  if(cont) cont.innerHTML = miniPreviewWrap(contentsPageHtml(c, SAMPLE_TOC_CHUNK, true, contentsStripForPage(0), false, {preview:true}), c);
   const rec = document.getElementById('recipeMiniPreview');
   if(rec) rec.innerHTML = miniPreviewWrapRaw(renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'F6', 1, c, bandText), c);
   const div = document.getElementById('dividerMiniPreview');
@@ -7258,14 +7493,22 @@ function applyCoverPhotoColorDefaults(){
   const s = state.settings;
   const photoColors = s.coverPhotoColors || [];
   const photoAvgColor = s.coverPhotoAvgColor || null;
-  const muted = pickMutedPhotoColor(photoColors);
+  // Round, 22 Dec (v27 follow-up item 2 fix): this used to require a real
+  // extracted swatch (pickMutedPhotoColor) or it would bail out entirely,
+  // leaving whichever hardcoded literal freshCoverN() shipped with — the
+  // "reset turns everything brown" bug, since a book whose cover photo was
+  // uploaded before colour-extraction existed (or with no cover photo at
+  // all yet) has no `coverPhotoColors` to work from. Now falls back through
+  // photoAvgColor, then the active recipe palette's own accentDeep/accent —
+  // always something that isn't a fixed brown, never a silent no-op.
+  const muted = pickMutedPhotoColor(photoColors) || photoAvgColor || activeColors().accentDeep || activeColors().accent;
   if(!muted) return;
   const specs = [
-    {autoKey:'coverBandColorAuto', setColor:v=>s.coverBandColor=v, style:s.coverBandStyle||'band', opacity:s.coverBandOpacity!=null?s.coverBandOpacity:45, textModeKey:'coverTextColorMode', setText:v=>{ s.coverNameColor=v; s.coverSubtitleColor=v; }},
-    {autoKey:'colorAuto', cfg:s.cover2||(s.cover2=freshCover2()), setColor:v=>(s.cover2.frameColor=v), style:(s.cover2||{}).style||'band', opacity:(s.cover2||{}).frameOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover2.nameStyle.color=v; s.cover2.subtitleStyle.color=v; }},
-    {autoKey:'colorAuto', cfg:s.cover3||(s.cover3=freshCover3()), setColor:v=>(s.cover3.bandColor=v), style:(s.cover3||{}).style||'band', opacity:(s.cover3||{}).bandOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover3.nameStyle.color=v; s.cover3.subtitleStyle.color=v; }},
-    {autoKey:'colorAuto', cfg:s.cover4||(s.cover4=freshCover4()), setColor:v=>(s.cover4.boxColor=v), style:(s.cover4||{}).style||'band', opacity:(s.cover4||{}).boxOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover4.nameStyle.color=v; s.cover4.subtitleStyle.color=v; }},
-    {autoKey:'colorAuto', cfg:s.cover5||(s.cover5=freshCover5()), setColor:v=>(s.cover5.stripColor=v), style:(s.cover5||{}).style||'band', opacity:(s.cover5||{}).stripOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover5.nameStyle.color=v; s.cover5.subtitleStyle.color=v; }},
+    {autoKey:'coverBandColorAuto', setColor:v=>s.coverBandColor=v, style:s.coverBandStyle||'band', opacity:s.coverBandOpacity!=null?s.coverBandOpacity:45, textModeKey:'coverTextColorMode', setText:v=>{ s.coverNameColor=v; s.coverSubtitleColor=v; s.coverDateColor=v; }},
+    {autoKey:'colorAuto', cfg:s.cover2||(s.cover2=freshCover2()), setColor:v=>(s.cover2.frameColor=v), style:(s.cover2||{}).style||'band', opacity:(s.cover2||{}).frameOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover2.nameStyle.color=v; s.cover2.subtitleStyle.color=v; s.cover2.dateStyle.color=v; }},
+    {autoKey:'colorAuto', cfg:s.cover3||(s.cover3=freshCover3()), setColor:v=>(s.cover3.bandColor=v), style:(s.cover3||{}).style||'band', opacity:(s.cover3||{}).bandOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover3.nameStyle.color=v; s.cover3.subtitleStyle.color=v; s.cover3.dateStyle.color=v; }},
+    {autoKey:'colorAuto', cfg:s.cover4||(s.cover4=freshCover4()), setColor:v=>(s.cover4.boxColor=v), style:(s.cover4||{}).style||'band', opacity:(s.cover4||{}).boxOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover4.nameStyle.color=v; s.cover4.subtitleStyle.color=v; s.cover4.dateStyle.color=v; }},
+    {autoKey:'colorAuto', cfg:s.cover5||(s.cover5=freshCover5()), setColor:v=>(s.cover5.stripColor=v), style:(s.cover5||{}).style||'band', opacity:(s.cover5||{}).stripOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover5.nameStyle.color=v; s.cover5.subtitleStyle.color=v; s.cover5.dateStyle.color=v; }},
   ];
   specs.forEach(spec=>{
     const store = spec.cfg || s;
@@ -7286,76 +7529,163 @@ function applyCoverPhotoColorDefaults(){
 // "Bride's Name Styling"/"Subtitle styling"/"Date line styling" cards
 // (coverPanelCoverNHtml, still unused), which was considerably more than
 // she's asking to get back this round.
+// Round, 22 Dec (v27 fixes item 1): live one-line summaries for each of the
+// cover editor's 4 collapsible sections, shown when that section is closed —
+// same idiom as the Edit-recipe drawer's refreshSectionSummaries(). Called
+// both at render time (initial HTML) and live from wireCoverAdjustPanel's
+// handlers (so a summary updates the instant she changes something, without
+// needing to close and reopen the section).
+function coverEditorSectionSummaries(){
+  const f = activeCoverTextFields();
+  const b = activeCoverBannerFields();
+  const img = activeCoverPhotoCfg().image;
+  const nameFontName = (FONT_OPTIONS.find(x=>x.id===f.nameFont)||{}).name || f.nameFont;
+  const subFontName = (FONT_OPTIONS.find(x=>x.id===f.subFont)||{}).name || f.subFont;
+  const posV = f.position||0;
+  return {
+    photo: img ? 'Photo ✓' : 'No photo yet',
+    namesub: `${nameFontName} ${Math.round(f.nameSize)}pt / ${subFontName} ${Math.round(f.subSize)}pt`,
+    banner: b ? `${b.style==='text'?'Text only':'Band + text'} · ${b.textColorMode==='auto'?'Automatic text colour':'Custom text colour'}` : '',
+    position: posV===0 ? 'Centred' : `${posV>0?'Moved down':'Moved up'} ${Math.abs(posV)}mm`,
+  };
+}
+// Round, 22 Dec (v27 fixes item 1): the cover editor's controls column —
+// 4 collapsible sections (Photo / Name and subtitle / Banner and colours /
+// Position) instead of everything sitting below the live preview in one
+// long scroll. Merges in the photo-upload tile and the name/subtitle/date
+// text fields, which used to live in a separate 3-column row above this
+// panel — same element ids throughout, so wireCoverAdjustPanel() (and the
+// cover-step wiring in renderDesign() that handles the photo slot and the
+// name/subtitle/date inputs) needed no changes, only this HTML move.
 function coverAdjustPanelHtml(){
   const f = activeCoverTextFields();
   const b = activeCoverBannerFields();
+  const s = state.settings;
+  const img = activeCoverPhotoCfg().image;
+  const sum = coverEditorSectionSummaries();
   return `
-    <div class="cover-adjust-panel">
-      <h4 class="cap-heading">Adjust your cover</h4>
-      <div class="style-group">
-        <h4>Text</h4>
-        <div class="grid-3">
-          <div class="field"><label>Name font</label><select id="cftNameFont">${coverFineTuneFontOptionsHtml(f.nameFont)}</select></div>
-          <div class="field"><label>Text size <span class="note" id="cftNameSizeLabel">${Math.round(f.nameSize)}pt</span></label><input type="range" id="cftNameSize" min="16" max="120" step="1" value="${f.nameSize}"></div>
-          <div class="field"><label>Letter spacing <span class="note" id="cftNameLsLabel">${f.nameLetterSpacing}em</span></label><input type="range" id="cftNameLs" min="0" max="0.4" step="0.01" value="${f.nameLetterSpacing}"></div>
+    <div class="edit-sections" id="coverEditorSections">
+      <section class="edit-section" data-csec="photo">
+        <button type="button" class="edit-section-head" data-csec-toggle="photo">
+          <span class="edit-section-title">Photo</span>
+          <span class="edit-section-summary" data-csec-summary="photo">${sum.photo}</span>
+          <span class="edit-section-chevron">&rsaquo;</span>
+        </button>
+        <div class="edit-section-body" data-csec-body="photo">
+          <div class="field" style="margin-bottom:0;">
+            <div class="upload-tile upload-tile-hero" id="coverFlatUploadTile">
+              ${img ? `<img src="${img}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`}
+              <input type="file" accept="image/*" id="coverFlatImgInput">
+            </div>
+          </div>
         </div>
-        <div class="grid-3" style="margin-top:12px;">
-          <div class="field"><label>Subtitle font</label><select id="cftSubFont">${coverFineTuneFontOptionsHtml(f.subFont)}</select></div>
-          <div class="field"><label>Text size <span class="note" id="cftSubSizeLabel">${Math.round(f.subSize)}pt</span></label><input type="range" id="cftSubSize" min="10" max="100" step="1" value="${f.subSize}"></div>
-          <div class="field"><label>Letter spacing <span class="note" id="cftSubLsLabel">${f.subLetterSpacing}em</span></label><input type="range" id="cftSubLs" min="0" max="0.4" step="0.01" value="${f.subLetterSpacing}"></div>
-        </div>
-        <div class="grid-2" style="margin-top:12px;">
-          <div class="field"><label>Position <span class="note" id="cftPositionLabel">${f.position}mm</span></label><input type="range" id="cftPosition" min="-60" max="60" step="1" value="${f.position}">
-            <span class="note">Moves the name and subtitle up or down together.</span>
+      </section>
+
+      <section class="edit-section" data-csec="namesub">
+        <button type="button" class="edit-section-head" data-csec-toggle="namesub">
+          <span class="edit-section-title">Name and subtitle</span>
+          <span class="edit-section-summary" data-csec-summary="namesub">${sum.namesub}</span>
+          <span class="edit-section-chevron">&rsaquo;</span>
+        </button>
+        <div class="edit-section-body" data-csec-body="namesub">
+          <div class="grid-2">
+            <div class="field"><label>Name</label><input type="text" id="fBrideName" value="${escapeHtml(s.brideName)}" placeholder="e.g. Margot"></div>
+            <div class="field"><label>Subtitle</label><input type="text" id="fSubtitle" value="${escapeHtml(s.subtitle)}"></div>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label><input type="checkbox" id="fCoverDateEnabled" ${s.coverDateEnabled?'checked':''}> Add a date line below the subtitle</label>
+            <input type="text" id="fCoverDate" value="${escapeHtml(s.coverDate||'')}" placeholder="e.g. 2024" style="margin-top:8px; max-width:160px;" ${s.coverDateEnabled?'':'hidden'}>
+          </div>
+          <div class="grid-3" style="margin-top:14px;">
+            <div class="field"><label>Name font</label><select id="cftNameFont">${coverFineTuneFontOptionsHtml(f.nameFont)}</select></div>
+            <div class="field"><label>Text size <span class="note" id="cftNameSizeLabel">${Math.round(f.nameSize)}pt</span></label><input type="range" id="cftNameSize" min="16" max="120" step="1" value="${f.nameSize}"></div>
+            <div class="field"><label>Letter spacing <span class="note" id="cftNameLsLabel">${f.nameLetterSpacing}em</span></label><input type="range" id="cftNameLs" min="0" max="0.4" step="0.01" value="${f.nameLetterSpacing}"></div>
+          </div>
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="field"><label>Subtitle font</label><select id="cftSubFont">${coverFineTuneFontOptionsHtml(f.subFont)}</select></div>
+            <div class="field"><label>Text size <span class="note" id="cftSubSizeLabel">${Math.round(f.subSize)}pt</span></label><input type="range" id="cftSubSize" min="10" max="100" step="1" value="${f.subSize}"></div>
+            <div class="field"><label>Letter spacing <span class="note" id="cftSubLsLabel">${f.subLetterSpacing}em</span></label><input type="range" id="cftSubLs" min="0" max="0.4" step="0.01" value="${f.subLetterSpacing}"></div>
           </div>
           ${f.hasNameGap ? `
-          <div class="field"><label>Space between name &amp; subtitle <span class="note" id="cftNameGapLabel">${f.nameGap}mm</span></label>
+          <div class="field" style="margin-top:12px;"><label>Space between name &amp; subtitle <span class="note" id="cftNameGapLabel">${f.nameGap}mm</span></label>
             <input type="range" id="cftNameGap" min="-30" max="50" step="1" value="${f.nameGap}">
-            <span class="note">Lower, or below zero, lets the name sit close to — or overlap — the subtitle.</span>
+            <span class="note" style="display:block; max-width:none;">Lower, or below zero, lets the name sit close to — or overlap — the subtitle.</span>
           </div>` : ''}
+          <div class="field" style="margin-top:12px;">
+            <label><input type="checkbox" id="cftGapEnabled" ${state.settings.subtitleGapEnabled?'checked':''}> Gap in the subtitle</label>
+            <input type="range" id="cftGapWidth" min="0" max="3" step="0.1" value="${state.settings.subtitleGapWidth!=null?state.settings.subtitleGapWidth:1.3}" ${state.settings.subtitleGapEnabled?'':'hidden'}>
+            <span class="note" style="display:block; margin-top:4px; max-width:none;">Opens a space between the two middle words — handy for a name's initial to sit in, as in your Canva covers.</span>
+          </div>
+          <span class="note" style="display:block; margin-top:10px;">Sizes are maximums — a long name shrinks automatically to fit.</span>
         </div>
-        <div class="field" style="margin-top:12px;">
-          <label><input type="checkbox" id="cftGapEnabled" ${state.settings.subtitleGapEnabled?'checked':''}> Gap in the subtitle</label>
-          <input type="range" id="cftGapWidth" min="0" max="3" step="0.1" value="${state.settings.subtitleGapWidth!=null?state.settings.subtitleGapWidth:1.3}" ${state.settings.subtitleGapEnabled?'':'hidden'}>
-          <span class="note">Opens a space between the two middle words — handy for a name's initial to sit in, as in your Canva covers.</span>
-        </div>
-        <span class="note" style="display:block; margin-top:4px;">Sizes are maximums — a long name shrinks automatically to fit.</span>
-      </div>
+      </section>
+
       ${b ? `
-      <div class="style-group" style="margin-top:14px;">
-        <h4>${escapeHtml(b.label)} &amp; text colour</h4>
-        ${b.hasToggle ? `<div class="field"><label><input type="checkbox" id="cbfEnabled" ${b.enabled?'checked':''}> Show ${b.label.toLowerCase()}</label></div>` : ''}
-        <div id="cbfColorFields" ${b.hasToggle && !b.enabled ? 'hidden' : ''}>
-          <div class="field">
-            <label>Style</label>
-            <div class="choice-btns" data-cbf-style-group>
-              <button type="button" data-val="band" class="${b.style==='band'?'active':''}">Band + text</button>
-              <button type="button" data-val="text" class="${b.style==='text'?'active':''}">Text only</button>
+      <section class="edit-section" data-csec="banner">
+        <button type="button" class="edit-section-head" data-csec-toggle="banner">
+          <span class="edit-section-title">Banner and colours</span>
+          <span class="edit-section-summary" data-csec-summary="banner">${sum.banner}</span>
+          <span class="edit-section-chevron">&rsaquo;</span>
+        </button>
+        <div class="edit-section-body" data-csec-body="banner">
+          ${b.hasToggle ? `<div class="field"><label><input type="checkbox" id="cbfEnabled" ${b.enabled?'checked':''}> Show ${b.label.toLowerCase()}</label></div>` : ''}
+          <div id="cbfColorFields" ${b.hasToggle && !b.enabled ? 'hidden' : ''}>
+            <div class="field">
+              <label>Style</label>
+              <div class="choice-btns" data-cbf-style-group>
+                <button type="button" data-val="band" class="${b.style==='band'?'active':''}">Band + text</button>
+                <button type="button" data-val="text" class="${b.style==='text'?'active':''}">Text only</button>
+              </div>
             </div>
-          </div>
-          <div id="cbfBandFields" ${b.style==='text'?'hidden':''}>
-            <div class="field"><label>${escapeHtml(b.label)} colour</label>
-              ${bandSwatchRowHtml('cbfBandSwatches', b.photoColors, b.color, false)}
+            <div id="cbfBandFields" ${b.style==='text'?'hidden':''}>
+              <div class="field"><label>${escapeHtml(b.label)} colour</label>
+                ${bandSwatchRowHtml('cbfBandSwatches', b.photoColors, b.color, false)}
+              </div>
+              <div class="field"><label>${escapeHtml(b.label)} transparency <span class="note" id="cbfOpacityLabel">${b.opacity}%</span></label>
+                <input type="range" id="cbfOpacity" min="0" max="100" step="1" value="${b.opacity}">
+              </div>
             </div>
-            <div class="field"><label>${escapeHtml(b.label)} transparency <span class="note" id="cbfOpacityLabel">${b.opacity}%</span></label>
-              <input type="range" id="cbfOpacity" min="0" max="100" step="1" value="${b.opacity}">
+            <div class="field">
+              <label>Text colour</label>
+              ${bandSwatchRowHtml('cbfTextSwatches', b.photoColors, b.textColor, true, b.textColorMode==='auto')}
             </div>
+            <div id="cbfWarning">${readabilityWarningHtml(b.textColor, b.color, b.opacity, b.photoAvgColor, b.style)}</div>
           </div>
-          <div class="field">
-            <label>Text colour</label>
-            ${bandSwatchRowHtml('cbfTextSwatches', b.photoColors, b.textColor, true, b.textColorMode==='auto')}
-          </div>
-          <div id="cbfWarning">${readabilityWarningHtml(b.textColor, b.color, b.opacity, b.photoAvgColor, b.style)}</div>
         </div>
-      </div>` : ''}
-      <button type="button" class="link-btn" id="cftReset" style="margin-top:10px;">Reset to this cover's defaults</button>
+      </section>` : ''}
+
+      <section class="edit-section" data-csec="position">
+        <button type="button" class="edit-section-head" data-csec-toggle="position">
+          <span class="edit-section-title">Position</span>
+          <span class="edit-section-summary" data-csec-summary="position">${sum.position}</span>
+          <span class="edit-section-chevron">&rsaquo;</span>
+        </button>
+        <div class="edit-section-body" data-csec-body="position">
+          <div class="field" style="margin-bottom:0;"><label>Position <span class="note" id="cftPositionLabel">${f.position}mm</span></label>
+            <input type="range" id="cftPosition" min="-60" max="60" step="1" value="${f.position}">
+            <span class="note" style="display:block; max-width:none;">Moves the name and subtitle up or down together.</span>
+          </div>
+        </div>
+      </section>
     </div>
+    <button type="button" class="link-btn" id="cftReset" style="margin-top:12px;">Reset to this cover's defaults</button>
   `;
+}
+// Round, 22 Dec (v27 fixes item 1): live summary text for each closed
+// section — same pattern as the Edit-recipe drawer's section summaries,
+// just rewriting the 4 spans in place rather than re-rendering the whole
+// panel (which would drop focus mid-drag).
+function refreshCoverSectionSummaries(){
+  const sum = coverEditorSectionSummaries();
+  Object.keys(sum).forEach(key=>{
+    const el = document.querySelector(`[data-csec-summary="${key}"]`);
+    if(el) el.textContent = sum[key];
+  });
 }
 function wireCoverAdjustPanel(body, actions){
   const f = activeCoverTextFields();
   const b = activeCoverBannerFields();
-  const refresh = ()=>refreshDesignPreviews();
+  const refresh = ()=>{ refreshDesignPreviews(); refreshCoverSectionSummaries(); };
   // Keeps the banner group's own warning note + active swatch highlight in
   // step with whatever just changed, without a full panel re-render (which
   // would otherwise drop focus out of whatever slider she's dragging).
@@ -7443,6 +7773,25 @@ function wireCoverAdjustPanel(body, actions){
   }
   const resetEl = document.getElementById('cftReset');
   if(resetEl) resetEl.onclick = ()=>{ f.resetDefaults(); renderDesign(body, actions); };
+
+  // Round, 22 Dec (v27 fixes item 1): collapsible-section open/close state —
+  // same idiom as the Edit-recipe drawer's openSections Set. Photo starts
+  // open (her spec: "one open at a time is fine; the first one is open by
+  // default"); resets to that default each time this panel is freshly
+  // rebuilt (route/template switch, Undo, Reset), same as the drawer.
+  const openCoverSections = new Set(['photo']);
+  document.querySelectorAll('#coverEditorSections [data-csec-toggle]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const key = btn.dataset.csecToggle;
+      if(openCoverSections.has(key)) openCoverSections.delete(key); else openCoverSections.add(key);
+      document.querySelectorAll('#coverEditorSections .edit-section').forEach(sec=>{
+        sec.classList.toggle('open', openCoverSections.has(sec.dataset.csec));
+      });
+    };
+  });
+  document.querySelectorAll('#coverEditorSections .edit-section').forEach(sec=>{
+    sec.classList.toggle('open', openCoverSections.has(sec.dataset.csec));
+  });
 }
 // Round, 22 Dec (v26 follow-up item 2): dividers get the SAME independent,
 // photo-colour-driven band/text system as the cover (see
@@ -7644,30 +7993,15 @@ function renderDesign(body, actions){
             </div>
           </div>
         ` : `
-          <div class="panel-photo-layout has-preview">
-            <div>
+          <div class="cover-editor-layout">
+            <div class="cover-editor-preview-col">
               <div class="mini-preview-outer" id="coverMiniPreview"></div>
               <div class="mini-preview-label">Live preview</div>
             </div>
-            <div class="field" style="margin-bottom:0;">
-              <label>Cover photo</label>
-              <div class="upload-tile upload-tile-hero" id="coverFlatUploadTile">
-                ${(()=>{ const img = activeCoverPhotoCfg().image; return img ? `<img src="${img}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`; })()}
-                <input type="file" accept="image/*" id="coverFlatImgInput">
-              </div>
-            </div>
-            <div>
-              <div class="grid-2">
-                <div class="field"><label>Name</label><input type="text" id="fBrideName" value="${escapeHtml(s.brideName)}" placeholder="e.g. Margot"></div>
-                <div class="field"><label>Subtitle</label><input type="text" id="fSubtitle" value="${escapeHtml(s.subtitle)}"></div>
-              </div>
-              <div class="field" style="margin-bottom:0; margin-top:8px;">
-                <label><input type="checkbox" id="fCoverDateEnabled" ${s.coverDateEnabled?'checked':''}> Add a date line below the subtitle</label>
-                <input type="text" id="fCoverDate" value="${escapeHtml(s.coverDate||'')}" placeholder="e.g. 2024" style="margin-top:8px; max-width:160px;" ${s.coverDateEnabled?'':'hidden'}>
-              </div>
+            <div class="cover-editor-controls-col">
+              ${coverAdjustPanelHtml()}
             </div>
           </div>
-          ${coverAdjustPanelHtml()}
         `}
       `}
     </div>
@@ -7687,7 +8021,7 @@ function renderDesign(body, actions){
               <input type="file" accept="image/*" id="introImgInput">
             </div>
           </div>
-          <span class="note" style="display:block; max-width:calc(210mm * var(--mp-scale) / 2); margin:0 auto; text-align:center;">Crops to an upright 3:4 frame — use Reposition to choose what shows.</span>
+          <span class="note" style="display:block; max-width:none; text-align:center;">Crops to an upright 3:4 frame — use Reposition to choose what shows.</span>
         </div>
         <div>
           <div class="mini-preview-outer" id="introMiniPreview"></div>
@@ -7696,6 +8030,15 @@ function renderDesign(body, actions){
         <div>
           <div class="field"><label>Title (optional)</label><input type="text" id="fIntroTitle" value="${escapeHtml(s.introTitle)}"></div>
           <div class="field"><label>Text (optional)</label><textarea id="fIntroBody" style="min-height:140px;" placeholder="Type a quote, special verse, or dedication here below your photo.">${escapeHtml(s.introBody)}</textarea></div>
+          <div class="field" style="margin-top:12px;">
+            <label>Text size</label>
+            <div class="choice-btns" data-intro-text-size-group>
+              <button type="button" data-val="small" class="${s.introTextSize==='small'?'active':''}">Small</button>
+              <button type="button" data-val="medium" class="${(!s.introTextSize||s.introTextSize==='medium')?'active':''}">Medium</button>
+              <button type="button" data-val="large" class="${s.introTextSize==='large'?'active':''}">Large</button>
+            </div>
+            <span class="note" style="display:block; max-width:none;">Changes the title and the text together.</span>
+          </div>
         </div>
       </div>
       </div>
@@ -7710,7 +8053,7 @@ function renderDesign(body, actions){
             ${(()=>{ const item=(s.contentsStripImages||[])[0]; return item ? `<img src="${item.image}">${repositionButtonHtml()}${removePhotoButtonHtml()}` : `<span>Click or drop a photo</span>`; })()}
             <input type="file" accept="image/*" id="contentsImgInput">
           </div>
-          <span class="note" style="display:block; margin-top:8px; max-width:200px;">Repeats on every Contents page, if the list runs onto more than one.</span>
+          <span class="note" style="display:block; margin-top:8px; max-width:none;">Repeats on every Contents page, if the list runs onto more than one.</span>
         </div>
         <div>
           <div class="mini-preview-outer" id="contentsMiniPreview"></div>
@@ -7729,7 +8072,7 @@ function renderDesign(body, actions){
         </div>
         <div>
           <div class="field"><label>Sign-off phrase</label><input type="text" id="fLabelWithLove" value="${escapeHtml(s.labelWithLove||'with love')}">
-            <span class="note" data-withlove-hint>Shown before the contributor's name, e.g. "${escapeHtml(s.labelWithLove||'with love')}, Grandma Jo". Any recipe can use its own phrase instead — set that in the Recipes tab.</span>
+            <span class="note" data-withlove-hint style="display:block; max-width:none;">Shown before the contributor's name, e.g. '${escapeHtml(s.labelWithLove||'with love')}, Grandma Jo'. Any recipe can use its own phrase or language instead. Set that in the Recipes tab.</span>
           </div>
         </div>
       </div>
@@ -7820,7 +8163,7 @@ function renderDesign(body, actions){
   });
   document.getElementById('fLabelWithLove') && (document.getElementById('fLabelWithLove').oninput = e=>{
     s.labelWithLove=e.target.value;
-    document.querySelectorAll('[data-withlove-hint]').forEach(el=>{ el.textContent = `Shown before the contributor's name, e.g. "${e.target.value||'with love'}, Grandma Jo". Any recipe can use its own phrase instead — set that in the Recipes tab.`; });
+    document.querySelectorAll('[data-withlove-hint]').forEach(el=>{ el.textContent = `Shown before the contributor's name, e.g. '${e.target.value||'with love'}, Grandma Jo'. Any recipe can use its own phrase or language instead. Set that in the Recipes tab.`; });
     refreshDesignPreviews();
   });
 
@@ -7830,6 +8173,15 @@ function renderDesign(body, actions){
     btn.onclick = ()=>{
       s.textSize = btn.dataset.val;
       document.querySelectorAll('[data-text-size-group] button').forEach(b=>b.classList.toggle('active', b===btn));
+      refreshDesignPreviews();
+    };
+  });
+  // Round, 22 Dec (v27 fixes item 4): Intro page's own Small/Medium/Large
+  // text-size choice — see INTRO_TEXT_SIZE_SCALE/introPageHtml.
+  document.querySelectorAll('[data-intro-text-size-group] button').forEach(btn=>{
+    btn.onclick = ()=>{
+      s.introTextSize = btn.dataset.val;
+      document.querySelectorAll('[data-intro-text-size-group] button').forEach(b=>b.classList.toggle('active', b===btn));
       refreshDesignPreviews();
     };
   });
@@ -8682,7 +9034,7 @@ function renderRecipes(body, actions){
       .filter(pi=>(pi.afterRecipeId||null)===(afterRecipeId||null))
       .map(pageInsertTableRowHtml).join('');
     const recipeRowHtml = (r,i)=>{
-      const def = layoutDef(r.layout);
+      const def = layoutDef(effectiveLayout(r));
       const missing = (!r.ingredients.length || !r.method.length);
       const atTop = i===0, atBottom = i===recipesInCat.length-1;
       return `<tr class="clickable" data-id="${r.id}">
@@ -8919,7 +9271,7 @@ function openRecipeDrawer(id){
                     </div>
                     <button type="button" class="link-btn" id="btnAiPrompt" style="display:block; margin-top:6px; font-size:12px;">No photo? Get an AI photo prompt</button>
                   </div>
-                  <div class="field"><label>Photo of guest &amp; bride</label>
+                  <div class="field"><label>Photo of the guest</label>
                     <div class="upload-tile" id="gImgTile">
                       ${r.guestImage?`<img src="${r.guestImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}`:`<span>Click or drop a photo</span>`}
                       <input type="file" accept="image/*" id="gImgInput">
@@ -8929,11 +9281,11 @@ function openRecipeDrawer(id){
 
                 <div class="field" style="margin-top:10px;">
                   <label>Page layout</label>
-                  <input type="hidden" id="dLayout" value="${r.layout}">
+                  <input type="hidden" id="dLayout" value="${r.layout||''}">
                   <button type="button" class="layout-picker-trigger" id="dLayoutTrigger">
                     <span class="lpt-thumb" id="dLayoutTriggerThumb"></span>
                     <span class="lpt-text">
-                      <span class="lpt-label" id="dLayoutTriggerLabel">${escapeHtml(layoutDef(r.layout).short)}</span>
+                      <span class="lpt-label" id="dLayoutTriggerLabel">${escapeHtml(layoutDef(effectiveLayout(r)).short)}</span>
                       <span class="lpt-change">Change layout &rsaquo;</span>
                     </span>
                   </button>
@@ -9165,7 +9517,7 @@ function openRecipeDrawer(id){
     const draft = currentDraftRecipe();
     const c = activeColors();
     const bandText = c.heading || contrastText(c.accentDeep || c.accent);
-    const rawHtml = renderRecipePages(draft, draft.layout, 1, c, bandText);
+    const rawHtml = renderRecipePages(draft, draftLayoutId(), 1, c, bandText);
     // Some layouts (the 2-page "spread") return two concatenated .sheet-wrap
     // chunks — split them apart so each page gets its own preview box instead
     // of being clipped by a single one-page-sized frame.
@@ -9276,7 +9628,13 @@ function openRecipeDrawer(id){
   // (doSaveRecipe, currentDraftRecipe, currentRecipePhotoRatio) unchanged;
   // only how its value gets SET is new.
   function refreshLayoutTrigger(){
-    const layoutId = document.getElementById('dLayout').value;
+    // Round, 22 Dec (v28 follow-up items 1 & 2): resolve through
+    // draftLayoutId() rather than reading #dLayout's raw value directly —
+    // it's '' for as long as this recipe's on Auto, and layoutDef('') was
+    // silently falling back to the generic DEFAULT_LAYOUT, which is how the
+    // trigger's thumbnail ended up an empty grey box instead of showing
+    // what Auto actually resolves to for this recipe.
+    const layoutId = draftLayoutId();
     const def = layoutDef(layoutId);
     const c = activeColors();
     const bandText = c.heading || contrastText(c.accentDeep || c.accent);
@@ -9311,6 +9669,17 @@ function openRecipeDrawer(id){
     }
     return 'F6';
   }
+  // Round, 22 Dec (v28 follow-up item 1): #dLayout's stored value is '' for
+  // as long as this recipe is left on Auto (picking "Auto" in the picker
+  // below stores '', not whatever it resolves to right now — see its
+  // onclick) — resolve it fresh, here, every time something needs to know
+  // the CONCRETE layout currently in effect (rendering a preview, showing
+  // the trigger's thumbnail, deciding which aux fields to show). Never
+  // write the result back into #dLayout's value; only doSaveRecipe's own
+  // direct read of the raw value is allowed to do that, via r.layout.
+  function draftLayoutId(){
+    return document.getElementById('dLayout').value || resolveAutoLayout();
+  }
   // The picker's tiles are real mini renders of the recipe being edited in
   // each candidate layout (not wireframes, per Mash's spec) — built the
   // exact same way the live drawer preview itself is (renderRecipePages +
@@ -9325,10 +9694,11 @@ function openRecipeDrawer(id){
       dimmed = true;
       title = 'This photo is small for this layout and may print blurry — try a smaller photo layout, like "Photo beside ingredients" or "Portrait photo, centred".';
     }
-    const rawHtml = renderRecipePages(draft, id, 1, c, bandText);
-    const firstPage = rawHtml.split(/(?=<div class="sheet-wrap">)/).filter(s=>s.trim())[0] || rawHtml;
+    // Round, 22 Dec (v28 follow-up item 2): schematic block diagram, not a
+    // real render of this recipe — see LAYOUT_SCHEMATIC_ROWS' comment.
+    const thumbSvg = layoutSchematicSvg(def.type, !!(def.flippable && draft.layoutFlip));
     return `<button type="button" class="lp-card ${id===currentId?'active':''} ${dimmed?'dimmed':''}" data-id="${id}" title="${escapeHtml(title)}">
-      <span class="lp-card-thumb"><span class="mini-preview-outer lp-mini" style="--mp-scale:0.11;">${miniPreviewWrapRaw(firstPage, c)}</span>${dimmed?'<span class="lp-card-dpi-flag" title="Photo too small for this layout">!</span>':''}</span>
+      <span class="lp-card-thumb">${thumbSvg}${dimmed?'<span class="lp-card-dpi-flag" title="Photo too small for this layout">!</span>':''}</span>
       <span class="lp-card-label">${escapeHtml(def.short)}</span>
     </button>`;
   }
@@ -9341,7 +9711,12 @@ function openRecipeDrawer(id){
     const bandText = c.heading || contrastText(c.accentDeep || c.accent);
     const host = document.createElement('div');
     host.className = 'reposition-backdrop layout-picker-backdrop';
-    const currentGroupKey = (LAYOUT_GROUPS.find(g=>g.ids.includes(currentId)) || LAYOUT_GROUPS[0]).key;
+    // Round, 22 Dec (v28 follow-up item 1): on Auto, currentId is '' (never
+    // a baked-in code any more) — open whichever group Auto's current pick
+    // actually belongs to, so she can see where it landed, rather than
+    // always defaulting to the first group regardless.
+    const groupLookupId = currentId || resolveAutoLayout();
+    const currentGroupKey = (LAYOUT_GROUPS.find(g=>g.ids.includes(groupLookupId)) || LAYOUT_GROUPS[0]).key;
     const openGroups = new Set([currentGroupKey]);
     function renderPicker(){
       const onReady = ()=>{ if(document.body.contains(host)) renderPicker(); };
@@ -9362,16 +9737,10 @@ function openRecipeDrawer(id){
             <h3>Choose a layout</h3>
             <button type="button" class="close-x" id="lpClose">&times;</button>
           </div>
-          <span class="hint" style="display:block; margin-bottom:14px;">Hover any card for its full description. Every tile shows this recipe as it'll actually look.</span>
-          <div class="lp-group open">
-            <button type="button" class="lp-group-head" style="cursor:default;"><span class="lp-group-title">Auto</span></button>
-            <div class="lp-group-grid" style="display:grid;">
-              <button type="button" class="lp-card" data-id="auto" title="Picks a sensible layout for you based on whether this recipe has a photo (or a handwritten card), how long it is, and whether any photo is sharp enough to print at a larger size.">
-                <span class="lp-card-thumb layout-diagram-auto">✨</span>
-                <span class="lp-card-label">Auto</span>
-              </button>
-            </div>
-          </div>
+          <span class="hint" style="display:block; margin-bottom:14px;">Hover any card for its full description — each shows that layout's own shape, not this particular recipe (the live preview beside the drawer shows the real thing).</span>
+          <button type="button" class="lp-auto-btn ${!currentId?'active':''}" data-id="auto" title="Picks a sensible layout for you based on whether this recipe has a photo (or a handwritten card), how long it is, and whether any photo is sharp enough to print at a larger size.">
+            <span class="lp-auto-icon">✨</span> Auto: let us choose
+          </button>
           ${groupsHtml}
         </div>`;
       host.querySelector('#lpClose').onclick = close;
@@ -9382,9 +9751,15 @@ function openRecipeDrawer(id){
           renderPicker();
         };
       });
-      host.querySelectorAll('.lp-card').forEach(btn=>{
+      host.querySelectorAll('.lp-card, .lp-auto-btn').forEach(btn=>{
         btn.onclick = ()=>{
-          const id = btn.dataset.id==='auto' ? resolveAutoLayout() : btn.dataset.id;
+          // Round, 22 Dec (v28 follow-up item 1): picking "Auto" stores ''
+          // (stays on Auto), not resolveAutoLayout()'s answer right now —
+          // baking that in here was the whole bug: the very first save
+          // turned "Auto" into a permanent fixed code. draftLayoutId()
+          // resolves '' back to a concrete id wherever one's needed for
+          // rendering, without ever writing it back into #dLayout.
+          const id = btn.dataset.id==='auto' ? '' : btn.dataset.id;
           onPick(id);
           close();
         };
@@ -9461,7 +9836,7 @@ function openRecipeDrawer(id){
   // each time the reposition modal opens rather than once up front, so
   // switching layouts before repositioning still shows the right shape.
   function currentRecipePhotoRatio(){
-    const layoutId = document.getElementById('dLayout').value;
+    const layoutId = draftLayoutId();
     const def = layoutDef(layoutId);
     // "Recipe in parts" doesn't show the main dish photo at all (only the
     // per-part photos below), so falls back to a plain generic ratio.
@@ -9503,7 +9878,7 @@ function openRecipeDrawer(id){
     r.handwrittenImage = v; r.handwrittenImagePosition = null;
     // A handwritten card just arrived — suggest the layout built for it,
     // unless this recipe is already using it.
-    if(document.getElementById('dLayout').value !== 'S4'){
+    if(draftLayoutId() !== 'S4'){
       toast('Handwritten card added — want to use the "Handwritten original" layout?', {actionLabel:'Use it', onAction:()=>{
         document.getElementById('dLayout').value = 'S4';
         refreshLayoutTrigger();
@@ -9554,7 +9929,7 @@ function openRecipeDrawer(id){
   // layout change, and after every Ingredients/Method/photo edit (the part
   // split and the dpi math can both shift).
   function refreshAuxLayoutFields(){
-    const layoutId = document.getElementById('dLayout').value;
+    const layoutId = draftLayoutId();
     const def = layoutDef(layoutId);
 
     document.getElementById('dFlipField').style.display = def.flippable ? '' : 'none';
@@ -9650,9 +10025,17 @@ function openRecipeDrawer(id){
     const hasCustomWording = ['dLabelIngredients','dLabelMethod','dLabelServes','dLabelWithLove'].some(id=>(document.getElementById(id).value||'').trim());
     document.querySelector('[data-section-summary="B"]').textContent = `Message ${hasMessage?'✓':'–'}${hasCustomWording?' · Custom wording ✓':''}`;
 
-    const layoutId = document.getElementById('dLayout').value;
-    const autoPick = resolveAutoLayout();
-    const layoutLabel = layoutId===autoPick ? `Auto (${layoutId})` : `${layoutDef(layoutId).short} (${layoutId})`;
+    // Round, 22 Dec (v28 follow-up item 1): used to guess "is this Auto" by
+    // checking whether the stored (already-baked) code happened to match
+    // what Auto would currently pick — a false positive for a recipe she
+    // deliberately chose the same code for by hand, and a false negative
+    // the moment Auto's own answer moved on. #dLayout's raw value is now
+    // the real signal: '' means genuinely still on Auto, anything else is
+    // a deliberate pick, never a guess.
+    const rawLayoutId = document.getElementById('dLayout').value;
+    const isAuto = !rawLayoutId;
+    const resolvedLayoutId = rawLayoutId || resolveAutoLayout();
+    const layoutLabel = isAuto ? `Auto (${resolvedLayoutId})` : `${layoutDef(resolvedLayoutId).short} (${resolvedLayoutId})`;
     document.querySelector('[data-section-summary="C"]').textContent =
       `Dish photo ${r.recipeImage?'✓':'–'} · Guest photo ${r.guestImage?'✓':'–'} · Layout: ${layoutLabel}`;
 
@@ -9693,6 +10076,12 @@ function openRecipeDrawer(id){
     if(doSaveRecipe()){ close(); render(); }
   };
 
+  // Round, 22 Dec (v28 follow-up item 2): refreshLayoutTrigger() was never
+  // called on initial drawer open — only from later input handlers — so
+  // the trigger's thumbnail started out an empty grey box (the label still
+  // showed, since that part came from the initial server-rendered HTML)
+  // until she touched something that happened to call it.
+  refreshLayoutTrigger();
   refreshAuxLayoutFields();
   updateDrawerPreview();
   refreshSectionSummaries();
@@ -10909,7 +11298,7 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
     if(!r) return `<div class="half-slot blank">${halfPageCollageHtml(top.id)}</div>`;
     const labelIngredients = labelIngredientsFor(r);
     const labelMethod = labelMethodFor(r);
-    const def = layoutDef(r.layout);
+    const def = layoutDef(effectiveLayout(r));
     const flipClass = r.layoutFlip ? ' flip' : '';
     const ingTwoCol = effIngredientColumns(r)===2;
     // Round, 20 Dec (Tableau Claude's v24 follow-up, item 1 — "the heart of
