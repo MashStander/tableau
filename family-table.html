@@ -304,6 +304,8 @@ a{color:inherit;}
 .cover-source-indicator-text{font-size:12.5px; color:var(--muted);}
 .cover-source-indicator .link-btn{background:none; border:none; padding:0; margin:0; color:var(--sage-deep); font-weight:700; font-size:12.5px; cursor:pointer; text-decoration:underline; white-space:nowrap;}
 .cover-source-indicator .link-btn:hover{opacity:.8;}
+.link-btn{background:none; border:none; padding:0; margin:0; color:var(--sage-deep); font-weight:600; cursor:pointer; text-decoration:underline;}
+.link-btn:hover{opacity:.8;}
 /* Blank-canvas "used as-is" guide — sits directly beneath the cover photo
    tile it describes (round 4, 2026-12-02), rather than in the separate
    fields column where it used to read as small and disconnected. Round 4
@@ -1230,18 +1232,27 @@ table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color
   padding:8px 12px; cursor:pointer; transition:border-color .12s ease, background .12s ease;
 }
 .layout-picker-trigger:hover{border-color:var(--accent); background:var(--paper);}
-.lpt-thumb{flex:none; width:40px; height:54px; display:flex; align-items:center; justify-content:center;}
+.lpt-thumb{flex:none; width:40px; height:54px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:2px;}
+.lpt-thumb .mini-preview-outer.lpt-mini{pointer-events:none; box-shadow:0 0 0 1px rgba(40,32,10,0.15);}
 .lpt-text{flex:1; display:flex; flex-direction:column; gap:2px; min-width:0;}
 .lpt-label{font-weight:600; font-size:14px;}
 .lpt-change{font-size:12px; color:var(--muted);}
 .layout-picker-modal{width:900px; max-width:94vw; max-height:88vh; overflow-y:auto;}
-.lp-group{margin-top:16px;}
+.lp-group{margin-top:10px; border:1px solid var(--line,#e5ddc8); border-radius:6px; overflow:hidden;}
 .lp-group:first-of-type{margin-top:0;}
+.lp-group-head{
+  display:flex; align-items:center; gap:8px; width:100%; text-align:left;
+  background:var(--panel,#f7f3e8); border:none; padding:9px 12px; cursor:pointer; font:inherit;
+}
 .lp-group-title{
   font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
-  color:var(--muted); margin-bottom:8px;
+  color:var(--muted);
 }
-.lp-group-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(108px, 1fr)); gap:12px;}
+.lp-group-head .lp-group-title{flex:1;}
+.lp-group-chevron{transition:transform .15s; opacity:.6;}
+.lp-group.open .lp-group-chevron{transform:rotate(90deg);}
+.lp-group-grid{display:none; grid-template-columns:repeat(auto-fill, minmax(108px, 1fr)); gap:12px; padding:12px;}
+.lp-group.open .lp-group-grid{display:grid;}
 .lp-card{
   display:flex; flex-direction:column; align-items:center; gap:6px;
   background:var(--paper); border:1.5px solid var(--line); border-radius:8px;
@@ -1249,15 +1260,17 @@ table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color
 }
 .lp-card:hover{border-color:var(--accent); transform:translateY(-1px);}
 .lp-card.active{border-color:var(--accent-deep, var(--accent)); background:var(--panel);}
-/* Gently dimmed, never disabled — only "Big photo spread" ever dims (the
-   dish photo isn't sharp enough to print full-bleed yet), per Mash's spec.
-   Every other tile is already a real render of this recipe, so there's
-   nothing further to warn about — a missing photo just shows as the real
-   soft placeholder, right there in the tile. */
+/* Gently dimmed, never disabled — a large-photo layout (F1/F3/F4/F7/S1)
+   dims on THIS recipe's own tile when its photo wouldn't print sharp there
+   (Part 4 of Mash's spec) — still fully selectable. Every other tile is
+   already a real render of this recipe, so there's nothing further to warn
+   about — a missing photo just shows as the real soft placeholder, right
+   there in the tile. */
 .lp-card.dimmed{opacity:.45;}
 .lp-card.dimmed:hover{opacity:.75;}
-.lp-card-thumb{width:94px; height:124px; display:flex; align-items:flex-start; justify-content:center; font-size:30px; overflow:hidden;}
+.lp-card-thumb{width:94px; height:124px; display:flex; align-items:flex-start; justify-content:center; font-size:30px; overflow:hidden; position:relative;}
 .lp-card-thumb .mini-preview-outer.lp-mini{box-shadow:0 0 0 1px rgba(40,32,10,0.18); pointer-events:none;}
+.lp-card-dpi-flag{position:absolute; top:2px; right:2px; width:16px; height:16px; border-radius:50%; background:#b5492f; color:#fff; font-size:11px; font-weight:700; line-height:16px; text-align:center;}
 .lp-card-label{font-size:11px; line-height:1.3; text-align:center; color:var(--ink,#2b2b26);}
 @media (max-width: 640px){.layout-picker-modal{width:94vw;} .lp-group-grid{grid-template-columns:repeat(auto-fill, minmax(88px, 1fr));}}
 .drawer-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; gap:14px;}
@@ -1265,6 +1278,20 @@ table.data-table tr.page-insert-row-table .pi-row-label{font-style:italic; color
 .close-x{background:none; border:none; font-size:22px; color:var(--muted); cursor:pointer; line-height:1;}
 .drawer-split{display:flex; gap:30px; align-items:flex-start;}
 .drawer-split .drawer-fields{flex:1 1 380px; min-width:300px;}
+/* Round, 22 Dec ("layouts v2"): the Edit recipe drawer's 4 collapsible
+   sections (A-D) — see openRecipeDrawer's section-toggle wiring. */
+.edit-section{border:1px solid var(--line, #e5ddc8); border-radius:6px; margin-bottom:10px; overflow:hidden;}
+.edit-section-head{
+  display:flex; align-items:center; gap:8px; width:100%; text-align:left;
+  background:var(--panel,#f7f3e8); border:none; padding:11px 14px; cursor:pointer; font:inherit;
+}
+.edit-section-title{font-weight:700; font-size:13.5px; flex:none;}
+.edit-section-summary{flex:1; min-width:0; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.edit-section.open .edit-section-summary{display:none;}
+.edit-section-chevron{flex:none; transition:transform .15s; opacity:.6;}
+.edit-section.open .edit-section-chevron{transform:rotate(90deg);}
+.edit-section-body{display:none; padding:14px;}
+.edit-section.open .edit-section-body{display:block;}
 .drawer-split .drawer-preview{flex:none; position:sticky; top:0;}
 .drawer-preview-pages{display:flex; flex-direction:column; gap:16px;}
 @media (max-width: 860px){.drawer-split{flex-direction:column;} .drawer-split .drawer-preview{position:static; align-self:center;}}
@@ -1897,6 +1924,31 @@ body.drawer-open .fab-save{display:none;}
 .rc-split{display:flex; gap:8mm;}
 .rc-split .rc-split-ing{flex:1 1 0; min-width:0;}
 .rc-split .rc-split-method{flex:2 1 0; min-width:0;}
+/* Round, 22 Dec ("layouts v2") — new full-page shapes (F1/F3/F4/F5/F6/F7). */
+.rc-split.ing-sidebar .rc-split-ing{background:rgba(0,0,0,.035); border-radius:4px; padding:5mm 6mm;}
+.rc-split.flip{flex-direction:row-reverse;}
+.rc-tall-row{display:flex; gap:8mm;}
+.rc-tall-row.flip{flex-direction:row-reverse;}
+.rc-photo-tall{width:70mm; flex:none; align-self:stretch; display:block; overflow:hidden; border-radius:2px;}
+.rc-photo-tall.placeholder{background:linear-gradient(180deg, #f2efea, #d6cfbe); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12);}
+.rc-tall-text{flex:1; min-width:0;}
+.rc-photo-hero-bottom{display:block; margin:7mm auto 0; overflow:hidden; border-radius:2px;}
+.rc-photo-hero-bottom.placeholder{background:linear-gradient(180deg, #f2efea, #d6cfbe); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12);}
+/* S2 "Recipe in parts" — each part's own small photo (round, 22 Dec: now a
+   full per-part page, see renderRecipePages' recipe-parts-v2 branch). */
+.rc-photo-part.placeholder{background:linear-gradient(180deg, #f2efea, #d6cfbe); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);}
+.part-of{display:block; font-size:9pt; letter-spacing:.06em; text-transform:uppercase; opacity:.55; margin-bottom:3mm;}
+/* Half-page sidebar shapes (H1 "Text only" / H4 "Small photo on the side")
+   — a shaded sidebar column, same visual idea as .rc-split.ing-sidebar above
+   just at half-page scale and (for H4) alongside a third, photo column. */
+.half-sidebar-row{display:flex; gap:4mm;}
+.half-sidebar-row.flip{flex-direction:row-reverse;}
+.half-sidebar-row .half-sidebar-method{flex:2 1 0; min-width:0;}
+.half-row-3{display:flex; gap:4mm; align-items:stretch;}
+.half-row-3.flip{flex-direction:row-reverse;}
+.half-row-3 .half-row-3-method{flex:1.6 1 0; min-width:0;}
+.half-row-3 .rc-photo-small{flex:none;}
+.half-sidebar{flex:1 1 0; min-width:0; background:rgba(0,0,0,.035); border-radius:3px; padding:3mm 4mm;}
 
 /* half-split page: up to two short, no-image recipes sharing one physical page */
 .half-split-page{height:100%; display:flex; flex-direction:column;}
@@ -3508,11 +3560,26 @@ function messageLineEstimate(message, contributor){
   const msgLines = message ? Math.ceil(message.trim().length / 42) : 0;
   return msgLines + (contributor ? 1 : 0);
 }
+// Round, 22 Dec ("layouts v2"): rewritten for the new 15-template set.
+// Stays deliberately DOM-free (pure, rough line-count heuristics only) so
+// it's still safe to call at load time, before the page/colours exist — see
+// normalizeLoadedRecipe above, which is its only caller outside the drawer.
+// The drawer's own "Auto" tile uses the richer, DOM-aware resolveAutoLayout()
+// instead (see openRecipeDrawer), which can actually measure overflow and
+// print-dpi against the live draft. Cascade, per Mash's spec: a handwritten
+// card always wins; detected recipe parts next; then by rough length — short
+// enough for a half page, short enough for one full page, or neither (falls
+// back to a photo/no-photo full page that can still grow its own
+// continuation page automatically if it turns out to be too long — see
+// measureOverflowNeeds).
 function autoLayoutFor(r){
-  if(r.handwrittenImage) return 'handwritten';
-  if(r.recipeImage) return 'photo-beside';
+  if(r.handwrittenImage) return 'S4';
+  if(splitRecipeIntoParts(r).length > 1) return 'S2';
+  const hasPhoto = !!r.recipeImage;
   const lineCount = (r.ingredients?r.ingredients.length:0) + (r.method?r.method.length:0) + messageLineEstimate(r.message, r.contributor);
-  return lineCount <= 10 ? 'two-on-page' : 'no-photo';
+  if(lineCount <= 10) return hasPhoto ? 'H3' : 'H1';
+  if(lineCount <= 24) return hasPhoto ? 'F2' : 'F6';
+  return hasPhoto ? 'S3' : 'F6';
 }
 // Item 5: "Deleting a recipe in hosted mode removes it from the book only.
 // The bridge marks it 'hidden' in the database, so the guest's original is
@@ -4407,7 +4474,7 @@ const CSV_HEADER_LABELS = {
   ingredients:"Ingredients (one per line)", method:"Method (one step per line)",
   message:"Special Message to Bride", serves:"Serves (optional)",
   recipeImageFilename:"Recipe Photo Filename", guestImageFilename:"Guest+Bride Photo Filename",
-  layout:"Layout (photo-beside / photo-top / recipe-parts / no-photo / two-on-page / photo-spread / handwritten)",
+  layout:"Layout (a code from the Page layout picker, e.g. F2 — leave blank for Auto)",
   // Optional -- same per-recipe wording override as the "Custom wording for
   // this recipe" fields in the recipe editor (see rawRecipeLabel()). Left
   // blank, a recipe just uses the book-wide word set from Design, same as a
@@ -4426,6 +4493,25 @@ const CSV_HEADER_LABELS = {
 // columns at all.
 function slugifyForPhotoMatch(s){
   return String(s||'recipe').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'').slice(0,40) || 'recipe';
+}
+// Round, 22 Dec ("layouts v2"): a CSV's own "Layout" column could hold a
+// current code (any case — "f2" and "F2" both work), one of the retired
+// 7-layout ids, or one of the even older 22-layout ids — resolved through
+// the exact same migration tables normalizeLoadedRecipe uses, so a CSV
+// column written against an older version of this file still lands
+// correctly. Blank, or anything unrecognised, falls back to DEFAULT_LAYOUT
+// (this import path doesn't run autoLayoutFor — matches its pre-existing
+// behaviour before this round).
+function resolveCsvLayout(raw){
+  const val = (raw||'').trim();
+  if(!val) return DEFAULT_LAYOUT;
+  const upper = val.toUpperCase();
+  if(LAYOUT_DEFS.some(l=>l.id===upper)) return upper;
+  const lower = val.toLowerCase();
+  const oldMapped = OLD_LAYOUT_TO_NEW[lower];
+  if(oldMapped) return LAYOUT7_TO_V2[oldMapped] || DEFAULT_LAYOUT;
+  if(LAYOUT7_TO_V2[lower]) return LAYOUT7_TO_V2[lower];
+  return DEFAULT_LAYOUT;
 }
 function recipesFromCSVRows(rows){
   if(!rows.length) return [];
@@ -4462,7 +4548,8 @@ function recipesFromCSVRows(rows){
       handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:'',
       _pendingRecipeImgName: get('recipeImageFilename') || (slug+'-dish.jpg'),
       _pendingGuestImgName: get('guestImageFilename') || (slug+'-guest.jpg'),
-      layout: LAYOUT_DEFS.some(l=>l.id===(get('layout')||'').toLowerCase()) ? get('layout').toLowerCase() : DEFAULT_LAYOUT,
+      layout: resolveCsvLayout(get('layout')),
+      photoShape:null, ingredientColumns:null,
       labelIngredients: get('labelIngredients'), labelMethod: get('labelMethod'), labelServes: get('labelServes'), labelWithLove: get('labelWithLove')
     });
   }
@@ -4470,41 +4557,137 @@ function recipesFromCSVRows(rows){
 }
 
 /* ---------------------------- recipe page layouts ---------------------------- */
-// Round, 2026-12-12 — "start over": replaces the previous 22-layout set
-// entirely, per Mash's own printed book. Exactly 7 real layouts (never a
-// grid of near-duplicates again), chosen from a picker of REAL mini renders
-// of the recipe being edited rather than wireframes (see layoutPickerTileHtml
-// below). `flippable:true` means the layout honours r.layoutFlip — ONE shared
-// flip per recipe that follows it across every flippable layout it's used
-// with (Mash's call: simpler than a separate flip per layout). imgW/imgH are
-// in mm and match the sizes in her own book; `type` drives which branch of
-// renderRecipePages builds the page.
+// Round, 2026-12-22 — "layouts v2": replaces the 7-layout set (round, 12
+// Dec) with 15 templates grouped by size (Half page / Full page / Two
+// pages), per Mash's own sketches after using the 7-layout set on her real
+// book (Marli & Liam, 23 recipes) and finding it still didn't give her
+// enough shapes. Her hard rule this round: no more full-page RECIPE photos
+// (`largePhoto` layouts are gated by print-dpi — see Part 4 below — and the
+// old "Big photo spread", a full-bleed dish photo, is gone entirely; only
+// chapter dividers still use a full-page photo). `flippable` means the
+// layout honours r.layoutFlip — mirrors whichever side has the photo (or,
+// for the sidebar layouts, which side the ingredients sidebar sits on) —
+// still ONE shared flip per recipe across whatever layout it's on (Mash's
+// original call, unchanged). `hasPhotoShape` means r.photoShape
+// ('portrait'/'square'/'landscape') controls the beside-photo's frame size
+// (see BESIDE_PHOTO_DIMS below) — the text beside it always takes the
+// remaining width, so nothing else needs to change when the shape does.
+// `hasIngCols` means r.ingredientColumns (1 or 2) controls whether the
+// Ingredients list runs in one or two columns. `largePhoto` flags a layout
+// whose photo is big enough that it needs the print-dpi gate (Part 4):
+// Auto will never choose it below 150dpi, and the picker marks it on this
+// recipe's own tile when its photo wouldn't print sharp there. `type`
+// drives which branch of renderRecipePages builds the page — several
+// layouts deliberately share one `type` because they render identically
+// except for page count (F1/S1, F2/S3) or use the same shape (F1 is reused
+// for the retired "Big photo spread" mapping — see LAYOUT7_TO_V2 below).
+// `forceContinuation` (S1/S3) always allocates a second page, rather than
+// only when content is measured to overflow (see compileBook). S2 is the
+// one layout with a genuinely variable page count (one per recipe part) —
+// see `dynamicPages` and layoutPageCount().
 const LAYOUT_DEFS = [
-  {id:'photo-beside', label:'Photo beside',              pages:1, type:'photo-beside', short:'Photo beside',         imgW:52, imgH:78, flippable:true},
-  {id:'photo-top',    label:'Photo on top',               pages:1, type:'photo-top',    short:'Photo on top',         imgW:92, imgH:66},
-  {id:'recipe-parts', label:'Recipe in parts',            pages:1, type:'recipe-parts', short:'Recipe in parts',      imgW:34, imgH:34},
-  {id:'no-photo',     label:'No photo',                   pages:1, type:'no-photo',     short:'No photo'},
-  {id:'two-on-page',  label:'Two short recipes on a page', pages:1, type:'two-on-page', short:'Two on a page',       imgW:34, imgH:48, flippable:true},
-  {id:'photo-spread', label:'Big photo spread',           pages:2, type:'photo-spread', short:'Big photo spread',    imgW:210, imgH:297, flippable:true},
-  {id:'handwritten',  label:'Handwritten original',        pages:2, type:'handwritten',  short:'Handwritten original', imgW:150, imgH:190},
+  // -- Half page (shares a physical page with another half-page recipe,
+  // exactly as the old "two-on-page" did — see renderTwoOnPage) --
+  {id:'H1', label:'Text only', short:'Text only (sidebar)', group:'half', pages:1, type:'h1-sidebar',
+   desc:'Ingredients in a shaded sidebar beside the method, message below.'},
+  {id:'H2', label:'Text only', short:'Text only (2 columns)', group:'half', pages:1, type:'h2-stacked', hasIngCols:true,
+   desc:'Ingredients in 2 columns across the top, method below, message.'},
+  {id:'H3', label:'Small photo', short:'Small photo', group:'half', pages:1, type:'h3-photo-beside', flippable:true, hasPhotoShape:true, hasIngCols:true,
+   desc:'A small photo beside the ingredients, method full width below, message.'},
+  {id:'H4', label:'Small photo on the side', short:'Photo on the side', group:'half', pages:1, type:'h4-sidebar-photo', flippable:true, hasPhotoShape:true,
+   desc:'Ingredients sidebar, method, and a small photo on the right, message below.'},
+  // -- Full page --
+  {id:'F1', label:'Photo on top', short:'Photo on top', group:'full', pages:1, type:'f1-top-stacked', hasIngCols:true, largePhoto:true,
+   desc:'A wide photo on top, ingredients in 2 columns, method below, message.'},
+  {id:'F2', label:'Photo beside ingredients', short:'Photo beside ingredients', group:'full', pages:1, type:'f2-beside', flippable:true, hasPhotoShape:true, hasIngCols:true,
+   desc:'A photo beside the ingredients, method full width below, message — the look from your Canva book.'},
+  {id:'F3', label:'Tall photo column', short:'Tall photo column', group:'full', pages:1, type:'f3-tall', flippable:true, largePhoto:true,
+   desc:'A tall photo down one side; ingredients then method in the other column; message at the bottom.'},
+  {id:'F4', label:'Ingredients sidebar', short:'Ingredients sidebar', group:'full', pages:1, type:'f4-top-sidebar', flippable:true, largePhoto:true,
+   desc:'A wide photo on top, then an ingredients sidebar beside the method, message.'},
+  {id:'F5', label:'Portrait photo, centred', short:'Portrait photo, centred', group:'full', pages:1, type:'f5-centred-sidebar', flippable:true,
+   desc:'Like Ingredients sidebar, but a portrait photo centred at the top with white space either side — for shorter recipes.'},
+  {id:'F6', label:'No photo', short:'No photo', group:'full', pages:1, type:'f6-sidebar', flippable:true,
+   desc:'Ingredients sidebar beside the method, message.'},
+  {id:'F7', label:'Photo at the bottom', short:'Photo at the bottom', group:'full', pages:1, type:'f7-bottom', hasIngCols:true, largePhoto:true,
+   desc:'Ingredients in 2 columns, method, a wide photo at the bottom, message.'},
+  // -- Two pages --
+  {id:'S1', label:'Photo on top, continues', short:'Photo on top, continues', group:'two', pages:2, type:'f1-top-stacked', hasIngCols:true, largePhoto:true, forceContinuation:true,
+   desc:'"Photo on top" on page 1; the method continues on the next page; message at the end.'},
+  {id:'S2', label:'Recipe in parts', short:'Recipe in parts', group:'two', pages:2, type:'recipe-parts-v2', dynamicPages:true,
+   desc:'Each part (e.g. cake + icing) gets its own page, with its own small photo, ingredients and method.'},
+  {id:'S3', label:'Photo beside ingredients, continues', short:'Photo beside, continues', group:'two', pages:2, type:'f2-beside', flippable:true, hasPhotoShape:true, hasIngCols:true, forceContinuation:true,
+   desc:'"Photo beside ingredients" on page 1; the method continues on the next page; message at the end.'},
+  {id:'S4', label:'Handwritten original', short:'Handwritten original', group:'two', pages:2, type:'handwritten',
+   desc:'A scan of the original handwritten card on the left page; the typed recipe on the right.'},
 ];
-const DEFAULT_LAYOUT = 'no-photo';
+const DEFAULT_LAYOUT = 'F6';
 function layoutDef(id){ return LAYOUT_DEFS.find(l=>l.id===id) || LAYOUT_DEFS.find(l=>l.id===DEFAULT_LAYOUT); }
 
-// Picker grouping, exactly as Mash asked for it: 1 page / Half page / 2 pages.
+// Picker grouping, exactly as Mash asked for it: Half page / Full page / Two
+// pages, each a collapsible group of thumbnails (see openLayoutPicker).
 const LAYOUT_GROUPS = [
-  {title:'1 page', ids:['photo-beside','photo-top','recipe-parts','no-photo']},
-  {title:'Half page', ids:['two-on-page']},
-  {title:'2 pages', ids:['photo-spread','handwritten']},
+  {title:'Half page', key:'half', ids:['H1','H2','H3','H4']},
+  {title:'Full page', key:'full', ids:['F1','F2','F3','F4','F5','F6','F7']},
+  {title:'Two pages', key:'two', ids:['S1','S2','S3','S4']},
 ];
 
+// Beside-photo frame sizes (mm) for the layouts with r.photoShape (H3, H4,
+// F2, S3) — 'full' scale for a full-page layout, 'half' for a half-page one.
+// The text beside the photo always takes the remaining width (flex:1 on its
+// column), so these are the only numbers that change when the shape switch
+// is used.
+const BESIDE_PHOTO_DIMS = {
+  full: {portrait:{w:52,h:78}, square:{w:60,h:60}, landscape:{w:80,h:53}},
+  half: {portrait:{w:34,h:51}, square:{w:38,h:38}, landscape:{w:46,h:31}},
+};
+function besidePhotoDims(r, scale){
+  const shape = (r && r.photoShape) || 'portrait';
+  const table = BESIDE_PHOTO_DIMS[scale] || BESIDE_PHOTO_DIMS.full;
+  return table[shape] || table.portrait;
+}
+// Sensible starting values for the new switches, keyed by layout id — only
+// used the first time a recipe lands on that layout (r.photoShape/
+// r.ingredientColumns stay null until then, same "null means use the
+// layout's own default" pattern as the colour system's colorAuto). See
+// effPhotoShape/effIngredientColumns below for how these are read.
+const LAYOUT_SWITCH_DEFAULTS = {
+  H2:{ingredientColumns:2},
+  H3:{photoShape:'square', ingredientColumns:1},
+  H4:{photoShape:'portrait'},
+  F1:{ingredientColumns:2},
+  F2:{photoShape:'portrait', ingredientColumns:1},
+  F7:{ingredientColumns:2},
+  S1:{ingredientColumns:2},
+  S3:{photoShape:'portrait', ingredientColumns:1},
+};
+function layoutSwitchDefaults(layoutId){ return LAYOUT_SWITCH_DEFAULTS[layoutId] || {}; }
+function effPhotoShape(r){
+  const def = layoutDef(r.layout);
+  if(!def.hasPhotoShape) return null;
+  return r.photoShape || layoutSwitchDefaults(r.layout).photoShape || 'portrait';
+}
+function effIngredientColumns(r){
+  const def = layoutDef(r.layout);
+  if(!def.hasIngCols) return 1;
+  return r.ingredientColumns || layoutSwitchDefaults(r.layout).ingredientColumns || 1;
+}
+// How many physical pages this recipe's own layout takes — a plain
+// def.pages for every layout except S2, whose page count depends on how
+// many parts this particular recipe actually splits into (see
+// splitRecipeIntoParts) — at least 1, so a recipe with no detected parts
+// still gets a single page rather than none.
+function layoutPageCount(r){
+  const def = layoutDef(r.layout);
+  if(def.dynamicPages) return Math.max(1, splitRecipeIntoParts(r).length);
+  return def.pages;
+}
+
 // Every old LAYOUT_DEFS id (round-11-Dec's 22-layout set) mapped to the
-// nearest new one, exactly per Mash's own mapping, so an existing book keeps
-// rendering sensibly the moment it's opened in this version — never a blank
-// or broken page. Old side-image layouts keep their side as the new shared
-// r.layoutFlip (right-side old ids -> flip:true); nothing else carries over
-// (the old per-layout image-shape distinctions like "square" or "large" have
-// no equivalent here — Photo beside/Photo on top each have one fixed size).
+// 7-layout set it was replaced by on 12 Dec, exactly as before — kept so a
+// book that's skipped straight from the very old set still migrates
+// correctly; LAYOUT7_TO_V2 (below) then carries it the rest of the way onto
+// the current 15-layout set.
 const OLD_LAYOUT_TO_NEW = {
   'half-plain':'two-on-page', 'half-split':'two-on-page', 'half-left':'two-on-page', 'half-right':'two-on-page',
   'half-left-square':'two-on-page', 'half-right-square':'two-on-page', 'half-top-landscape':'two-on-page',
@@ -4516,17 +4699,31 @@ const OLD_LAYOUT_TO_NEW = {
   'top-left-2col':'photo-beside', 'top-right-2col':'photo-beside',
 };
 const OLD_LAYOUT_FLIP_RIGHT = new Set(['top-right','top-right-large','top-right-2col','half-right','half-right-square']);
+// Every 7-layout-set id (round, 12 Dec) mapped onto the new 15, exactly per
+// Mash's own mapping. A recipe on the old "photo-spread" (full-bleed dish
+// photo) loses that photo's own full-bleed page — full-page recipe photos
+// are gone this round — and becomes F1, per her own instruction; the dish
+// photo itself stays saved on the recipe (nothing is deleted), she just
+// needs to pick a photo layout for it herself if she wants it shown again.
+const LAYOUT7_TO_V2 = {
+  'photo-beside':'F2', 'photo-top':'F1', 'no-photo':'F6', 'two-on-page':'H1',
+  'photo-spread':'F1', 'recipe-parts':'S2', 'handwritten':'S4',
+};
 // Call once per recipe object right after it's loaded (ftLoadBook, CSV
-// import, project-file load) — mutates `rec.layout` in place to a new id,
-// and sets rec.layoutFlip when the old id's own side implied one, but only
-// ever on an old id: a layout id already in LAYOUT_DEFS (or null/unset, left
-// for autoLayoutFor to resolve) passes straight through untouched.
+// import, project-file load) — mutates `rec.layout` in place to a current
+// (v2) id, and sets rec.layoutFlip when an old right-side id implied one,
+// but only ever on an old id: a layout id already in LAYOUT_DEFS (or
+// null/unset, left for autoLayoutFor to resolve) passes straight through
+// untouched. Chains through both migration tiers (22-layout -> 7-layout ->
+// v2) so a book that's skipped several rounds still lands correctly.
 function migrateLayoutId(rec){
-  const oldId = rec.layout;
-  if(!oldId || LAYOUT_DEFS.some(l=>l.id===oldId)) return;
-  const mapped = OLD_LAYOUT_TO_NEW[oldId] || DEFAULT_LAYOUT;
-  if(rec.layoutFlip==null && OLD_LAYOUT_FLIP_RIGHT.has(oldId)) rec.layoutFlip = true;
-  rec.layout = mapped;
+  let id = rec.layout;
+  if(!id || LAYOUT_DEFS.some(l=>l.id===id)) return;
+  if(OLD_LAYOUT_TO_NEW[id]){
+    if(rec.layoutFlip==null && OLD_LAYOUT_FLIP_RIGHT.has(id)) rec.layoutFlip = true;
+    id = OLD_LAYOUT_TO_NEW[id];
+  }
+  rec.layout = LAYOUT7_TO_V2[id] || DEFAULT_LAYOUT;
 }
 
 // Shared by ftLoadBook (the Tableau host bridge) AND "Load project" (a
@@ -4542,7 +4739,11 @@ function normalizeLoadedRecipe(r){
     // still tell "never set" apart from "explicitly false" and infer it from
     // an old right-side layout id (e.g. 'top-right') — normalized to a real
     // boolean right after migration runs.
-    layoutFlip:null, partPhotos:[], handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:''
+    layoutFlip:null, partPhotos:[], handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:'',
+    // photoShape/ingredientColumns start out null ("use this layout's own
+    // default" — see effPhotoShape/effIngredientColumns) rather than being
+    // backfilled eagerly, same pattern as the colour system's colorAuto.
+    photoShape:null, ingredientColumns:null,
   }, r);
   migrateLayoutId(rec);
   rec.layoutFlip = !!rec.layoutFlip;
@@ -4567,56 +4768,15 @@ function ldLines(x,y,w,h,count){
   return out;
 }
 
-// Small schematic "what this looks like" diagram for one layout — used only
-// for the drawer's own "Page layout" trigger button thumb now (the picker
-// modal itself shows real mini renders instead, per Mash's spec). Driven
-// directly off def.type, one shape per new layout, rather than the old
-// generic side/topImage/splitBelow fields the 22-layout system used (those
-// no longer exist on LAYOUT_DEFS). Not a pixel-accurate mockup — just enough
-// to spot the shape at a glance.
-function layoutDiagramSvg(def){
-  if(def.type==='photo-spread' || def.type==='handwritten'){
-    const pw=24, ph=36, gap=3, W=pw*2+gap, H=ph;
-    return `<svg viewBox="0 0 ${W} ${H}" class="layout-diagram" aria-hidden="true">
-      <rect x="0" y="0" width="${pw}" height="${ph}" rx="2" class="ld-photo"/>
-      <rect x="${pw+gap}" y="0" width="${pw}" height="${ph}" rx="2" class="ld-page"/>
-      ${ldLines(pw+gap+3, 4, pw-6, ph-8, 4)}
-    </svg>`;
-  }
-  const W=56, H=76, pad=4;
-  const cx=pad, cy=pad, cw=W-pad*2, ch=H-pad*2;
-  let body = `<rect x="0" y="0" width="${W}" height="${H}" rx="3" class="ld-page"/>`;
-  if(def.type==='photo-beside'){
-    const imgW = cw*0.42, topH = ch*0.52;
-    body += `<rect x="${cx}" y="${cy}" width="${imgW}" height="${topH}" rx="2" class="ld-photo"/>`;
-    body += ldLines(cx+imgW+3, cy, cw-imgW-3, topH, 3);
-    body += ldLines(cx, cy+topH+3, cw, ch-topH-3, 4);
-  } else if(def.type==='photo-top'){
-    const imgH = ch*0.36;
-    body += `<rect x="${cx}" y="${cy}" width="${cw}" height="${imgH}" rx="2" class="ld-photo"/>`;
-    const ingW = cw*0.33, midY = cy+imgH+3, midH = ch-imgH-3;
-    body += ldLines(cx, midY, ingW, midH, 3);
-    body += ldLines(cx+ingW+3, midY, cw-ingW-3, midH, 4);
-  } else if(def.type==='recipe-parts'){
-    const sq = ch*0.26;
-    body += `<rect x="${cx}" y="${cy}" width="${sq}" height="${sq}" rx="1" class="ld-photo"/>`;
-    body += ldLines(cx+sq+3, cy, cw-sq-3, sq, 2);
-    body += ldLines(cx, cy+sq+4, cw, ch*0.3, 3);
-    body += ldLines(cx, cy+sq+ch*0.34+6, cw, ch*0.3, 3);
-  } else if(def.type==='two-on-page'){
-    const halfH = (ch-3)/2, imgW = cw*0.32;
-    body += `<rect x="${cx}" y="${cy}" width="${imgW}" height="${halfH*0.8}" rx="1" class="ld-photo"/>`;
-    body += ldLines(cx+imgW+3, cy, cw-imgW-3, halfH*0.8, 2);
-    body += `<line x1="${cx}" y1="${cy+halfH+1.5}" x2="${cx+cw}" y2="${cy+halfH+1.5}" class="ld-line" stroke-dasharray="2,1"/>`;
-    body += ldLines(cx, cy+halfH+5, cw, halfH-5, 2);
-  } else {
-    // no-photo: ingredients in two columns, method below.
-    const halfW = (cw-3)/2, ingH = ch*0.4;
-    body += ldLines(cx, cy, halfW, ingH, 3);
-    body += ldLines(cx+halfW+3, cy, halfW, ingH, 3);
-    body += ldLines(cx, cy+ingH+3, cw, ch-ingH-3, 4);
-  }
-  return `<svg viewBox="0 0 ${W} ${H}" class="layout-diagram" aria-hidden="true">${body}</svg>`;
+// Round, 22 Dec ("layouts v2"): the drawer's own "Page layout" trigger
+// button thumb now shows a tiny REAL mini-render of this recipe (same idea
+// as the picker's own tiles, just much smaller) instead of a schematic
+// diagram — with 15 templates now, a real render stays accurate without
+// needing a hand-drawn shape kept in sync with every one of them.
+function layoutTriggerThumbHtml(layoutId, draft, c, bandText){
+  const rawHtml = renderRecipePages(draft, layoutId, 1, c, bandText);
+  const firstPage = rawHtml.split(/(?=<div class="sheet-wrap">)/).filter(s=>s.trim())[0] || rawHtml;
+  return `<span class="mini-preview-outer lpt-mini" style="--mp-scale:0.047;">${miniPreviewWrapRaw(firstPage, c)}</span>`;
 }
 
 /* ---------------------------- book compilation ---------------------------- */
@@ -4651,13 +4811,13 @@ let _overflowMeasureCache = {key:null, result:null};
 function overflowMeasureSignature(recipes){
   const s = state.settings;
   return JSON.stringify({
-    recipes: recipes.map(r=>({id:r.id, layout:r.layout, flip:!!r.layoutFlip, ing:r.ingredients, meth:r.method, serves:r.serves, message:r.message, contributor:r.contributor, recipeImage: !!r.recipeImage, guestImage: !!r.guestImage, partPhotos:(r.partPhotos||[]).map(p=>!!(p&&p.image)), handwrittenImage: !!r.handwrittenImage, handwrittenTitle:r.handwrittenTitle, labelIngredients:r.labelIngredients, labelMethod:r.labelMethod, labelServes:r.labelServes, labelWithLove:r.labelWithLove})),
+    recipes: recipes.map(r=>({id:r.id, layout:r.layout, flip:!!r.layoutFlip, photoShape:r.photoShape, ingCols:r.ingredientColumns, ing:r.ingredients, meth:r.method, serves:r.serves, message:r.message, contributor:r.contributor, recipeImage: !!r.recipeImage, guestImage: !!r.guestImage, partPhotos:(r.partPhotos||[]).map(p=>!!(p&&p.image)), handwrittenImage: !!r.handwrittenImage, handwrittenTitle:r.handwrittenTitle, labelIngredients:r.labelIngredients, labelMethod:r.labelMethod, labelServes:r.labelServes, labelWithLove:r.labelWithLove})),
     fonts: s.fonts, sizes: s.sizes, recipeBandHeight: s.recipeBandHeight,
     labelIngredients: s.labelIngredients, labelMethod: s.labelMethod, labelServes: s.labelServes, labelWithLove: s.labelWithLove
   });
 }
 function measureOverflowNeeds(){
-  const candidates = state.recipes.filter(r=>layoutDef(r.layout).type!=='two-on-page');
+  const candidates = state.recipes.filter(r=>layoutDef(r.layout).group!=='half');
   if(!candidates.length) return {};
   const sig = overflowMeasureSignature(candidates);
   if(_overflowMeasureCache.key === sig) return _overflowMeasureCache.result;
@@ -5036,11 +5196,14 @@ function compileBook(){
 
       const def = layoutDef(r.layout);
 
-      if(def.type==='two-on-page'){
+      // Round, 22 Dec ("layouts v2"): any two half-page recipes pair up to
+      // share a page now, whichever of H1-H4 each is on — see
+      // renderTwoOnPage, which renders each half according to its own code.
+      if(def.group==='half'){
         let partner = null;
         for(let j=idx+1;j<recipesInCat.length;j++){
           const cand = recipesInCat[j];
-          if(layoutDef(cand.layout).type==='two-on-page' && !pairedIds.has(cand.id)){ partner = cand; break; }
+          if(layoutDef(cand.layout).group==='half' && !pairedIds.has(cand.id)){ partner = cand; break; }
         }
         if(partner) pairedIds.add(partner.id);
         else soloTwoOnPageIds.push(r.id);
@@ -5053,12 +5216,18 @@ function compileBook(){
         return;
       }
 
-      const continues = !!overflowNeeds[r.id];
-      const flowItem = {type:'recipe', recipe:r, layout:def.id, startFolio:folio, pages:def.pages};
-      if(continues) flowItem.continuesFolio = folio + def.pages;
+      // Round, 22 Dec: S1/S3 always get their second (continuation) page —
+      // they're the deliberate "I know this is long" choice — rather than
+      // only when content is measured to overflow; S2's own page count is
+      // dynamic (one page per detected part, see layoutPageCount). Every
+      // other layout keeps the original measured-overflow behaviour.
+      const pages = layoutPageCount(r);
+      const continues = def.forceContinuation || !!overflowNeeds[r.id];
+      const flowItem = {type:'recipe', recipe:r, layout:def.id, startFolio:folio, pages};
+      if(continues) flowItem.continuesFolio = folio + pages;
       flow.push(flowItem);
       tocEntries.push({type:'recipe', label:titleCaseForContents(r.name), folio});
-      folio += def.pages + (continues ? 1 : 0);
+      folio += pages + (continues ? 1 : 0);
       pushInsertsAfter(r.id);
     });
   });
@@ -5421,26 +5590,49 @@ function getPhotoDpi(src, rw, rh, zoom, onReady){
   img.src = src;
   return null;
 }
-// The "Big photo spread" layout's own sharpness gate (round, 2026-12-12):
-// only selectable once the dish photo would print sharp at full A4 with
-// bleed — Mash's own figures (>=200dpi, ~1650x2350px after cropping) reduce
-// to exactly the same cover-fit dpi math as getPhotoDpi above, just against
-// the full page frame (210x297mm) instead of a small inline photo frame.
-// Returns true (never blocks) while the image is still loading — onReady,
-// when given, re-renders whatever's showing once the real answer is known.
-function photoSpreadDpiOk(r, onReady){
-  if(!r.recipeImage) return false;
-  const dpi = getPhotoDpi(r.recipeImage, 210, 297, imgZoom(r.recipeImagePosition), onReady);
-  return dpi==null ? true : dpi >= 200;
+// Round, 22 Dec ("layouts v2"), Part 4: which frame (mm) a given layout
+// prints its MAIN photo at, for the >=150dpi gate — only the five
+// large-photo layouts (F1/F3/F4/F7/S1, `largePhoto:true`) are gated at all;
+// a recipe's photo in a small/medium "beside" frame (H3/H4/F2/S3 — see
+// besidePhotoDims) is never blocked, since 150dpi there takes a far smaller
+// source image than it does at full width. Kept in sync with the actual
+// frame sizes renderRecipePages uses for each of these types.
+function largePhotoFrameMm(layoutId){
+  const def = layoutDef(layoutId);
+  if(!def.largePhoto) return null;
+  if(def.type==='f1-top-stacked') return {w:182, h:92};
+  if(def.type==='f3-tall') return {w:70, h:220};
+  if(def.type==='f4-top-sidebar') return {w:182, h:80};
+  if(def.type==='f7-bottom') return {w:182, h:80};
+  return null;
 }
+// Part 4.3: Auto must never choose a large-photo layout for a photo that
+// would print below 150dpi there. Also used by the layout picker (to dim a
+// tile whose photo wouldn't print sharp there) and the drawer's own
+// per-recipe warning. Returns true (never blocks) for a layout with no
+// large-photo frame, a recipe with no photo yet, or while the image is
+// still loading — onReady, when given, re-renders once the real answer is
+// known, same pattern as getPhotoDpi itself.
+function layoutPhotoDpiOk(r, layoutId, onReady){
+  const frame = largePhotoFrameMm(layoutId);
+  if(!frame || !r.recipeImage) return true;
+  const dpi = getPhotoDpi(r.recipeImage, frame.w, frame.h, imgZoom(r.recipeImagePosition), onReady);
+  return dpi==null ? true : dpi >= 150;
+}
+// Part 4.1-4.2: the pre-print checklist's own sweep — checks EVERY recipe's
+// own photo against whatever frame its OWN chosen layout actually uses
+// (the large frame for a large-photo layout, the smaller "beside" frame for
+// H3/H4/F2/S3), plus the guest photo against its fixed small circle frame,
+// same as before.
 function checkLowResPhotos(onReady){
   const matches=[];
   state.recipes.forEach(r=>{
     let soft = false;
     if(r.recipeImage){
       const def = layoutDef(r.layout);
-      if(def.imgW && def.imgH){
-        const dpi = getPhotoDpi(r.recipeImage, def.imgW, def.imgH, imgZoom(r.recipeImagePosition), onReady);
+      const frame = def.largePhoto ? largePhotoFrameMm(r.layout) : (def.hasPhotoShape ? besidePhotoDims(r, def.group==='half'?'half':'full') : null);
+      if(frame){
+        const dpi = getPhotoDpi(r.recipeImage, frame.w, frame.h, imgZoom(r.recipeImagePosition), onReady);
         if(dpi!=null && dpi<150) soft = true;
       }
     }
@@ -5449,6 +5641,24 @@ function checkLowResPhotos(onReady){
       if(dpi!=null && dpi<150) soft = true;
     }
     if(soft) matches.push(r.id);
+  });
+  return matches;
+}
+// Part 3.6: every recipe compileBook auto-upgraded to a bigger page because
+// its CHOSEN layout overflowed (half -> full, full -> its own 2-page
+// continuation) — distinct from a recipe deliberately put on an S1/S2/S3/S4
+// template to begin with. Re-runs compileBook() itself (same signature as
+// every other pre-print check here) — not the cheapest check in this list,
+// but this one's the only way to know it honestly, since the "moved up a
+// size" decision only exists inside compileBook's own flow.
+function checkMovedUpASize(){
+  const compiled = compileBook();
+  const matches = [];
+  (compiled.flow||[]).forEach(item=>{
+    if(item.type!=='recipe' || !item.continuesFolio) return;
+    const def = layoutDef(item.layout);
+    if(def.forceContinuation || def.dynamicPages) return; // chosen as 2 pages on purpose
+    matches.push(item.recipe.id);
   });
   return matches;
 }
@@ -5463,6 +5673,7 @@ const PREPRINT_CHECK_DEFS = [
   {id:'greeting', zero:'No greetings found where a name should be.', text:n=>`${n} recipe${n===1?'':'s'} ${n===1?'has':'have'} something like a greeting in the contributor's name.`, run:checkGreetingInName},
   {id:'lowResPhotos', zero:'All photos look sharp enough to print.', text:n=>`${n} recipe${n===1?'':'s'} ${n===1?'has':'have'} a photo that may look soft or blurry when printed.`, run:checkLowResPhotos, async:true},
   {id:'dupNames', zero:'No recipe names are repeated.', text:n=>`${n} recipe${n===1?'':'s'} share${n===1?'s':''} the same name as another.`, run:checkDuplicateNames},
+  {id:'movedUpASize', zero:'No recipe needed a bigger page than its chosen layout.', text:n=>`${n} recipe${n===1?'':'s'} ${n===1?'was':'were'} too long for the layout picked, so it moved to a bigger page — worth a quick look.`, run:checkMovedUpASize},
 ];
 function computePreprintChecks(onReady){
   return PREPRINT_CHECK_DEFS.map(def=>{
@@ -6189,7 +6400,7 @@ const SAMPLE_RECIPE = {
   contributor:'Margot',
   guestImage:null,
   recipeImage:ASSET_BASE+'sample-recipe-photo.jpg',
-  layout:'photo-beside'
+  layout:'F2'
 };
 
 /* mini-preview scaffolding: wraps a page's inner html at true size (210x297mm)
@@ -6276,7 +6487,7 @@ function refreshDesignPreviews(){
   const cont = document.getElementById('contentsMiniPreview');
   if(cont) cont.innerHTML = miniPreviewWrap(contentsPageHtml(c, SAMPLE_TOC_CHUNK, true, contentsStripForPage(0)), c);
   const rec = document.getElementById('recipeMiniPreview');
-  if(rec) rec.innerHTML = miniPreviewWrapRaw(renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'no-photo', 1, c, bandText), c);
+  if(rec) rec.innerHTML = miniPreviewWrapRaw(renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'F6', 1, c, bandText), c);
   const div = document.getElementById('dividerMiniPreview');
   if(div) div.innerHTML = miniPreviewWrap(dividerPageHtml(c, ROLE_PREVIEW_TEXT.categoryDivider, {image: SAMPLE_DIVIDER_IMAGE}), c);
   positionCover1NameSub();
@@ -8308,7 +8519,7 @@ function renderSampleRecipeForPairing(key, c, bandText){
   let html = '', varsStyle = '';
   try{
     applyFontPairing(key);
-    html = renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'no-photo', 1, c, bandText);
+    html = renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'F6', 1, c, bandText);
     varsStyle = `${fontVarsStyle()} ${sizeVarsStyle()}`;
   } finally {
     s.fonts = savedFonts; s.sizes = savedSizes; s.fontPairing = savedPairing;
@@ -8478,7 +8689,7 @@ function renderRecipes(body, actions){
         <td>${r.recipeImage ? `<img class="thumb" src="${r.recipeImage}">` : `<div class="thumb empty">no photo</div>`}</td>
         <td><b>${escapeHtml(r.name)}</b>${missing?` <span class="badge warn">check content</span>`:''}</td>
         <td>${escapeHtml(r.contributor||'—')}</td>
-        <td><span class="badge ${def.pages===2?'spread':'standard'}">${def.short}</span></td>
+        <td><span class="badge ${def.group==='two'?'spread':'standard'}">${def.short}</span></td>
         <td>${r.guestImage ? '<span class="badge ok">guest photo ✓</span>' : ''}</td>
         <td style="white-space:nowrap;">
           <button class="icon-btn" data-move="up" data-id="${r.id}" title="Move up within ${escapeHtml(cat)}" ${atTop?'disabled':''}>↑</button>
@@ -8630,6 +8841,7 @@ function openRecipeDrawer(id){
   const r = isNew ? {
     id: isHosted() ? window.FT_HOST.newId() : uid(), category: state.settings.categories[0]||'Miscellaneous', name:'', contributor:'',
     ingredients:[], method:[], message:'', serves:'', recipeImage:null, guestImage:null, layout:DEFAULT_LAYOUT, layoutFlip:false,
+    photoShape:null, ingredientColumns:null,
     labelIngredients:'', labelMethod:'', labelServes:'', labelWithLove:'',
     partPhotos:[], handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:''
   } : (()=>{ const found = state.recipes.find(x=>x.id===id); if(found && !Array.isArray(found.partPhotos)) found.partPhotos=[]; return found; })();
@@ -8645,89 +8857,145 @@ function openRecipeDrawer(id){
 
       <div class="drawer-split">
         <div class="drawer-fields">
-          <div class="field"><label>Recipe name</label><input type="text" id="dName" value="${escapeHtml(r.name)}"></div>
-          <div class="grid-2">
-            <div class="field"><label>Category</label>
-              <select id="dCategory">${categorySelectOptionsHtml(r.category)}</select>
-            </div>
-            <div class="field"><label>Contributor name</label><input type="text" id="dContributor" value="${escapeHtml(r.contributor)}" placeholder="e.g. Tannie Marlene"></div>
-          </div>
-
-          <div class="field"><label>Ingredients (one per line)</label><textarea id="dIngredients" style="min-height:130px;">${escapeHtml(r.ingredients.join('\n'))}</textarea></div>
-          <div class="field"><label>Method (one step per line)</label><textarea id="dMethod" style="min-height:150px;">${escapeHtml(r.method.join('\n'))}</textarea></div>
-          <div class="field"><label>Serves</label>
-            <select id="dServes" required>
-              <option value="" disabled ${!r.serves?'selected':''}>Choose one&hellip;</option>
-              ${SERVES_OPTIONS.map(v=>`<option value="${v}" ${servesNumberPart(r.serves)===v?'selected':''}>${v}</option>`).join('')}
-            </select>
-          </div>
-
-          <div class="field" style="margin-top:6px;">
-            <label>Custom wording for this recipe (optional)</label>
-            <span class="hint" style="display:block; margin-bottom:10px;">Leave any of these blank to use the book-wide word set on the Design page. Handy for a book mixing languages — e.g. set these to "Bestanddele" / "Metode" / "Bedien" / "met liefde" on your Afrikaans recipes, and leave them blank on the English ones.</span>
-            <div class="grid-4">
-              <div class="field"><label>Word for "Ingredients"</label><input type="text" id="dLabelIngredients" value="${escapeHtml(r.labelIngredients||'')}" placeholder="${escapeHtml(state.settings.labelIngredients||'Ingredients')}"></div>
-              <div class="field"><label>Word for "Method"</label><input type="text" id="dLabelMethod" value="${escapeHtml(r.labelMethod||'')}" placeholder="${escapeHtml(state.settings.labelMethod||'Method')}"></div>
-              <div class="field"><label>Word for "Serves"</label><input type="text" id="dLabelServes" value="${escapeHtml(r.labelServes||'')}" placeholder="${escapeHtml(state.settings.labelServes||'Serves')}"></div>
-              <div class="field"><label>Phrase for "with love"</label><input type="text" id="dLabelWithLove" value="${escapeHtml(r.labelWithLove||'')}" placeholder="${escapeHtml(state.settings.labelWithLove||'with love')}"></div>
-            </div>
-          </div>
-
-          <div class="field"><label>Special message to bride</label><textarea id="dMessage" style="min-height:70px;">${escapeHtml(r.message)}</textarea></div>
-
-          <div class="grid-2">
-            <div class="field"><label>Recipe photo</label>
-              <div class="upload-tile" id="rImgTile">
-                ${r.recipeImage?`<img src="${r.recipeImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}`:`<span>Click or drop a photo</span>`}
-                <input type="file" accept="image/*" id="rImgInput">
+          <div class="edit-sections" id="editSections">
+            <section class="edit-section" data-section="A">
+              <button type="button" class="edit-section-head" data-section-toggle="A">
+                <span class="edit-section-title">A. The recipe</span>
+                <span class="edit-section-summary" data-section-summary="A"></span>
+                <span class="edit-section-chevron">&rsaquo;</span>
+              </button>
+              <div class="edit-section-body" data-section-body="A">
+                <div class="field"><label>Recipe name</label><input type="text" id="dName" value="${escapeHtml(r.name)}"></div>
+                <div class="grid-2">
+                  <div class="field"><label>Category</label>
+                    <select id="dCategory">${categorySelectOptionsHtml(r.category)}</select>
+                  </div>
+                  <div class="field"><label>Contributor name</label><input type="text" id="dContributor" value="${escapeHtml(r.contributor)}" placeholder="e.g. Tannie Marlene"></div>
+                </div>
+                <div class="field"><label>Ingredients (one per line)</label><textarea id="dIngredients" style="min-height:130px;">${escapeHtml(r.ingredients.join('\n'))}</textarea></div>
+                <div class="field"><label>Method (one step per line)</label><textarea id="dMethod" style="min-height:150px;">${escapeHtml(r.method.join('\n'))}</textarea></div>
+                <div class="field"><label>Serves</label>
+                  <select id="dServes" required>
+                    <option value="" disabled ${!r.serves?'selected':''}>Choose one&hellip;</option>
+                    ${SERVES_OPTIONS.map(v=>`<option value="${v}" ${servesNumberPart(r.serves)===v?'selected':''}>${v}</option>`).join('')}
+                  </select>
+                </div>
               </div>
-              <button type="button" class="btn secondary small" id="btnAiPrompt" style="margin-top:6px;">✨ Generate AI photo prompt</button>
-              <span class="hint" style="display:block; margin-top:4px;">No dish photo yet? Build a detailed prompt from this recipe to paste into an AI image tool (ChatGPT, Midjourney, etc.), then upload whatever it creates above.</span>
-            </div>
-            <div class="field"><label>Photo of guest & bride</label>
-              <div class="upload-tile" id="gImgTile">
-                ${r.guestImage?`<img src="${r.guestImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}`:`<span>Click or drop a photo</span>`}
-                <input type="file" accept="image/*" id="gImgInput">
+            </section>
+
+            <section class="edit-section" data-section="B">
+              <button type="button" class="edit-section-head" data-section-toggle="B">
+                <span class="edit-section-title">B. Wording and message</span>
+                <span class="edit-section-summary" data-section-summary="B"></span>
+                <span class="edit-section-chevron">&rsaquo;</span>
+              </button>
+              <div class="edit-section-body" data-section-body="B">
+                <div class="field"><label>Special message to bride</label><textarea id="dMessage" style="min-height:70px;">${escapeHtml(r.message)}</textarea></div>
+                <div class="field" style="margin-top:6px;">
+                  <label>Custom wording for this recipe (optional)</label>
+                  <span class="hint" style="display:block; margin-bottom:10px;">Leave any of these blank to use the book-wide word set on the Design page. Handy for a book mixing languages — e.g. set these to "Bestanddele" / "Metode" / "Bedien" / "met liefde" on your Afrikaans recipes, and leave them blank on the English ones.</span>
+                  <div class="grid-4">
+                    <div class="field"><label>Word for "Ingredients"</label><input type="text" id="dLabelIngredients" value="${escapeHtml(r.labelIngredients||'')}" placeholder="${escapeHtml(state.settings.labelIngredients||'Ingredients')}"></div>
+                    <div class="field"><label>Word for "Method"</label><input type="text" id="dLabelMethod" value="${escapeHtml(r.labelMethod||'')}" placeholder="${escapeHtml(state.settings.labelMethod||'Method')}"></div>
+                    <div class="field"><label>Word for "Serves"</label><input type="text" id="dLabelServes" value="${escapeHtml(r.labelServes||'')}" placeholder="${escapeHtml(state.settings.labelServes||'Serves')}"></div>
+                    <div class="field"><label>Phrase for "with love"</label><input type="text" id="dLabelWithLove" value="${escapeHtml(r.labelWithLove||'')}" placeholder="${escapeHtml(state.settings.labelWithLove||'with love')}"></div>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            </section>
 
-          <div class="field">
-            <label>Page layout</label>
-            <input type="hidden" id="dLayout" value="${r.layout}">
-            <button type="button" class="layout-picker-trigger" id="dLayoutTrigger">
-              <span class="lpt-thumb" id="dLayoutTriggerThumb">${layoutDiagramSvg(layoutDef(r.layout))}</span>
-              <span class="lpt-text">
-                <span class="lpt-label" id="dLayoutTriggerLabel">${escapeHtml(layoutDef(r.layout).short)}</span>
-                <span class="lpt-change">Change layout &rsaquo;</span>
-              </span>
-            </button>
-            <span class="note">Pick whichever fits this recipe's length and whether you have a dish photo — change it any time. A layout with an image needs a recipe photo uploaded above to show anything but a soft placeholder. "Two short recipes on a page" works best for genuinely short recipes — it'll automatically pair with another short recipe in the same category, or sit alone with room to spare below it if none fits. Long recipes continue onto an extra page automatically, whatever layout they're on.</span>
-          </div>
+            <section class="edit-section" data-section="C">
+              <button type="button" class="edit-section-head" data-section-toggle="C">
+                <span class="edit-section-title">C. Photos and layout</span>
+                <span class="edit-section-summary" data-section-summary="C"></span>
+                <span class="edit-section-chevron">&rsaquo;</span>
+              </button>
+              <div class="edit-section-body" data-section-body="C">
+                <div class="grid-2">
+                  <div class="field"><label>Recipe photo</label>
+                    <div class="upload-tile" id="rImgTile">
+                      ${r.recipeImage?`<img src="${r.recipeImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}`:`<span>Click or drop a photo</span>`}
+                      <input type="file" accept="image/*" id="rImgInput">
+                    </div>
+                    <button type="button" class="link-btn" id="btnAiPrompt" style="display:block; margin-top:6px; font-size:12px;">No photo? Get an AI photo prompt</button>
+                  </div>
+                  <div class="field"><label>Photo of guest &amp; bride</label>
+                    <div class="upload-tile" id="gImgTile">
+                      ${r.guestImage?`<img src="${r.guestImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}`:`<span>Click or drop a photo</span>`}
+                      <input type="file" accept="image/*" id="gImgInput">
+                    </div>
+                  </div>
+                </div>
 
-          <div class="field" id="dFlipField" style="display:none;">
-            <label class="toggle-row" style="display:flex; align-items:center; gap:8px; font-weight:400;">
-              <input type="checkbox" id="dLayoutFlip" ${r.layoutFlip?'checked':''}>
-              <span>Flip — show the photo on the other side</span>
-            </label>
-          </div>
+                <div class="field" style="margin-top:10px;">
+                  <label>Page layout</label>
+                  <input type="hidden" id="dLayout" value="${r.layout}">
+                  <button type="button" class="layout-picker-trigger" id="dLayoutTrigger">
+                    <span class="lpt-thumb" id="dLayoutTriggerThumb"></span>
+                    <span class="lpt-text">
+                      <span class="lpt-label" id="dLayoutTriggerLabel">${escapeHtml(layoutDef(r.layout).short)}</span>
+                      <span class="lpt-change">Change layout &rsaquo;</span>
+                    </span>
+                  </button>
+                  <span class="note">Auto picks the best fit. Choose one yourself to override it.</span>
+                </div>
 
-          <div class="field" id="dPartPhotosField" style="display:none;">
-            <label>Photos for each part (optional)</label>
-            <span class="hint" style="display:block; margin-bottom:8px;">Shown beside each part's own heading — leave any blank to show that part with no photo.</span>
-            <div class="grid-2" id="dPartPhotosGrid"></div>
-          </div>
+                <div class="field" id="dFlipField" style="display:none;">
+                  <label>Photo side</label>
+                  <input type="hidden" id="dLayoutFlip" value="${r.layoutFlip?'true':'false'}">
+                  <div class="choice-btns" id="dFlipGroup">
+                    <button type="button" class="choice-btn" data-flip="false">&#9664; Left</button>
+                    <button type="button" class="choice-btn" data-flip="true">Right &#9654;</button>
+                  </div>
+                </div>
 
-          <div class="field">
-            <label>Handwritten recipe card</label>
-            <span class="hint" style="display:block; margin-bottom:8px;">A photo of the original handwritten card, if you have one — upload it even before picking a layout; if you add one, we'll suggest the "Handwritten original" layout.</span>
-            <div class="upload-tile" id="hwImgTile">
-              ${r.handwrittenImage?`<img src="${r.handwrittenImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}`:`<span>Click or drop a photo</span>`}
-              <input type="file" accept="image/*" id="hwImgInput">
-            </div>
-            <div class="field" style="margin-top:8px;"><label>Card title</label><input type="text" id="dHandwrittenTitle" value="${escapeHtml(r.handwrittenTitle||'')}" placeholder="Ouma&rsquo;s Recipe"></div>
-          </div>
+                <div class="field" id="dPhotoShapeField" style="display:none;">
+                  <label>Photo shape</label>
+                  <input type="hidden" id="dPhotoShape" value="${r.photoShape||''}">
+                  <div class="choice-btns" id="dPhotoShapeGroup">
+                    <button type="button" class="choice-btn" data-shape="portrait">&#9646; Portrait</button>
+                    <button type="button" class="choice-btn" data-shape="square">&#9632; Square</button>
+                    <button type="button" class="choice-btn" data-shape="landscape">&#9645; Landscape</button>
+                  </div>
+                </div>
 
+                <div class="field" id="dIngColsField" style="display:none;">
+                  <label>Ingredients</label>
+                  <input type="hidden" id="dIngredientColumns" value="${r.ingredientColumns||''}">
+                  <div class="choice-btns" id="dIngColsGroup">
+                    <button type="button" class="choice-btn" data-cols="1">1 column</button>
+                    <button type="button" class="choice-btn" data-cols="2">2 columns</button>
+                  </div>
+                </div>
+
+                <div class="field" id="dPhotoDpiWarning" style="display:none;"></div>
+
+                <div class="field" id="dPartPhotosField" style="display:none;">
+                  <label>Photos for each part (optional)</label>
+                  <span class="hint" style="display:block; margin-bottom:8px;">Shown beside each part's own heading — leave any blank to show that part with no photo.</span>
+                  <div class="grid-2" id="dPartPhotosGrid"></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="edit-section" data-section="D">
+              <button type="button" class="edit-section-head" data-section-toggle="D">
+                <span class="edit-section-title">D. Handwritten recipe card</span>
+                <span class="edit-section-summary" data-section-summary="D"></span>
+                <span class="edit-section-chevron">&rsaquo;</span>
+              </button>
+              <div class="edit-section-body" data-section-body="D">
+                <div class="field">
+                  <span class="hint" style="display:block; margin-bottom:8px;">A photo of the original handwritten card, if you have one — upload it even before picking a layout; if you add one, we'll suggest the "Handwritten original" layout.</span>
+                  <div class="upload-tile" id="hwImgTile">
+                    ${r.handwrittenImage?`<img src="${r.handwrittenImage}">${repositionButtonHtml()}${removePhotoButtonHtml()}`:`<span>Click or drop a photo</span>`}
+                    <input type="file" accept="image/*" id="hwImgInput">
+                  </div>
+                  <div class="field" style="margin-top:8px;"><label>Card title</label><input type="text" id="dHandwrittenTitle" value="${escapeHtml(r.handwrittenTitle||'')}" placeholder="Ouma&rsquo;s Recipe"></div>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
         <div class="drawer-preview" style="--mp-scale:0.38;">
           <div class="drawer-preview-pages" id="drawerRecipePreviewPages"></div>
@@ -8811,7 +9079,9 @@ function openRecipeDrawer(id){
     r.labelWithLove = document.getElementById('dLabelWithLove').value.trim();
     r.message = document.getElementById('dMessage').value.trim();
     r.layout = document.getElementById('dLayout').value;
-    r.layoutFlip = !!document.getElementById('dLayoutFlip').checked;
+    r.layoutFlip = document.getElementById('dLayoutFlip').value==='true';
+    r.photoShape = document.getElementById('dPhotoShape').value || null;
+    r.ingredientColumns = document.getElementById('dIngredientColumns').value ? parseInt(document.getElementById('dIngredientColumns').value, 10) : null;
     r.handwrittenTitle = document.getElementById('dHandwrittenTitle').value.trim();
     if(isNew) state.recipes.push(r);
     toast('Saved ✓');
@@ -8879,7 +9149,9 @@ function openRecipeDrawer(id){
       guestImage: r.guestImage,
       guestImagePosition: r.guestImagePosition,
       layout: document.getElementById('dLayout').value,
-      layoutFlip: !!document.getElementById('dLayoutFlip').checked,
+      layoutFlip: document.getElementById('dLayoutFlip').value==='true',
+      photoShape: document.getElementById('dPhotoShape').value || null,
+      ingredientColumns: document.getElementById('dIngredientColumns').value ? parseInt(document.getElementById('dIngredientColumns').value, 10) : null,
       partPhotos: r.partPhotos || [],
       handwrittenImage: r.handwrittenImage,
       handwrittenImagePosition: r.handwrittenImagePosition,
@@ -8990,13 +9262,13 @@ function openRecipeDrawer(id){
   }
   document.getElementById('drawerRecipePreviewPages').addEventListener('click', openRecipePreviewEnlarge);
   ['dName','dContributor','dMessage','dLabelIngredients','dLabelMethod','dLabelServes','dLabelWithLove'].forEach(id=>{
-    document.getElementById(id).oninput = updateDrawerPreview;
+    document.getElementById(id).oninput = ()=>{ updateDrawerPreview(); refreshSectionSummaries(); };
   });
   ['dIngredients','dMethod'].forEach(id=>{
-    document.getElementById(id).oninput = ()=>{ updateDrawerPreview(); refreshAuxLayoutFields(); };
+    document.getElementById(id).oninput = ()=>{ updateDrawerPreview(); refreshAuxLayoutFields(); refreshSectionSummaries(); };
   });
   ['dCategory','dServes'].forEach(id=>{
-    document.getElementById(id).onchange = updateDrawerPreview;
+    document.getElementById(id).onchange = ()=>{ updateDrawerPreview(); refreshSectionSummaries(); };
   });
 
   // Visual layout picker (round, 2026-12-11), replacing the old <select> —
@@ -9004,60 +9276,86 @@ function openRecipeDrawer(id){
   // (doSaveRecipe, currentDraftRecipe, currentRecipePhotoRatio) unchanged;
   // only how its value gets SET is new.
   function refreshLayoutTrigger(){
-    const def = layoutDef(document.getElementById('dLayout').value);
-    document.getElementById('dLayoutTriggerThumb').innerHTML = layoutDiagramSvg(def);
+    const layoutId = document.getElementById('dLayout').value;
+    const def = layoutDef(layoutId);
+    const c = activeColors();
+    const bandText = c.heading || contrastText(c.accentDeep || c.accent);
+    document.getElementById('dLayoutTriggerThumb').innerHTML = layoutTriggerThumbHtml(layoutId, currentDraftRecipe(), c, bandText);
     document.getElementById('dLayoutTriggerLabel').textContent = def.short;
   }
-  // Mirrors autoLayoutFor(r) (used when a recipe arrives from the host with
-  // no layout at all) but reads the drawer's own live, possibly-unsaved
-  // fields — so picking "Auto" reflects a photo just uploaded or text just
-  // typed in this session, not only what's already saved on r. A handwritten
-  // card upload takes priority over everything else, per Mash's spec ("if a
-  // handwritten card is uploaded, suggest this layout").
+  // Round, 22 Dec ("layouts v2"): mirrors autoLayoutFor(r) (used when a
+  // recipe arrives from the host with no layout at all) but reads the
+  // drawer's own live, possibly-unsaved fields — so picking "Auto" reflects
+  // a photo just uploaded or text just typed in this session, not only
+  // what's already saved on r. A handwritten card upload takes priority
+  // over everything else, then detected recipe parts, then rough length;
+  // for a recipe too long for one page, keeps the "photo on top" shape
+  // (S1) rather than switching to "beside" (S3) when that's already what's
+  // chosen AND the photo would still print sharp there — Part 4's dpi gate
+  // (see layoutPhotoDpiOk) applies here too, same as it does for Auto at
+  // load time.
   function resolveAutoLayout(){
-    if(r.handwrittenImage) return 'handwritten';
-    if(r.recipeImage) return 'photo-beside';
-    // Round, 20 Dec: mirrors autoLayoutFor()'s own message-length estimate
-    // (see its comment) — reads the drawer's live, possibly-unsaved message
-    // and contributor fields the same way the rest of this function already
-    // reads live ingredients/method.
-    const lineCount = linesOf(document.getElementById('dIngredients').value).length + linesOf(document.getElementById('dMethod').value).length
+    if(r.handwrittenImage) return 'S4';
+    const draftIngredients = linesOf(document.getElementById('dIngredients').value);
+    const draftMethod = linesOf(document.getElementById('dMethod').value);
+    if(splitRecipeIntoParts({ingredients:draftIngredients, method:draftMethod}).length > 1) return 'S2';
+    const hasPhoto = !!r.recipeImage;
+    const lineCount = draftIngredients.length + draftMethod.length
       + messageLineEstimate(document.getElementById('dMessage').value, document.getElementById('dContributor').value.trim());
-    return lineCount <= 10 ? 'two-on-page' : 'no-photo';
+    if(lineCount <= 10) return hasPhoto ? 'H3' : 'H1';
+    if(lineCount <= 24) return hasPhoto ? 'F2' : 'F6';
+    if(hasPhoto){
+      const preferTop = (document.getElementById('dLayout').value==='F1' || document.getElementById('dLayout').value==='S1');
+      if(preferTop && layoutPhotoDpiOk(r, 'F1')) return 'S1';
+      return 'S3';
+    }
+    return 'F6';
   }
   // The picker's tiles are real mini renders of the recipe being edited in
   // each candidate layout (not wireframes, per Mash's spec) — built the
   // exact same way the live drawer preview itself is (renderRecipePages +
-  // miniPreviewWrapRaw), just smaller and for every layout at once. Only
-  // "Big photo spread" can be dimmed (never disabled — still clickable),
-  // when the dish photo isn't sharp enough to print full-bleed at A4.
+  // miniPreviewWrapRaw), just smaller and for every layout at once. A
+  // large-photo layout (F1/F3/F4/F7/S1) dims on this recipe's own tile when
+  // its photo wouldn't print sharp there (never disabled — still
+  // clickable), per Part 4 of Mash's spec.
   function layoutPickerTileHtml(id, currentId, draft, c, bandText, onReady){
     const def = layoutDef(id);
-    let dimmed = false, title = def.label;
-    if(def.type==='photo-spread' && !photoSpreadDpiOk(draft, onReady)){
+    let dimmed = false, title = def.desc || def.label;
+    if(def.largePhoto && draft.recipeImage && !layoutPhotoDpiOk(draft, id, onReady)){
       dimmed = true;
-      title = 'Photo too small for a full page: it would print blurry';
+      title = 'This photo is small for this layout and may print blurry — try a smaller photo layout, like "Photo beside ingredients" or "Portrait photo, centred".';
     }
     const rawHtml = renderRecipePages(draft, id, 1, c, bandText);
     const firstPage = rawHtml.split(/(?=<div class="sheet-wrap">)/).filter(s=>s.trim())[0] || rawHtml;
     return `<button type="button" class="lp-card ${id===currentId?'active':''} ${dimmed?'dimmed':''}" data-id="${id}" title="${escapeHtml(title)}">
-      <span class="lp-card-thumb"><span class="mini-preview-outer lp-mini" style="--mp-scale:0.11;">${miniPreviewWrapRaw(firstPage, c)}</span></span>
+      <span class="lp-card-thumb"><span class="mini-preview-outer lp-mini" style="--mp-scale:0.11;">${miniPreviewWrapRaw(firstPage, c)}</span>${dimmed?'<span class="lp-card-dpi-flag" title="Photo too small for this layout">!</span>':''}</span>
       <span class="lp-card-label">${escapeHtml(def.short)}</span>
     </button>`;
   }
+  // Round, 22 Dec: the picker is now Auto plus 3 COLLAPSIBLE groups (Half
+  // page / Full page / Two pages) — the group holding the recipe's current
+  // layout opens by default, per Mash's spec; the rest start closed.
   function openLayoutPicker(currentId, onPick){
     const draft = currentDraftRecipe();
     const c = activeColors();
     const bandText = c.heading || contrastText(c.accentDeep || c.accent);
     const host = document.createElement('div');
     host.className = 'reposition-backdrop layout-picker-backdrop';
+    const currentGroupKey = (LAYOUT_GROUPS.find(g=>g.ids.includes(currentId)) || LAYOUT_GROUPS[0]).key;
+    const openGroups = new Set([currentGroupKey]);
     function renderPicker(){
       const onReady = ()=>{ if(document.body.contains(host)) renderPicker(); };
-      const groupsHtml = LAYOUT_GROUPS.map(g=>`
-        <div class="lp-group">
-          <div class="lp-group-title">${escapeHtml(g.title)}</div>
+      const groupsHtml = LAYOUT_GROUPS.map(g=>{
+        const isOpen = openGroups.has(g.key);
+        return `
+        <div class="lp-group ${isOpen?'open':''}" data-group="${g.key}">
+          <button type="button" class="lp-group-head" data-group-toggle="${g.key}">
+            <span class="lp-group-title">${escapeHtml(g.title)}</span>
+            <span class="lp-group-chevron">&rsaquo;</span>
+          </button>
           <div class="lp-group-grid">${g.ids.map(id=>layoutPickerTileHtml(id, currentId, draft, c, bandText, onReady)).join('')}</div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
       host.innerHTML = `
         <div class="reposition-modal layout-picker-modal">
           <div class="drawer-head" style="margin-bottom:6px;">
@@ -9065,10 +9363,10 @@ function openRecipeDrawer(id){
             <button type="button" class="close-x" id="lpClose">&times;</button>
           </div>
           <span class="hint" style="display:block; margin-bottom:14px;">Hover any card for its full description. Every tile shows this recipe as it'll actually look.</span>
-          <div class="lp-group">
-            <div class="lp-group-title">Auto</div>
-            <div class="lp-group-grid">
-              <button type="button" class="lp-card" data-id="auto" title="Picks a sensible layout for you based on whether this recipe has a photo (or a handwritten card) and how long it is.">
+          <div class="lp-group open">
+            <button type="button" class="lp-group-head" style="cursor:default;"><span class="lp-group-title">Auto</span></button>
+            <div class="lp-group-grid" style="display:grid;">
+              <button type="button" class="lp-card" data-id="auto" title="Picks a sensible layout for you based on whether this recipe has a photo (or a handwritten card), how long it is, and whether any photo is sharp enough to print at a larger size.">
                 <span class="lp-card-thumb layout-diagram-auto">✨</span>
                 <span class="lp-card-label">Auto</span>
               </button>
@@ -9077,6 +9375,13 @@ function openRecipeDrawer(id){
           ${groupsHtml}
         </div>`;
       host.querySelector('#lpClose').onclick = close;
+      host.querySelectorAll('[data-group-toggle]').forEach(btn=>{
+        btn.onclick = ()=>{
+          const key = btn.dataset.groupToggle;
+          if(openGroups.has(key)) openGroups.delete(key); else openGroups.add(key);
+          renderPicker();
+        };
+      });
       host.querySelectorAll('.lp-card').forEach(btn=>{
         btn.onclick = ()=>{
           const id = btn.dataset.id==='auto' ? resolveAutoLayout() : btn.dataset.id;
@@ -9096,6 +9401,7 @@ function openRecipeDrawer(id){
       refreshLayoutTrigger();
       refreshAuxLayoutFields();
       updateDrawerPreview();
+      refreshSectionSummaries();
     });
   };
 
@@ -9122,6 +9428,8 @@ function openRecipeDrawer(id){
         wireRemove();
         if(afterRewire) afterRewire();
         updateDrawerPreview();
+        refreshAuxLayoutFields();
+        refreshSectionSummaries();
       };
     };
     // Clears this photo slot back to the empty "Click or drop a photo" tile —
@@ -9138,6 +9446,8 @@ function openRecipeDrawer(id){
         tile.innerHTML = `<span>Click or drop a photo</span><input type="file" accept="image/*" id="${inputId}">`;
         wire();
         updateDrawerPreview();
+        refreshAuxLayoutFields();
+        refreshSectionSummaries();
         undoCaptureStep();
         toast('Photo removed.', {actionLabel:'Undo', onAction:performUndo});
       };
@@ -9151,12 +9461,13 @@ function openRecipeDrawer(id){
   // each time the reposition modal opens rather than once up front, so
   // switching layouts before repositioning still shows the right shape.
   function currentRecipePhotoRatio(){
-    const def = layoutDef(document.getElementById('dLayout').value);
+    const layoutId = document.getElementById('dLayout').value;
+    const def = layoutDef(layoutId);
     // "Recipe in parts" doesn't show the main dish photo at all (only the
-    // per-part photos below) — def.imgW/imgH here are sized for those part
-    // photos, not this one, so fall back to a plain generic ratio instead.
-    if(def.type==='recipe-parts') return '4/3';
-    return (def.imgW && def.imgH) ? `${def.imgW}/${def.imgH}` : '4/3';
+    // per-part photos below), so falls back to a plain generic ratio.
+    if(def.largePhoto){ const f = largePhotoFrameMm(layoutId); return f ? `${f.w}/${f.h}` : '4/3'; }
+    if(def.hasPhotoShape){ const d = besidePhotoDims(r, def.group==='half' ? 'half' : 'full'); return `${d.w}/${d.h}`; }
+    return '4/3';
   }
   function wireRepositionButton(tileId, getSrc, getPos, getRatio, title, setPos){
     const tile = document.getElementById(tileId);
@@ -9192,17 +9503,18 @@ function openRecipeDrawer(id){
     r.handwrittenImage = v; r.handwrittenImagePosition = null;
     // A handwritten card just arrived — suggest the layout built for it,
     // unless this recipe is already using it.
-    if(document.getElementById('dLayout').value !== 'handwritten'){
+    if(document.getElementById('dLayout').value !== 'S4'){
       toast('Handwritten card added — want to use the "Handwritten original" layout?', {actionLabel:'Use it', onAction:()=>{
-        document.getElementById('dLayout').value = 'handwritten';
+        document.getElementById('dLayout').value = 'S4';
         refreshLayoutTrigger();
         refreshAuxLayoutFields();
         updateDrawerPreview();
+        refreshSectionSummaries();
       }});
     }
   }, wireHandwrittenReposition, 'handwritten');
   wireHandwrittenReposition();
-  document.getElementById('dLayoutFlip').onchange = updateDrawerPreview;
+  document.getElementById('dHandwrittenTitle').oninput = ()=>{ updateDrawerPreview(); refreshSectionSummaries(); };
 
   // "Recipe in parts" per-part photo slots — rebuilt whenever the part split
   // could have changed (a new/renamed/removed sub-heading in Ingredients or
@@ -9234,21 +9546,130 @@ function openRecipeDrawer(id){
       wireThisReposition();
     });
   }
-  // Shows/hides the flip toggle and the part-photos grid for whichever
-  // layout is currently picked, and (re)builds the part-photos grid when
-  // relevant — called on load, after every layout change, and after every
-  // Ingredients/Method edit (the part split can shift).
+  // Round, 22 Dec ("layouts v2"): shows/hides the flip, photo-shape and
+  // ingredient-column switches and the part-photos grid for whichever
+  // layout is currently picked (only the switches that actually apply to
+  // it, per Mash's spec), refreshes the print-dpi warning, and (re)builds
+  // the part-photos grid when relevant — called on load, after every
+  // layout change, and after every Ingredients/Method/photo edit (the part
+  // split and the dpi math can both shift).
   function refreshAuxLayoutFields(){
-    const def = layoutDef(document.getElementById('dLayout').value);
+    const layoutId = document.getElementById('dLayout').value;
+    const def = layoutDef(layoutId);
+
     document.getElementById('dFlipField').style.display = def.flippable ? '' : 'none';
+    const flipVal = document.getElementById('dLayoutFlip').value;
+    document.querySelectorAll('#dFlipGroup .choice-btn').forEach(btn=>{
+      btn.classList.toggle('active', btn.dataset.flip===flipVal);
+    });
+
+    const shapeField = document.getElementById('dPhotoShapeField');
+    shapeField.style.display = def.hasPhotoShape ? '' : 'none';
+    if(def.hasPhotoShape){
+      const liveR = {layout:layoutId, photoShape: document.getElementById('dPhotoShape').value || null};
+      const effShape = effPhotoShape(liveR);
+      document.querySelectorAll('#dPhotoShapeGroup .choice-btn').forEach(btn=>{
+        btn.classList.toggle('active', btn.dataset.shape===effShape);
+      });
+    }
+
+    const colsField = document.getElementById('dIngColsField');
+    colsField.style.display = def.hasIngCols ? '' : 'none';
+    if(def.hasIngCols){
+      const liveR = {layout:layoutId, ingredientColumns: document.getElementById('dIngredientColumns').value ? parseInt(document.getElementById('dIngredientColumns').value,10) : null};
+      const effCols = effIngredientColumns(liveR);
+      document.querySelectorAll('#dIngColsGroup .choice-btn').forEach(btn=>{
+        btn.classList.toggle('active', parseInt(btn.dataset.cols,10)===effCols);
+      });
+    }
+
+    // Part 4.2: a small on-recipe warning when THIS layout's own photo slot
+    // (the large frame for F1/F3/F4/F7/S1, or the beside frame for
+    // H3/H4/F2/S3) would print below 150dpi — a stronger note under 100dpi.
+    // Silent (hidden) for a layout with no photo slot at all, or a recipe
+    // with no photo uploaded yet.
+    const warnEl = document.getElementById('dPhotoDpiWarning');
+    const frame = def.largePhoto ? largePhotoFrameMm(layoutId) : (def.hasPhotoShape ? besidePhotoDims(r, def.group==='half' ? 'half' : 'full') : null);
+    if(r.recipeImage && frame){
+      const dpi = getPhotoDpi(r.recipeImage, frame.w || frame.w, frame.h || frame.h, imgZoom(r.recipeImagePosition), ()=>refreshAuxLayoutFields());
+      if(dpi!=null && dpi < 150){
+        warnEl.style.display = '';
+        warnEl.innerHTML = `<span class="hint" style="color:#8a4a2f;">${dpi < 100
+          ? `This photo is quite small for this layout and will likely print blurry (about ${Math.round(dpi)} dpi). Try a smaller photo layout, like "Photo beside ingredients" or "Portrait photo, centred".`
+          : `This photo is small for this layout and may print blurry (about ${Math.round(dpi)} dpi). Try a smaller photo layout, like "Photo beside ingredients" or "Portrait photo, centred".`}</span>`;
+      } else {
+        warnEl.style.display = 'none';
+        warnEl.innerHTML = '';
+      }
+    } else {
+      warnEl.style.display = 'none';
+      warnEl.innerHTML = '';
+    }
+
     const partsField = document.getElementById('dPartPhotosField');
-    if(def.type==='recipe-parts'){
+    if(def.type==='recipe-parts-v2'){
       partsField.style.display = '';
       renderPartPhotosGrid();
     } else {
       partsField.style.display = 'none';
     }
   }
+
+  document.querySelectorAll('#dFlipGroup .choice-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.getElementById('dLayoutFlip').value = btn.dataset.flip;
+      refreshAuxLayoutFields(); updateDrawerPreview(); refreshLayoutTrigger();
+    };
+  });
+  document.querySelectorAll('#dPhotoShapeGroup .choice-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.getElementById('dPhotoShape').value = btn.dataset.shape;
+      refreshAuxLayoutFields(); updateDrawerPreview(); refreshLayoutTrigger();
+    };
+  });
+  document.querySelectorAll('#dIngColsGroup .choice-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.getElementById('dIngredientColumns').value = btn.dataset.cols;
+      refreshAuxLayoutFields(); updateDrawerPreview(); refreshLayoutTrigger();
+    };
+  });
+
+  // Round, 22 Dec: the Edit recipe drawer's 4 collapsible sections (A-D) —
+  // open/closed state lives only for as long as this drawer instance is
+  // open (resets to the default the next time it's opened), per Mash's
+  // spec. Tableau Claude's own call (flagged, revisit if Mash prefers all
+  // closed): A opens by default since fixing text is the most common
+  // reason to open a recipe; B/C/D start closed.
+  const openSections = new Set(['A']);
+  function refreshSectionSummaries(){
+    const name = (document.getElementById('dName').value||'').trim() || 'Untitled recipe';
+    const serves = document.getElementById('dServes').value;
+    document.querySelector('[data-section-summary="A"]').textContent = `${name} · Serves ${serves||'–'}`;
+
+    const hasMessage = !!(document.getElementById('dMessage').value||'').trim();
+    const hasCustomWording = ['dLabelIngredients','dLabelMethod','dLabelServes','dLabelWithLove'].some(id=>(document.getElementById(id).value||'').trim());
+    document.querySelector('[data-section-summary="B"]').textContent = `Message ${hasMessage?'✓':'–'}${hasCustomWording?' · Custom wording ✓':''}`;
+
+    const layoutId = document.getElementById('dLayout').value;
+    const autoPick = resolveAutoLayout();
+    const layoutLabel = layoutId===autoPick ? `Auto (${layoutId})` : `${layoutDef(layoutId).short} (${layoutId})`;
+    document.querySelector('[data-section-summary="C"]').textContent =
+      `Dish photo ${r.recipeImage?'✓':'–'} · Guest photo ${r.guestImage?'✓':'–'} · Layout: ${layoutLabel}`;
+
+    document.querySelector('[data-section-summary="D"]').textContent = r.handwrittenImage ? 'Card ✓' : 'none';
+  }
+  document.querySelectorAll('[data-section-toggle]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const key = btn.dataset.sectionToggle;
+      if(openSections.has(key)) openSections.delete(key); else openSections.add(key);
+      document.querySelectorAll('.edit-section').forEach(sec=>{
+        sec.classList.toggle('open', openSections.has(sec.dataset.section));
+      });
+    };
+  });
+  document.querySelectorAll('.edit-section').forEach(sec=>{
+    sec.classList.toggle('open', openSections.has(sec.dataset.section));
+  });
 
   document.getElementById('btnAiPrompt').onclick = ()=>{
     const liveName = (document.getElementById('dName').value||'').trim() || r.name;
@@ -9274,6 +9695,7 @@ function openRecipeDrawer(id){
 
   refreshAuxLayoutFields();
   updateDrawerPreview();
+  refreshSectionSummaries();
 }
 
 /* ======================= PREVIEW TAB ======================= */
@@ -10129,7 +10551,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
   const rbHeight = state.settings.recipeBandHeight!=null ? state.settings.recipeBandHeight : 30;
   const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText}; --rb-height:${rbHeight}mm;`;
   const bandScriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' class="script-face"' : '';
-  const ingList = (twoCol)=>`<ul class="ing-list ${twoCol?'two-col':''}">${ingredientListItemsHtml(r.ingredients)}</ul>`;
+  const ingList = (twoCol)=>`<ul class="ing-list ${twoCol?'two-col':''}" data-flow-list="ingredients">${ingredientListItemsHtml(r.ingredients)}</ul>`;
   // data-flow-list="method" is on every Method list now (not just the old
   // 2-page spread's) — see flowRecipePagesIn(): ANY one-page layout can now
   // overflow onto a generated continuation page, not only the dedicated
@@ -10175,20 +10597,58 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
       </div>`, '', folio, '');
   }
 
-  /* ---- 1. Photo beside (⇄ flip): photo top-left (or right), one column of
-     ingredients beside it, method full width underneath. ---- */
-  if(def.type==='photo-beside'){
-    const imgTag = recipePhotoFrameHtml('rc-photo', r, def);
-    const flipRight = !!r.layoutFlip;
+  const flipClass = r.layoutFlip ? ' flip' : '';
+  const ingCols = effIngredientColumns(r)===2;
+
+  /* ---- Half page (H1-H4): all four share one physical page with another
+     half-page recipe — see renderTwoOnPage, which renders this recipe's own
+     half according to its own layout code. A lone preview (drawer, picker)
+     shows it alone with the other half blank, same as the old
+     "two-on-page" did. ---- */
+  if(def.group==='half'){
+    return renderTwoOnPage(r, null, startFolio, c, bandText);
+  }
+
+  /* ---- F1 / S1 — Photo on top: a wide photo on top, ingredients (1 or 2
+     columns), method below, message. S1 looks identical on page 1 — the
+     only difference is compileBook always gives it a second (continuation)
+     page, rather than only when content is measured to overflow. ---- */
+  if(def.type==='f1-top-stacked'){
+    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, {imgW:182, imgH:92});
     const p1 = pageWrap(`
       <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
         <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
         <div class="recipe-content">
-          <div class="rc-top ${flipRight?'rc-top-right':''}">
+          ${imgTag}
+          <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
+          ${ingList(ingCols)}
+          ${methodHeading}${r.method.length ? methList(false) : ''}
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+        </div>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${startFolio}</div>
+      </div>`, '', startFolio, '');
+    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+  }
+
+  /* ---- F2 / S3 — Photo beside ingredients (⇄ flip, shape switch): a photo
+     top-left (or right, or sized portrait/square/landscape — see
+     besidePhotoDims), ingredients (1 or 2 columns) beside it, method full
+     width underneath — the look from Mash's own Canva book, her words. S3
+     mirrors F1/S1's relationship to F1. ---- */
+  if(def.type==='f2-beside'){
+    const dims = besidePhotoDims(r, 'full');
+    const imgTag = recipePhotoFrameHtml('rc-photo', r, {imgW:dims.w, imgH:dims.h});
+    const p1 = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content">
+          <div class="rc-top ${r.layoutFlip?'rc-top-right':''}">
             ${imgTag}
             <div class="rc-ing">
-              <div class="sec-h">${labelIngredients}</div>
-              ${ingList(false)}
+              <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
+              ${ingList(ingCols)}
             </div>
           </div>
           ${methodHeading}${r.method.length ? methList(false) : ''}
@@ -10201,18 +10661,44 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
     return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
   }
 
-  /* ---- 2. Photo on top: photo centred at the top; ingredients left column,
-     method right column, side by side underneath. ---- */
-  if(def.type==='photo-top'){
-    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, def);
+  /* ---- F3 — Tall photo column (⇄ flip): a tall photo down one side,
+     ingredients then method stacked in the other column, message at the
+     bottom. ---- */
+  if(def.type==='f3-tall'){
+    const imgTag = recipePhotoFrameHtml('rc-photo-tall', r, {imgW:70, imgH:220});
+    const p1 = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content">
+          <div class="rc-tall-row${flipClass}">
+            ${imgTag}
+            <div class="rc-tall-text">
+              <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
+              ${ingList(false)}
+              ${methodHeading}${r.method.length ? methList(false) : ''}
+            </div>
+          </div>
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+        </div>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${startFolio}</div>
+      </div>`, '', startFolio, '');
+    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+  }
+
+  /* ---- F4 — Ingredients sidebar (⇄ flip, mirrors the sidebar side): a
+     wide photo on top, then an ingredients sidebar beside the method. ---- */
+  if(def.type==='f4-top-sidebar'){
+    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, {imgW:182, imgH:80});
     const p1 = pageWrap(`
       <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
         <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
         <div class="recipe-content">
           ${imgTag}
-          <div class="rc-split">
+          <div class="rc-split ing-sidebar${flipClass}">
             <div class="rc-split-ing">
-              <div class="sec-h">${labelIngredients}</div>
+              <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
               ${ingList(false)}
             </div>
             <div class="rc-split-method">
@@ -10228,108 +10714,131 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
     return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
   }
 
-  /* ---- 3. Recipe in parts: split at each detected sub-heading, each part
-     with its own small script heading and an optional small photo beside it
-     (r.partPhotos[i], one slot per detected part). Whole parts move onto a
-     continuation page together if page 1 runs out of room (not split
-     line-by-line within a part) — a documented, acceptable simplification. ---- */
-  if(def.type==='recipe-parts'){
+  /* ---- F5 — Portrait photo, centred (⇄ flip): like F4, but a narrower
+     portrait photo centred at the top with white space either side — for a
+     shorter recipe. ---- */
+  if(def.type==='f5-centred-sidebar'){
+    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, {imgW:92, imgH:122});
+    const p1 = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content">
+          ${imgTag}
+          <div class="rc-split ing-sidebar${flipClass}">
+            <div class="rc-split-ing">
+              <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
+              ${ingList(false)}
+            </div>
+            <div class="rc-split-method">
+              ${methodHeading}${r.method.length ? methList(false) : ''}
+            </div>
+          </div>
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+        </div>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${startFolio}</div>
+      </div>`, '', startFolio, '');
+    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+  }
+
+  /* ---- F6 — No photo (⇄ flip, mirrors the sidebar side): an ingredients
+     sidebar beside the method, message. ---- */
+  if(def.type==='f6-sidebar'){
+    const p1 = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content">
+          <div class="rc-split ing-sidebar${flipClass}">
+            <div class="rc-split-ing">
+              <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
+              ${ingList(false)}
+            </div>
+            <div class="rc-split-method">
+              ${methodHeading}${r.method.length ? methList(false) : ''}
+            </div>
+          </div>
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+        </div>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${startFolio}</div>
+      </div>`, '', startFolio, '');
+    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+  }
+
+  /* ---- F7 — Photo at the bottom: ingredients (1 or 2 columns), method, a
+     wide photo at the bottom, message. ---- */
+  if(def.type==='f7-bottom'){
+    const imgTag = recipePhotoFrameHtml('rc-photo-hero-bottom', r, {imgW:182, imgH:80});
+    const p1 = pageWrap(`
+      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
+        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content">
+          <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
+          ${ingList(ingCols)}
+          ${methodHeading}${r.method.length ? methList(false) : ''}
+          ${imgTag}
+          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+        </div>
+        ${quoteBox}
+        ${continuesFooterHtml}
+        <div class="pg-num">${startFolio}</div>
+      </div>`, '', startFolio, '');
+    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+  }
+
+  /* ---- S2 — Recipe in parts: splits at each detected sub-heading (see
+     splitRecipeIntoParts) and gives EACH part its own full page — photo
+     beside ingredients, method full width below, the same shape as "Photo
+     beside ingredients" at part scale — rather than cramming every part
+     onto one shared page as the old 7-layout "Recipe in parts" did. Only
+     the LAST part's page carries Serves/message, and is the only one
+     eligible to grow its own continuation page (flowRecipePagesIn only
+     acts on [data-recipe-page1]) — a documented, acceptable simplification:
+     an individual part is assumed to always fit its own page; only the
+     recipe's very end (serves + message) can spill further. ---- */
+  if(def.type==='recipe-parts-v2'){
     const parts = splitRecipeIntoParts(r);
-    const partsHtml = parts.map((part,i)=>{
+    const pagesHtml = parts.map((part,i)=>{
+      const isLast = i===parts.length-1;
+      const folio = startFolio + i;
       const photoData = r.partPhotos && r.partPhotos[i];
-      const photo = photoData && photoData.image
+      const photoTag = photoData && photoData.image
         ? `<span class="rc-photo-part"><img class="rc-photo-img" src="${photoData.image}" style="object-position:${imgPos(photoData.position)}; ${imgZoomStyle(photoData.position)}"></span>`
-        : '';
-      const headingHtml = part.heading ? `<div class="part-h${isScriptFont(state.settings.fonts.recipeNames)?' script-face':''}">${escapeHtml(String(part.heading).replace(/:$/,''))}</div>` : '';
+        : `<span class="rc-photo-part placeholder"></span>`;
+      const headingHtml = part.heading
+        ? `<div class="part-h${isScriptFont(state.settings.fonts.recipeNames)?' script-face':''}">${escapeHtml(String(part.heading).replace(/:$/,''))}</div>` : '';
+      const partOfHtml = parts.length>1 ? `<span class="part-of">Part ${i+1} of ${parts.length}</span>` : '';
       const ingHtml = part.ingredients.length ? `<ul class="ing-list">${ingredientListItemsHtml(part.ingredients)}</ul>` : '';
-      const methHtml = part.method.length ? `<ol class="method-list">${methodListItemsHtml(part.method)}</ol>` : '';
-      return `<div class="recipe-part" data-flow-unit>
-        <div class="recipe-part-top ${photo?'':'no-photo'}">
-          ${photo}
-          <div class="recipe-part-text">${headingHtml}${ingHtml}</div>
-        </div>
-        ${methHtml}
-      </div>`;
+      const methHtml = part.method.length
+        ? `<ol class="method-list" ${isLast?'data-flow-list="method"':''}>${methodListItemsHtml(part.method)}</ol>` : '';
+      return pageWrap(`
+        <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" ${isLast?'data-recipe-page1':''} style="${styleVars}">
+          <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+          <div class="recipe-content">
+            ${partOfHtml}
+            <div class="recipe-part-top">
+              ${photoTag}
+              <div class="recipe-part-text">${headingHtml}<div class="sec-h">${labelIngredients}</div>${ingHtml}</div>
+            </div>
+            <div class="sec-h" ${isLast?'data-flow-unit data-flow="method-h"':''}>${labelMethod}</div>
+            ${methHtml}
+            ${isLast ? servesLineHtml(r, 'data-flow-unit data-flow="serves"') : ''}
+          </div>
+          ${isLast ? quoteBox : ''}
+          ${isLast ? continuesFooterHtml : ''}
+          <div class="pg-num">${folio}</div>
+        </div>`, '', folio, '');
     }).join('');
-    const p1 = pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content recipe-parts-content">
-          ${partsHtml}
-          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
-        </div>
-        ${quoteBox}
-        ${continuesFooterHtml}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+    return pagesHtml + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
   }
 
-  /* ---- 4. No photo: ingredients in two columns, method below. ---- */
-  if(def.type==='no-photo'){
-    const p1 = pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content">
-          <div class="sec-h">${labelIngredients}</div>
-          ${ingList(true)}
-          ${methodHeading}${r.method.length ? methList(false) : ''}
-          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
-        </div>
-        ${quoteBox}
-        ${continuesFooterHtml}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
-  }
-
-  /* ---- 5. Two short recipes on a page: single-recipe preview only (drawer,
-     picker) — the real paired book page is built by renderTwoOnPage() via
-     compileBook's auto-pairing. Shown here exactly as it'll look alone (its
-     own half filled, the other blank) so the preview is never misleading.
-     No continuation support for this layout (see renderTwoOnPage). ---- */
-  if(def.type==='two-on-page'){
-    return renderTwoOnPage(r, null, startFolio, c, bandText);
-  }
-
-  /* ---- 6. Big photo spread (⇄ flip): a full-bleed dish photo opposite the
-     recipe page (styled like "No photo", since the dish photo is already
-     shown full-size on the facing page). Flip swaps which of the two pages
-     comes first; the continuation page (if any) always comes after both. ---- */
-  if(def.type==='photo-spread'){
-    const flipped = !!r.layoutFlip;
-    const dishImg = r.recipeImage
-      ? `<img src="${r.recipeImage}" style="object-position:${imgPos(r.recipeImagePosition)}; ${imgZoomStyle(r.recipeImagePosition)}">`
-      : '';
-    const photoFolio = flipped ? startFolio+1 : startFolio;
-    const recipeFolio = flipped ? startFolio : startFolio+1;
-    const photoPage = pageWrap(`
-      <div class="pg-photo-spread${dishImg?'':' placeholder'}" data-recipe-id="${r.id}">
-        ${dishImg}
-        <div class="pg-num spread-pg-num">${photoFolio}</div>
-      </div>`, '', photoFolio, '');
-    const recipePage = pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content">
-          <div class="sec-h">${labelIngredients}</div>
-          ${ingList(true)}
-          ${methodHeading}${r.method.length ? methList(false) : ''}
-          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
-        </div>
-        ${quoteBox}
-        ${continuesFooterHtml}
-        <div class="pg-num">${recipeFolio}</div>
-      </div>`, '', recipeFolio, '');
-    const pages = flipped ? recipePage + photoPage : photoPage + recipePage;
-    return pages + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
-  }
-
-  /* ---- 7. Handwritten original: left page = the handwritten card photo
+  /* ---- S4 — Handwritten original: left page = the handwritten card photo
      (rotated, soft shadow, light paper background, editable script title);
-     right page = the typed recipe, "Photo beside" style if there's a dish
-     photo, else "No photo" — mirrors Auto's own precedence. Always
-     card-first (no flip, per spec). ---- */
+     right page = the typed recipe, "Photo beside ingredients" style if
+     there's a dish photo, else "No photo" — mirrors Auto's own precedence.
+     Always card-first (no flip, per spec). ---- */
   const title = r.handwrittenTitle || 'Ouma’s Recipe';
   const scanImg = r.handwrittenImage
     ? `<img src="${r.handwrittenImage}" style="object-position:${imgPos(r.handwrittenImagePosition)}; ${imgZoomStyle(r.handwrittenImagePosition)}">`
@@ -10342,17 +10851,18 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
     </div>`, '', startFolio, '');
   const recipeFolio = startFolio+1;
   const useBeside = !!r.recipeImage;
+  const besideDims = besidePhotoDims(r, 'full');
   const recipeContentInner = useBeside ? `
         <div class="rc-top">
-          ${recipePhotoFrameHtml('rc-photo', r, layoutDef('photo-beside'))}
+          ${recipePhotoFrameHtml('rc-photo', r, {imgW:besideDims.w, imgH:besideDims.h})}
           <div class="rc-ing">
-            <div class="sec-h">${labelIngredients}</div>
+            <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
             ${ingList(false)}
           </div>
         </div>
         ${methodHeading}${r.method.length ? methList(false) : ''}
         ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}` : `
-        <div class="sec-h">${labelIngredients}</div>
+        <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
         ${ingList(true)}
         ${methodHeading}${r.method.length ? methList(false) : ''}
         ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}`;
@@ -10381,10 +10891,14 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
    ingredients. No continuation-page support here — "short recipes" is the
    whole premise of this layout, so an unusually long one just gets the
    existing generic "Content overflows page" flag instead (flagOverflows). */
+// Round, 22 Dec ("layouts v2"): generalized from the old single-shape
+// "two-on-page" to render EACH half according to ITS OWN half-page code
+// (H1-H4) — two half-page recipes pairing up no longer have to be on the
+// same template as each other, so a "Small photo" half can share a page
+// with a "Text only" half just fine.
 function renderTwoOnPage(top, bottom, startFolio, c, bandText){
   const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText};`;
   const scriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' script-face' : '';
-  const def = layoutDef('two-on-page');
   const halfSlot = (r)=>{
     // Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): a lone "two
     // short recipes" page's blank other half is exactly the half-page
@@ -10395,10 +10909,9 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
     if(!r) return `<div class="half-slot blank">${halfPageCollageHtml(top.id)}</div>`;
     const labelIngredients = labelIngredientsFor(r);
     const labelMethod = labelMethodFor(r);
-    const flipRight = !!r.layoutFlip;
-    const imgTag = r.recipeImage ? recipePhotoFrameHtml('rc-photo-small', r, def) : '';
-    const ingHtml = `<ul class="ing-list">${ingredientListItemsHtml(r.ingredients)}</ul>`;
-    const methHtml = r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : '';
+    const def = layoutDef(r.layout);
+    const flipClass = r.layoutFlip ? ' flip' : '';
+    const ingTwoCol = effIngredientColumns(r)===2;
     // Round, 20 Dec (Tableau Claude's v24 follow-up, item 1 — "the heart of
     // this book"): a guest message/sign-off was previously dropped entirely
     // on this layout. Same quote-box content as the full-page renderer
@@ -10414,20 +10927,70 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
           ${r.contributor?`<span class="hq-sign">${labelWithLoveFor(r)}, ${escapeHtml(r.contributor)}</span>`:''}
         </div>
       </div>` : '';
-    return `<div class="half-slot" data-recipe-id="${r.id}">
-      <div class="half-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
-      <div class="half-content">
-        <div class="half-top ${flipRight?'half-top-right':''} ${imgTag?'':'no-photo'}">
+
+    let bodyHtml;
+    if(def.type==='h1-sidebar'){
+      /* H1 "Text only": an ingredients sidebar beside the method. */
+      bodyHtml = `
+        <div class="half-sidebar-row${flipClass}">
+          <div class="half-sidebar">
+            <div class="sec-h">${labelIngredients}</div>
+            <ul class="ing-list">${ingredientListItemsHtml(r.ingredients)}</ul>
+          </div>
+          <div class="half-sidebar-method">
+            ${r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : ''}
+          </div>
+        </div>
+        ${servesLineHtml(r)}
+        ${quoteHtml}`;
+    } else if(def.type==='h2-stacked'){
+      /* H2 "Text only": ingredients in 1 or 2 columns across the top, method below. */
+      bodyHtml = `
+        <div class="sec-h">${labelIngredients}</div>
+        <ul class="ing-list ${ingTwoCol?'two-col':''}">${ingredientListItemsHtml(r.ingredients)}</ul>
+        ${r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : ''}
+        ${servesLineHtml(r)}
+        ${quoteHtml}`;
+    } else if(def.type==='h4-sidebar-photo'){
+      /* H4 "Small photo on the side" (⇄ flip, shape switch): ingredients
+         sidebar, method, a small photo docked on the right. */
+      const dims = besidePhotoDims(r, 'half');
+      const imgTag = recipePhotoFrameHtml('rc-photo-small', r, {imgW:dims.w, imgH:dims.h});
+      bodyHtml = `
+        <div class="half-row-3${flipClass}">
+          <div class="half-sidebar">
+            <div class="sec-h">${labelIngredients}</div>
+            <ul class="ing-list">${ingredientListItemsHtml(r.ingredients)}</ul>
+          </div>
+          <div class="half-row-3-method">
+            ${r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : ''}
+          </div>
+          ${imgTag}
+        </div>
+        ${servesLineHtml(r)}
+        ${quoteHtml}`;
+    } else {
+      /* H3 "Small photo" (⇄ flip, shape + column switches) — also the
+         fallback shape for any unrecognised half-page code, so a half-slot
+         never renders completely empty. */
+      const dims = besidePhotoDims(r, 'half');
+      const imgTag = r.recipeImage ? recipePhotoFrameHtml('rc-photo-small', r, {imgW:dims.w, imgH:dims.h}) : '';
+      bodyHtml = `
+        <div class="half-top ${r.layoutFlip?'half-top-right':''} ${imgTag?'':'no-photo'}">
           ${imgTag}
           <div class="half-ing">
             <div class="sec-h">${labelIngredients}</div>
-            ${ingHtml}
+            <ul class="ing-list ${ingTwoCol?'two-col':''}">${ingredientListItemsHtml(r.ingredients)}</ul>
           </div>
         </div>
-        ${methHtml}
+        ${r.method.length ? `<div class="sec-h">${labelMethod}</div><ol class="method-list">${methodListItemsHtml(r.method)}</ol>` : ''}
         ${servesLineHtml(r)}
-        ${quoteHtml}
-      </div>
+        ${quoteHtml}`;
+    }
+
+    return `<div class="half-slot" data-recipe-id="${r.id}">
+      <div class="half-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
+      <div class="half-content">${bodyHtml}</div>
     </div>`;
   };
   return pageWrap(`
@@ -10975,17 +11538,17 @@ function loadDemoData(){
      ingredients:['1 tub cream cheese','400g grilled sirloin, medium rare','100ml basil pesto','Sourdough or ciabatta, thinly sliced'],
      method:['Slice sourdough thinly and drizzle with olive oil and garlic.','Grill until golden on both sides, then cool.','Spread with cream cheese, top with sirloin and a drizzle of pesto.'],
      message:"Don't wait for a special occasion to plan something fancy with a little MCC — even in the middle of the week!",
-     serves:'Serves 8-10', recipeImage: svgPlaceholder('Crostini'), guestImage: svgPlaceholder('Mashie & Margot'), layout:'photo-top'},
+     serves:'Serves 8-10', recipeImage: svgPlaceholder('Crostini'), guestImage: svgPlaceholder('Mashie & Margot'), layout:'F1'},
     {id:uid(), category:'Breads & Soups', name:"Tannie Marlene's Potato Soup", contributor:'Tannie Marlene',
      ingredients:['250g smoked bacon','1 onion, chopped','5ml minced garlic','6 large potatoes, peeled and diced','2 chicken stock cubes in 1.5L boiling water','45ml cake flour','250ml milk','125ml cream','2.5ml salt, black pepper to taste'],
      method:['Fry bacon in soup pot until crispy, remove and set aside.','Fry onion in the bacon fat.','Add chicken stock and potatoes, cook until very soft.','Stir flour into milk, season, add to pot and heat until thickened.','Remove from heat, add cream and puree.','Stir in bacon pieces just before serving.'],
      message:'Teach me to do Your will, for You are my God; Your Spirit is good. Lead me in the land of uprightness. Psalms 143:10',
-     serves:'Serves 8-10', recipeImage: svgPlaceholder('Potato Soup'), guestImage: svgPlaceholder('Tannie Marlene'), layout:'photo-beside'},
+     serves:'Serves 8-10', recipeImage: svgPlaceholder('Potato Soup'), guestImage: svgPlaceholder('Tannie Marlene'), layout:'F2'},
     {id:uid(), category:'Salads', name:'Smashed Curried Baby Potatoes', contributor:'Mum',
      ingredients:['1.5kg baby potatoes','30ml korma curry paste','5ml cumin seeds','15ml olive oil','3 stems curry leaves','1 red onion, thinly sliced','60ml red wine vinegar','15ml caster sugar','10ml salt','1 cup mint leaves','1 cup coriander leaves','1 cup greek yoghurt','1 long green chilli, finely chopped','1/3 cup mint leaves','1/3 cup coriander leaves','15ml lemon juice','5ml finely grated ginger'],
      method:['Preheat oven to 200°C and line a large tray.','Toss potatoes with curry paste, cumin seeds and oil. Season.','Roast until tender, 45 min to an hour, then cool slightly.','Gently crush potatoes and roast a further 10 min until crisp.','Soak onion in vinegar, sugar and salt for 45 min, then drain.','Process yoghurt, chilli, herbs, lemon juice and ginger until smooth.','Arrange potato, herbs and onion on a platter and drizzle with dressing.'],
      message:'One of our special Christmas salads. A bit of effort to make, but tastes and looks so good. Enjoy!',
-     serves:'Serves 6-8', recipeImage: svgPlaceholder('Curried Potatoes'), guestImage: svgPlaceholder('Mum & Margot'), layout:'photo-spread'},
+     serves:'Serves 6-8', recipeImage: svgPlaceholder('Curried Potatoes'), guestImage: svgPlaceholder('Mum & Margot'), layout:'F4'},
   ];
 }
 
