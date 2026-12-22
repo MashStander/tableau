@@ -134,6 +134,7 @@ function css(){
     '#ftCover b{color:#343834;font-size:18px}#ftCover a{color:#6e8a70}' +
     '#ftBack{display:block;margin:0 0 18px;padding:8px 12px;border-radius:10px;background:rgba(148,171,150,.18);color:#6e8a70;font:600 13px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}#ftBack:hover{background:rgba(148,171,150,.3)}#ftBack span{display:block;font-weight:500;color:#7a7068;font-size:12px;margin-top:2px}' +
     '#ftStatus{position:fixed;right:16px;bottom:78px;z-index:9000;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:7px 14px;border-radius:999px;background:#f2efea;color:#6e8a70;border:1px solid #ddd9cc;box-shadow:0 6px 18px rgba(52,56,52,.08);transition:opacity .3s}' +
+    '#ftStatus.side{position:static;margin:-12px 0 18px 2px;padding:0;background:none;border:none;box-shadow:none;font-size:12px;font-weight:600}' +
     '#ftStatus.err{background:rgba(224,80,80,.08);color:#c9574c;border-color:#f0c4bf}' +
     '#ftBuy{position:fixed;inset:0;background:rgba(52,56,52,.35);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px}' +
     '#ftBuy .bx{background:#fffdfa;border-radius:14px;max-width:440px;padding:26px;font:500 15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:#343834;box-shadow:0 18px 50px rgba(52,56,52,.18)}' +
@@ -161,10 +162,15 @@ function uncover(){ const c = document.getElementById('ftCover'); if(c) c.remove
 function setStatus(kind){
   let el = document.getElementById('ftStatus');
   if(!el){ el = document.createElement('div'); el.id = 'ftStatus'; document.body.appendChild(el); }
+  // sits in the sidebar under "← My recipe books", so it never covers a button; floats only if there is no sidebar
+  const back = document.getElementById('ftBack');
+  if(back && el.previousElementSibling !== back){ back.parentNode.insertBefore(el, back.nextSibling); }
+  const side = !!back;
+  el.classList.toggle('side', side);
   el.classList.toggle('err', kind === 'error');
   el.style.opacity = '1';
   el.innerHTML = (kind === 'saving' || kind === 'pending' ? 'Saving…' : kind === 'error' ? 'Not saved yet. Trying again…' : 'All changes saved ✓') +
-    ' <span style="opacity:.5">·</span> <a href="/recipes#book/' + encodeURIComponent(BOOK_ID) + '" style="color:inherit">My recipe books</a>';
+    (side ? '' : ' <span style="opacity:.5">·</span> <a href="/recipes#book/' + encodeURIComponent(BOOK_ID) + '" style="color:inherit">My recipe books</a>');
   if(kind === 'saved'){ clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '.75'; }, 2500); }
 }
 const PAY_URL = 'https://tableau-payfast-initiate.mash-stander.workers.dev';
