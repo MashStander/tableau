@@ -31,9 +31,9 @@
   @media (prefers-reduced-motion: reduce){ *{animation-duration:.001ms !important; transition-duration:.001ms !important;} }
 
   .shell{max-width:640px; margin:0 auto; padding:40px 20px 70px;}
-  .topbar{display:flex; justify-content:flex-end; margin-bottom:6px; min-height:30px;}
+  .topbar{display:flex; justify-content:center; margin-bottom:12px; min-height:30px;}
   .lang-switch{display:flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:#fff;}
-  .lang-switch button{border:none; background:none; font:inherit; font-size:12px; font-weight:600; letter-spacing:.06em; padding:5px 12px; color:var(--ink-muted); cursor:pointer;}
+  .lang-switch button{border:none; background:none; font:inherit; font-size:14px; font-weight:600; padding:8px 16px; color:var(--ink-muted); cursor:pointer;}
   .lang-switch button.on{background:var(--sage-dark); color:#fff;}
 
   .sprig{display:block; margin:0 auto 20px; width:52px; height:34px; color:var(--sage-dark);}
@@ -52,6 +52,7 @@
   .ex-top{display:flex; align-items:center; justify-content:space-between; padding:10px 10px 10px 18px; font-size:14px; font-weight:600; color:var(--sage-dark); border-bottom:1px solid var(--line);}
   .ex-x{font-size:26px; line-height:1; background:none; border:none; color:var(--ink-muted); cursor:pointer; padding:2px 10px;}
   .ex-box iframe{flex:1; width:100%; border:0;}
+  .ex-box video{flex:1; width:100%; min-height:0; background:#000; object-fit:contain;}
   @media (max-width:600px){ .ex-ov{padding:0;} .ex-box{border-radius:0; width:100%; height:100%;} }
   .card{background:var(--linen); border:1px solid var(--line); border-radius:16px; padding:28px 24px;}
   .section{margin-bottom:30px;}
@@ -111,9 +112,9 @@
 </head>
 <body>
 <div class="shell">
-  <div class="topbar"><div class="lang-switch hidden" id="langSwitch" role="group" aria-label="Language / Taal"><button data-l="af">AF</button><button data-l="en">EN</button></div></div>
+  <div class="topbar"><div class="lang-switch hidden" id="langSwitch" role="group" aria-label="Language / Taal"><button data-l="af">Afrikaans</button><button data-l="en">English</button></div></div>
   <div id="app"><div class="state" id="loading">…</div></div>
-  <a class="credit" id="credit" href="https://tableauevents.co.za/?ref=recipe" target="_blank" rel="noopener">Family Table by Tableau</a>
+  <a class="credit" id="credit" href="https://tableauevents.co.za/recipe-book?ref=recipe" target="_blank" rel="noopener">Family Table by Tableau</a>
 </div>
 
 <script>
@@ -122,7 +123,8 @@
 const SB_URL = 'https://aalpoaixingjehgnbfop.supabase.co';
 const SB_KEY = 'sb_publishable_ubTdSPCyUwus8voOcwY3kA_SGWO8edE';
 const SUBMIT_URL = 'https://tableau-recipes.mash-stander.workers.dev';
-const EXAMPLE_URL = 'https://simplebooklet.com/embed.php?wpKey=Pa3lPZAT7RFu7qO8S9YVZM&source=embed';   // the example book guests can page through
+const EXAMPLE_URL = '/family-table-assets/example-flipbook.mp4';   // the same flip-through video as on the landing page
+const EXAMPLE_POSTER = '/family-table-assets/example-flipbook-poster.jpg';
 const PHOTO_MAX_DIM = 2400, PHOTO_QUALITY = 0.85, LOW_RES_MIN = 1200;
 const SERVES = ['2-4','4-6','6-8','8-10','10-12','12-18','18+'];
 const DEFAULT_CATS = [
@@ -151,7 +153,7 @@ const T = {
     noPhoto:'No photo? No problem. Your page will still look lovely.',
     consent:'Your recipe, name and photos will be printed in the book and seen by the person putting it together.',
     send:'Send my recipe', sending:'Sending…',
-    thanks:'Thank you!', thanksText:'Your recipe is in. That\'s everything. Nothing else for you to do.', another:'Add another recipe',
+    thanks:'Thank you!', thanksText:'Your recipe is in. That\'s everything. Nothing else for you to do.', another:'Add another recipe', makeOwn:'Thinking of making a special book like this yourself?', makeOwnText:'Collect recipes and messages from everyone who loves them, and turn them into a beautiful keepsake book.', makeOwnLink:'Discover Family Table →',
     draft:'We kept what you typed last time.',
     errTooLarge:'The photos are too big to send. Try a smaller photo, or send without one. Everything you typed is still here.',
     errNetwork:'We couldn\'t reach the internet. Check your connection and tap the button again. Nothing you typed is lost.',
@@ -181,7 +183,7 @@ const T = {
     noPhoto:'Geen foto nie? Geen probleem nie. Jou bladsy sal steeds pragtig lyk.',
     consent:'Jou resep, naam en foto\'s word in die boek gedruk en gesien deur die persoon wat dit saamstel.',
     send:'Stuur my resep', sending:'Stuur…',
-    thanks:'Dankie!', thanksText:'Jou resep is ontvang. Dis al. Daar is niks verder vir jou om te doen nie.', another:'Stuur nog \'n resep',
+    thanks:'Dankie!', thanksText:'Jou resep is ontvang. Dis al. Daar is niks verder vir jou om te doen nie.', another:'Stuur nog \'n resep', makeOwn:'Dink jy daaraan om self so \'n spesiale boek te maak?', makeOwnText:'Versamel resepte en boodskappe van almal wat vir hulle lief is, en maak \'n pragtige aandenkingsboek daarvan.', makeOwnLink:'Ontdek Family Table →',
     draft:'Ons het gehou wat jy laas getik het.',
     errTooLarge:'Die foto\'s is te groot om te stuur. Probeer \'n kleiner foto, of stuur sonder een. Alles wat jy getik het, is nog hier.',
     errNetwork:'Ons kon nie die internet bereik nie. Kyk na jou verbinding en tik weer op die knoppie. Niks wat jy getik het, is verlore nie.',
@@ -241,7 +243,7 @@ async function load(){
 function render(){
   document.documentElement.lang = LANG;
   document.querySelectorAll('#langSwitch button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
-  document.getElementById('credit').href = 'https://tableauevents.co.za/?lang=' + LANG + '&ref=recipe';
+  document.getElementById('credit').href = 'https://tableauevents.co.za/recipe-book?lang=' + LANG + '&ref=recipe';
   if(BOOK.status !== 'open') return showState(t('closedTitle'), t('closedText'));
   const h = honoree();
   document.title = t('title') + ' · ' + h;
@@ -328,7 +330,7 @@ function status(kind, msg){ const s = document.getElementById('status'); if(s) s
 function openExample(){
   const ov = document.createElement('div'); ov.className = 'ex-ov';
   ov.innerHTML = '<div class="ex-box"><div class="ex-top"><span>' + esc(t('example')) + '</span><button type="button" class="ex-x" aria-label="' + esc(t('close')) + '">×</button></div>' +
-    '<iframe src="' + EXAMPLE_URL + '" allowfullscreen title="' + esc(t('example')) + '"></iframe></div>';
+    '<video src="' + EXAMPLE_URL + '" poster="' + EXAMPLE_POSTER + '" controls autoplay muted playsinline loop title="' + esc(t('example')) + '"></video></div>';
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   const close = () => { ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', onKey); };
   const onKey = e => { if(e.key === 'Escape') close(); };
@@ -401,9 +403,14 @@ function wire(){
 
 function thanks(){
   document.getElementById('app').innerHTML = '<div class="card confirm">' + sprig() + '<h2>' + esc(t('thanks')) + '</h2><p>' + esc(t('thanksText')) + '</p>' +
-    '<button class="btn btn-primary" id="again">' + esc(t('another')) + '</button></div>';
+    '<button class="btn btn-primary" id="again">' + esc(t('another')) + '</button>' +
+    '<div style="margin:28px 0 0;padding:18px 16px;border:1px solid var(--line);border-radius:14px;background:#fff">' +
+      '<div style="font-weight:600;font-size:16px;margin-bottom:6px">' + esc(t('makeOwn')) + '</div>' +
+      '<div style="font-size:14px;color:var(--ink-muted);margin-bottom:12px">' + esc(t('makeOwnText')) + '</div>' +
+      '<a class="btn" href="https://tableauevents.co.za/recipe-book?lang=' + LANG + '&ref=recipe-thanks" target="_blank" rel="noopener" style="text-decoration:none;background:#fff;border-color:var(--sage-dark);color:var(--sage-dark);padding:11px 22px">' + esc(t('makeOwnLink')) + '</a></div></div>';
+  document.getElementById('credit').style.display = 'none';
   window.scrollTo({top:0, behavior:'smooth'});
-  document.getElementById('again').addEventListener('click', () => { render(); window.scrollTo({top:0}); });
+  document.getElementById('again').addEventListener('click', () => { document.getElementById('credit').style.display = ''; render(); window.scrollTo({top:0}); });
 }
 
 load();

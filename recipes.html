@@ -2842,7 +2842,10 @@ function waText(b){
   const en = 'Hi! We\'re putting together a recipe book for ' + h + '. Would you share a favourite recipe? It only takes a few minutes: ' + link + (b.deadline ? '\nPlease send it by ' + niceDate(b.deadline, 'en') + '. Thank you!' : ' Thank you!');
   const af = 'Hallo! Ons stel \'n resepteboek saam vir ' + h + '. Sal jy \'n gunstelingresep deel? Dit vat net \'n paar minute: ' + link + (b.deadline ? '\nStuur dit asseblief teen ' + niceDate(b.deadline, 'af') + '. Dankie!' : ' Dankie!');
   const L = msgLang(b);
-  return L === 'af' ? af : L === 'en' ? en : af + '\n\n' + en;
+  // a two-language form, but the message in one language: tell guests the form has the other one too
+  const hintEn = b.lang === 'both' ? '\n(The form is also in Afrikaans: tap "Afrikaans" at the top.)' : '';
+  const hintAf = b.lang === 'both' ? '\n(Die vorm is ook in Engels: tik "English" bo-aan.)' : '';
+  return L === 'af' ? af + hintAf : L === 'en' ? en + hintEn : af + '\n\n' + en;
 }
 // two-language books: the organiser picks the language of the message she sends guests (remembered per book)
 function msgLang(b){
