@@ -543,6 +543,13 @@ a{color:inherit;}
 /* A bordered card that groups every control for one styling concern (e.g.
    "Bride's name styling") together, so related font/colour/spacing/nudge
    fields read as one unit instead of being scattered across the panel. */
+/* Round, 20 Dec (v25 follow-up, item 3): "Adjust your cover" — a clearly
+   visible, open-by-default panel (replaces the old easy-to-miss "Fine-tune
+   (optional)" link). Spans the full width of the Cover step's card, below
+   the live-preview/photo/name row, so its two groups (Text, Banner/card)
+   have room. */
+.cover-adjust-panel{margin-top:18px; border:1px solid var(--line,#d8cfb8); border-radius:10px; padding:18px 20px; background:var(--panel, #f6f1e4);}
+.cap-heading{margin:0 0 4px; font-size:15px; font-weight:700; color:var(--heading, #343834);}
 .style-group{border:1px solid var(--line,#d8cfb8); border-radius:8px; padding:16px 18px 18px; background:var(--card-alt, #fbf8f0); margin-top:16px;}
 .style-group:first-child{margin-top:0;}
 .style-group > h4{margin:0 0 14px; font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted,#8a8370);}
@@ -1457,6 +1464,10 @@ body.drawer-open .fab-save{display:none;}
 .chk-tick-row input{margin-top:3px; flex:none;}
 
 /* =========================== BOOK / PREVIEW =========================== */
+/* Round, 20 Dec (v25 follow-up, item 5): the Preview tab's bulk "Memory
+   photos" upload card — see memoryPhotosCardHtml(). */
+.memory-photos-card{margin-bottom:20px;}
+.mpc-head{display:flex; flex-direction:column; gap:3px; margin-bottom:10px;}
 .preview-toolbar{
   display:flex; align-items:center; gap:14px; flex-wrap:wrap;
   position:sticky; top:0; z-index:5; background:var(--paper); margin:0 -42px 20px; padding:16px 42px;
@@ -1652,7 +1663,14 @@ body.drawer-open .fab-save{display:none;}
 /* ---- cover 5: large photo filling most of the page, name/subtitle running down a narrow strip ---- */
 .pg-cover5{position:relative; height:100%; box-sizing:border-box; display:flex;}
 .pg-cover5 .c5-strip{flex:0 0 25%; box-sizing:border-box; background:var(--c5-strip-bg,#fff); display:flex; align-items:flex-end; padding:10mm 6mm;}
-.pg-cover5 .c5-strip-inner{writing-mode:vertical-rl; transform:rotate(180deg); display:flex; flex-direction:column; align-items:stretch; gap:6mm; height:100%;}
+.pg-cover5 .c5-strip-inner{writing-mode:vertical-rl; transform:rotate(180deg); display:flex; flex-direction:column; align-items:stretch; height:100%;}
+/* Round, 20 Dec (v25 follow-up, item 1): the fixed flex `gap` above used to
+   space name/subtitle/date uniformly — replaced with an explicit margin on
+   the name itself (see cover5Html's nameGap, a configurable "space between
+   name and subtitle" slider that can go negative to overlap, same ask as
+   cover 1/4) and a fixed one on the subtitle (unchanged visual spacing
+   before the date line, which isn't part of this round's ask). */
+.pg-cover5 .c5-sub{margin-inline-end:6mm;}
 .pg-cover5 .c5-photo{flex:1 1 75%; position:relative; overflow:hidden; background:#ddd;}
 .pg-cover5 .c5-photo img{width:100%; height:100%; object-fit:cover; display:block; opacity:var(--c5-img-opacity,1);}
 .pg-cover5 .c5-photo.placeholder{background:linear-gradient(180deg, #f2efea, #d6cfbe); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12); border-radius:3px;}
@@ -2721,11 +2739,10 @@ function isCurrentCoverFlattened(){
 function activeCoverHasPhoto(){
   const s = state.settings;
   const id = coverTemplateId();
-  if(id==='cover2') return !!(s.cover2||freshCover2()).image;
-  if(id==='cover3') return !!(s.cover3||freshCover3()).image;
-  if(id==='cover4') return !!(s.cover4||freshCover4()).image;
-  if(id==='cover5') return !!(s.cover5||freshCover5()).image;
   if(id==='cover6') return !!(s.cover6||freshCover6()).image;
+  if(isCurrentCoverFlattened()) return !!(s[id]||{}).image;
+  // Builder route (round, 20 Dec, item 2): every structured template shares
+  // one photo now (see activeCoverPhotoCfg()).
   return !!s.coverImage;
 }
 // A flattened cover (cover 6, or any of 1-5 in "canva" mode) shows no
@@ -2838,8 +2855,10 @@ function freshCover5(){
     // long name at 90pt in this narrow strip is the one layout guaranteed
     // to need shrinking (see fitCoverText() in refreshDesignPreviews/
     // buildAllPagesHtml). groupOffset added for the shared "position
-    // (up/down)" slider, same as cover 2/3/4.
-    groupOffset:0,
+    // (up/down)" slider, same as cover 2/3/4. nameGap added round, 20 Dec
+    // (v25 follow-up item 1) — "space between name & subtitle", matching
+    // the fixed 6mm the flex gap used to give these two for free.
+    groupOffset:0, nameGap:6,
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
     nameStyle: defaultTextStyle({font:'montserratlight', case:'none', letterSpacing:0.06, size:90, color:'#b08d4f', offsetX:0}),
     subtitleStyle: defaultTextStyle({font:'montserratlight', case:'upper', letterSpacing:0.3, size:28, color:'#b08d4f', offsetX:0}),
@@ -3100,18 +3119,24 @@ function freshState(){
       // palette choice at render time (see coverPageHtml's `|| c.accent`
       // fallback) instead of being baked in once at book creation.
       coverBandColor:null,
-      coverBandOpacity:85,
+      // Round, 20 Dec (v25 follow-up, item 1): translucent dark band, white
+      // text, name close to the subtitle — eye-matched to Mash's Canva
+      // cover 1 (she called the old opaque-beige/dark-ink look "flat and
+      // unfinished"). Provisional until she sends exact Canva values; fully
+      // adjustable either way in the Cover step's own panel.
+      coverBandOpacity:45,
       coverBandWidth:100,
       coverBandHeight:26,
       coverBandOffset:0,
-      coverNameGap:6,
+      coverNameGap:-6,
       coverNameOffset:-18,
       coverSubtitleOffset:0,
       coverNameOffsetX:0,
       coverSubtitleOffsetX:0,
       subtitleGapWidth:1.3,
-      coverNameColor:'#343834',
-      coverSubtitleColor:'#343834',
+      subtitleGapEnabled:false,
+      coverNameColor:'#faf6ed',
+      coverSubtitleColor:'#faf6ed',
       // Round, 19 Dec ("redo the Design flow"): cover 1's name/subtitle font
       // and size used to come from the book-wide font pairing (s.fonts.
       // coverName/coverSubtitle + the coverName/coverSubtitle SIZE_ROLES) —
@@ -3134,7 +3159,7 @@ function freshState(){
       coverNameCase:'none', coverNameLetterSpacing:0, coverNameAlign:'center',
       coverSubtitleCase:'upper', coverSubtitleLetterSpacing:0.35, coverSubtitleAlign:'center',
       coverDateEnabled:true, coverDate:'',
-      coverDateFont:'jost', coverDateCase:'none', coverDateLetterSpacing:0.05, coverDateSize:13, coverDateAlign:'center', coverDateColor:'#343834', coverDateOffsetY:0,
+      coverDateFont:'jost', coverDateCase:'none', coverDateLetterSpacing:0.05, coverDateSize:13, coverDateAlign:'center', coverDateColor:'#faf6ed', coverDateOffsetY:0,
       cover2: freshCover2(), cover3: freshCover3(), cover4: freshCover4(), cover5: freshCover5(), cover6: freshCover6(),
       coverSources: {},
       fonts: Object.assign({}, DEFAULT_FONTS),
@@ -3391,13 +3416,27 @@ function setUploadingState(el, on){
 // default written in this one place.
 function applySettingsDefaults(loaded){
   loaded.settings = loaded.settings || {};
+  // Round, 20 Dec (v25 follow-up, item 1): cover 1's defaults changed (see
+  // freshState()'s own comment) to eye-match Mash's Canva cover — a book
+  // saved under the OLD baked-in defaults (opaque beige band, dark-ink
+  // text, 6mm name/subtitle gap) is upgraded to the new look too, since
+  // nothing has actually shipped to a real couple yet and every book in the
+  // system right now is one of her own test books. Only upgrades a field
+  // that still exactly matches its old default — any book where she
+  // deliberately dialled a slider or picker to a different value keeps
+  // that value untouched, old-default-shaped coincidence aside.
+  if(loaded.settings.coverBandOpacity===85) loaded.settings.coverBandOpacity = 45;
+  if(loaded.settings.coverNameGap===6) loaded.settings.coverNameGap = -6;
+  if(loaded.settings.coverNameColor==='#343834') loaded.settings.coverNameColor = '#faf6ed';
+  if(loaded.settings.coverSubtitleColor==='#343834') loaded.settings.coverSubtitleColor = '#faf6ed';
+  if(loaded.settings.coverDateColor==='#343834') loaded.settings.coverDateColor = '#faf6ed';
   const hadNoFonts = !loaded.settings.fonts;
   loaded.settings.fonts = Object.assign({}, DEFAULT_FONTS, loaded.settings.fonts||{});
   loaded.settings.sizes = Object.assign({}, DEFAULT_SIZES, loaded.settings.sizes||{});
   if(hadNoFonts && !loaded.settings.fontPairing) loaded.settings.fontPairing = DEFAULT_FONT_PAIRING;
   loaded.settings.coverTextPosition = loaded.settings.coverTextPosition || 'middle';
   loaded.settings.customColors = Object.assign({}, DEFAULT_CUSTOM_COLORS, loaded.settings.customColors||{});
-  if(loaded.settings.coverNameGap==null) loaded.settings.coverNameGap = 6;
+  if(loaded.settings.coverNameGap==null) loaded.settings.coverNameGap = -6;
   if(loaded.settings.coverNameOffset==null) loaded.settings.coverNameOffset = 0;
   if(loaded.settings.coverSubtitleOffset==null) loaded.settings.coverSubtitleOffset = 0;
   if(loaded.settings.coverNameOffsetX==null) loaded.settings.coverNameOffsetX = 0;
@@ -3451,7 +3490,7 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.coverDateLetterSpacing==null) loaded.settings.coverDateLetterSpacing = 0.05;
   if(loaded.settings.coverDateSize==null) loaded.settings.coverDateSize = 13;
   if(loaded.settings.coverDateAlign==null) loaded.settings.coverDateAlign = 'center';
-  if(loaded.settings.coverDateColor==null) loaded.settings.coverDateColor = '#343834';
+  if(loaded.settings.coverDateColor==null) loaded.settings.coverDateColor = '#faf6ed';
   if(loaded.settings.coverDateOffsetY==null) loaded.settings.coverDateOffsetY = 0;
   if(loaded.settings.cover2==null) loaded.settings.cover2 = freshCover2();
   if(loaded.settings.cover3==null) loaded.settings.cover3 = freshCover3();
@@ -3499,6 +3538,26 @@ function applySettingsDefaults(loaded){
     const activeSource = (loaded.settings.coverSources||{})[activeId];
     loaded.settings.coverRoute = activeSource==='canva' ? 'canva' : 'builder';
   }
+  // Round, 20 Dec (v25 follow-up, item 2): covers 1-5's builder-route photo
+  // is now one shared settings.coverImage field (see activeCoverPhotoCfg())
+  // — migrate a book saved before this round that already has a per-
+  // template image on covers 2-5 up to the shared field (cover 6 and the
+  // Canva route keep their own separate artwork always, untouched — never
+  // migrated here). Only runs for a book on the builder route and with no
+  // shared photo yet, preferring whichever template was actually active so
+  // the book keeps looking the same; otherwise the first per-template image
+  // found. Harmless if skipped (just starts with no shared photo, same as a
+  // brand-new book).
+  if(!loaded.settings.coverImage && loaded.settings.coverRoute==='builder'){
+    const activeId = COVER_TEMPLATES.some(t=>t.id===loaded.settings.coverTemplate) ? loaded.settings.coverTemplate : 'cover1';
+    const order = [activeId,'cover2','cover3','cover4','cover5'].filter((v,i,a)=>a.indexOf(v)===i);
+    for(const id of order){
+      const cfg = loaded.settings[id];
+      if(cfg && cfg.image){ loaded.settings.coverImage = cfg.image; break; }
+    }
+  }
+  if(loaded.settings.cover5 && loaded.settings.cover5.nameGap==null) loaded.settings.cover5.nameGap = 6;
+  if(loaded.settings.subtitleGapEnabled==null) loaded.settings.subtitleGapEnabled = false;
   if(!Array.isArray(loaded.pageInserts)) loaded.pageInserts = [];
   // Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): half-page
   // memory-photo collages — see freshState()'s own comment on both fields.
@@ -3529,7 +3588,7 @@ function ftLoadBook(data){
   state = loaded;
   lastSavedSnapshot = JSON.stringify(state);
   initUndoHistory();
-  activeStep = 'recipes';
+  activeStep = 'design';
   render();
 }
 window.ftLoadBook = ftLoadBook;
@@ -3565,13 +3624,37 @@ function infoIconHtml(text){
 }
 function renderSubtitleWithGaps(text){
   const raw = String(text==null?'':text);
-  const parts = raw.split(/(\s{2,})/); // keep the runs of 2+ whitespace as their own segments
-  return parts.map(part=>{
-    if(/^\s{2,}$/.test(part)){
-      return '<span class="gap"></span>';
-    }
-    return escapeHtml(part);
-  }).join('');
+  // Legacy explicit placement: typing a run of 2+ spaces has always meant
+  // "put the gap here" — honoured exactly as before, regardless of the new
+  // toggle below, so any cover that already placed a gap this way never
+  // shifts.
+  if(/\s{2,}/.test(raw)){
+    const parts = raw.split(/(\s{2,})/);
+    return parts.map(part=>{
+      if(/^\s{2,}$/.test(part)) return '<span class="gap"></span>';
+      return escapeHtml(part);
+    }).join('');
+  }
+  // Round, 20 Dec (v25 follow-up, item 1): "Gap in the subtitle" — replaces
+  // the old spacebar trick with a toggle + width slider. When on, the gap
+  // is placed automatically at the single-space word boundary nearest the
+  // exact middle of the subtitle (so a letter of the name can dip into it
+  // when the name overlaps), rather than needing it typed in specially. Off
+  // by default, so a subtitle no one has asked to change still reads as
+  // plain text.
+  if(!state.settings.subtitleGapEnabled) return escapeHtml(raw);
+  const words = raw.split(' ').filter(w=>w.length);
+  if(words.length < 2) return escapeHtml(raw);
+  let bestIdx = 0, bestDist = Infinity, pos = 0;
+  for(let i=0;i<words.length-1;i++){
+    pos += words[i].length;
+    const dist = Math.abs(pos - raw.length/2);
+    if(dist < bestDist){ bestDist = dist; bestIdx = i; }
+    pos += 1; // the space character itself
+  }
+  const before = words.slice(0, bestIdx+1).join(' ');
+  const after = words.slice(bestIdx+1).join(' ');
+  return `${escapeHtml(before)}<span class="gap"></span>${escapeHtml(after)}`;
 }
 function linesOf(str){
   return String(str||'').split(/\r?\n/).map(s=>s.trim()).filter(s=>s.length);
@@ -4581,6 +4664,21 @@ function halfPageCollageHtml(recipeId){
       <div class="hpc-empty-title">+ Add a photo collage</div>
     </div>`;
   }
+  if(entry.mode==='grid'){
+    const layout = halfCollageLayoutById(entry.layoutId) || HALF_COLLAGE_TEMPLATES[0];
+    const filled = (entry.cells||[]).filter(cl=>cl&&cl.image).length;
+    const missing = layout.cells.length - filled;
+    if(missing > 0){
+      // Round, 20 Dec (v25 follow-up, item 4): never print a part-filled
+      // collage — simpler and safer than guessing a smaller template that
+      // happens to fit exactly what she already has (her own preference).
+      // In-app only; completely absent from print, same as an undecided
+      // slot, so there's never a grey/dashed empty frame on a printed page.
+      return `<div class="hpc-slot hpc-empty-invite app-only" data-hpc-recipe-id="${recipeId}" data-hpc-action="edit">
+        <div class="hpc-empty-title">${missing} photo${missing===1?'':'s'} still to add</div>
+      </div>`;
+    }
+  }
   const inner = entry.mode==='custom'
     ? (entry.customImage
         ? `<img class="hpc-custom-img" src="${entry.customImage}" style="object-position:${imgPos(entry.customImagePosition)}; ${imgZoomStyle(entry.customImagePosition)}">`
@@ -5383,9 +5481,15 @@ function cover1Html(c){
   const s = state.settings;
   const nameTransform = s.coverNameCase==='upper' ? 'uppercase' : (s.coverNameCase==='lower' ? 'lowercase' : 'none');
   const subTransform = s.coverSubtitleCase==='upper' ? 'uppercase' : (s.coverSubtitleCase==='lower' ? 'lowercase' : 'none');
-  const dateTs = {font:s.coverDateFont||'jost', case:s.coverDateCase||'none', letterSpacing:s.coverDateLetterSpacing!=null?s.coverDateLetterSpacing:0.05, size:s.coverDateSize||13, align:s.coverDateAlign||'center', color:s.coverDateColor||'#343834', offsetY:s.coverDateOffsetY||0};
+  // Round, 20 Dec (v25 follow-up, item 1): defaults changed to eye-match
+  // Mash's Canva cover 1 — a translucent dark band with white text over the
+  // photo (not the old opaque beige band with dark "ink" text), and the
+  // name sitting close to the subtitle (small negative gap) rather than a
+  // full 6mm apart. Provisional — matched by eye, pending her exact Canva
+  // values; all still fully adjustable in the Cover step's own panel.
+  const dateTs = {font:s.coverDateFont||'jost', case:s.coverDateCase||'none', letterSpacing:s.coverDateLetterSpacing!=null?s.coverDateLetterSpacing:0.05, size:s.coverDateSize||13, align:s.coverDateAlign||'center', color:s.coverDateColor||'#faf6ed', offsetY:s.coverDateOffsetY||0};
   return `
-    <div class="pg-cover pos-${s.coverTextPosition||'middle'}" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-heading:${c.heading}; --band-bg:${hexToRgba(s.coverBandColor || c.accent, s.coverBandOpacity!=null?s.coverBandOpacity:85)}; --band-width:${s.coverBandWidth!=null?s.coverBandWidth:100}%; --band-vpad:${s.coverBandHeight!=null?s.coverBandHeight:16}mm; --band-offset:${s.coverBandOffset!=null?s.coverBandOffset:0}mm; --name-gap:${s.coverNameGap!=null?s.coverNameGap:6}mm; --name-offset:${s.coverNameOffset!=null?s.coverNameOffset:0}mm; --subtitle-offset:${s.coverSubtitleOffset!=null?s.coverSubtitleOffset:0}mm; --name-offset-x:${s.coverNameOffsetX!=null?s.coverNameOffsetX:0}mm; --subtitle-offset-x:${s.coverSubtitleOffsetX!=null?s.coverSubtitleOffsetX:0}mm; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em; --name-color:${s.coverNameColor||'#343834'}; --subtitle-color:${s.coverSubtitleColor||'#343834'}; --cover-img-opacity:${(s.coverImageOpacity!=null?s.coverImageOpacity:100)/100}; --name-transform:${nameTransform}; --name-letterspacing:${s.coverNameLetterSpacing||0}em; --name-align:${s.coverNameAlign||'center'}; --subtitle-transform:${subTransform}; --subtitle-letterspacing:${s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.35}em; --subtitle-align:${s.coverSubtitleAlign||'center'};">
+    <div class="pg-cover pos-${s.coverTextPosition||'middle'}" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-heading:${c.heading}; --band-bg:${hexToRgba(s.coverBandColor || c.accentDeep, s.coverBandOpacity!=null?s.coverBandOpacity:45)}; --band-width:${s.coverBandWidth!=null?s.coverBandWidth:100}%; --band-vpad:${s.coverBandHeight!=null?s.coverBandHeight:16}mm; --band-offset:${s.coverBandOffset!=null?s.coverBandOffset:0}mm; --name-gap:${s.coverNameGap!=null?s.coverNameGap:-6}mm; --name-offset:${s.coverNameOffset!=null?s.coverNameOffset:0}mm; --subtitle-offset:${s.coverSubtitleOffset!=null?s.coverSubtitleOffset:0}mm; --name-offset-x:${s.coverNameOffsetX!=null?s.coverNameOffsetX:0}mm; --subtitle-offset-x:${s.coverSubtitleOffsetX!=null?s.coverSubtitleOffsetX:0}mm; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em; --name-color:${s.coverNameColor||'#faf6ed'}; --subtitle-color:${s.coverSubtitleColor||'#faf6ed'}; --cover-img-opacity:${(s.coverImageOpacity!=null?s.coverImageOpacity:100)/100}; --name-transform:${nameTransform}; --name-letterspacing:${s.coverNameLetterSpacing||0}em; --name-align:${s.coverNameAlign||'center'}; --subtitle-transform:${subTransform}; --subtitle-letterspacing:${s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.35}em; --subtitle-align:${s.coverSubtitleAlign||'center'};">
       ${s.coverImage ? `<img class="cover-img" src="${s.coverImage}" style="object-position:${imgPos(s.coverImagePosition)}; ${imgZoomStyle(s.coverImagePosition)}">` : `<div class="cover-img placeholder"></div>`}
       <div class="band">
         <div class="bride-name cover-fit-name" style="font-family:${fontFamilyOf(s.coverNameFont||'corinthia')}; font-weight:${fontWeightOf(s.coverNameFont||'corinthia')}; font-size:${s.coverNameSize||48}pt;">${escapeHtml(s.brideName||'Your Name')}</div>
@@ -5399,6 +5503,11 @@ function cover1Html(c){
 function cover2Html(c){
   const s = state.settings;
   const cfg = s.cover2 || freshCover2();
+  // Round, 20 Dec (v25 follow-up, item 2): the subject photo is now the one
+  // shared settings.coverImage across every builder-route template (see
+  // activeCoverPhotoCfg()) — only the crop (cfg.imagePosition) stays per
+  // template.
+  const img = s.coverImage;
   const groupOffset = cfg.groupOffset||0;
   const nameStyle = Object.assign({}, cfg.nameStyle, {offsetY:(cfg.nameStyle.offsetY||0)+groupOffset});
   const subStyle = Object.assign({}, cfg.subtitleStyle, {offsetY:(cfg.subtitleStyle.offsetY||0)+groupOffset});
@@ -5406,8 +5515,8 @@ function cover2Html(c){
     <div class="pg-cover2" style="--c2-bg:${cfg.bgColor}; --c2-frame-bg:${cfg.frameEnabled?hexToRgba(cfg.frameColor, cfg.frameOpacity):'transparent'}; --c2-frame-w:${cfg.frameEnabled?(cfg.frameWidthMM||0):0}mm; --c2-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100}; --b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c2-name cover-fit-name" style="${textStyleCss(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
       <div class="c2-photo-wrap">
-        <div class="c2-photo${cfg.image?'':' placeholder'}">
-          ${cfg.image?`<img src="${cfg.image}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
+        <div class="c2-photo${img?'':' placeholder'}">
+          ${img?`<img src="${img}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
         </div>
       </div>
       <div class="c2-foot">
@@ -5421,6 +5530,7 @@ function cover2Html(c){
 function cover3Html(c){
   const s = state.settings;
   const cfg = s.cover3 || freshCover3();
+  const img = s.coverImage; // shared photo (see activeCoverPhotoCfg(), item 2)
   const groupOffset = cfg.groupOffset||0;
   const nameStyle = Object.assign({}, cfg.nameStyle, {offsetY:(cfg.nameStyle.offsetY||0)+groupOffset});
   const subStyle = Object.assign({}, cfg.subtitleStyle, {offsetY:(cfg.subtitleStyle.offsetY||0)+groupOffset});
@@ -5429,8 +5539,8 @@ function cover3Html(c){
       <div class="c3-band c3-band-top" style="--c3-band-bg:${hexToRgba(cfg.bandColor||c.accent, cfg.bandOpacity)};">
         <div class="c3-name cover-fit-name" style="${textStyleCss(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
       </div>
-      <div class="c3-photo${cfg.image?'':' placeholder'}" style="--c3-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
-        ${cfg.image?`<img src="${cfg.image}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
+      <div class="c3-photo${img?'':' placeholder'}" style="--c3-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
+        ${img?`<img src="${img}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
       </div>
       <div class="c3-band c3-band-bottom" style="--c3-band-bg:${hexToRgba(cfg.bandColor||c.accent, cfg.bandOpacity)};">
         <div class="c3-sub cover-fit-sub" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
@@ -5456,11 +5566,12 @@ function ensureCover4Nudge(cfg){
 function cover4Html(c){
   const s = state.settings;
   const cfg = ensureCover4Nudge(s.cover4 || freshCover4());
+  const img = s.coverImage; // shared photo (see activeCoverPhotoCfg(), item 2)
   return `
     <div class="pg-cover4" style="--c4-bg:${cfg.bgColor}; --b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c4-card" style="--c4-box-bg:${hexToRgba(cfg.boxColor, cfg.boxOpacity)};">
-        <div class="c4-photo${cfg.image?'':' placeholder'}" style="--c4-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
-          ${cfg.image?`<img src="${cfg.image}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
+        <div class="c4-photo${img?'':' placeholder'}" style="--c4-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
+          ${img?`<img src="${img}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
         </div>
         <div class="c4-foot" style="--c4-group-offset:${cfg.groupOffset}mm;">
           <div class="c4-name cover-fit-name" style="${textStyleCss(cfg.nameStyle)} margin-bottom:${cfg.nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
@@ -5475,18 +5586,20 @@ function cover4Html(c){
 function cover5Html(c){
   const s = state.settings;
   const cfg = s.cover5 || freshCover5();
+  const img = s.coverImage; // shared photo (see activeCoverPhotoCfg(), item 2)
   const groupOffset = cfg.groupOffset||0;
+  const nameGap = cfg.nameGap!=null?cfg.nameGap:6;
   return `
     <div class="pg-cover5" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c5-strip" style="--c5-strip-bg:${hexToRgba(cfg.stripColor, cfg.stripOpacity)};">
         <div class="c5-strip-inner">
-          <div class="c5-name cover-fit-name" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0)+groupOffset}))}">${escapeHtml(s.brideName||'Your Names')}</div>
+          <div class="c5-name cover-fit-name" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0)+groupOffset}))}; margin-inline-end:${nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
           <div class="c5-sub cover-fit-sub" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0)+groupOffset}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
           ${coverDateHtml('c5-date', Object.assign({}, cfg.dateStyle, {offsetY: -(cfg.dateStyle.offsetY||0)}))}
         </div>
       </div>
-      <div class="c5-photo${cfg.image?'':' placeholder'}" style="--c5-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
-        ${cfg.image?`<img src="${cfg.image}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
+      <div class="c5-photo${img?'':' placeholder'}" style="--c5-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
+        ${img?`<img src="${img}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
       </div>
     </div>`;
 }
@@ -5614,13 +5727,23 @@ function coverSpreadHtml(c, opts){
 // at its exact size, ready for window.print(). Split out from the button
 // handler so it can also be driven directly (e.g. for testing) without
 // triggering the real print dialog.
+//
+// Round, 20 Dec (v25 follow-up, item 6): the fitCoverText(root) call this
+// function used to make right here never actually did anything — #coverPrint
+// Root is display:none (see its CSS) right up until the button handler adds
+// .printing-cover to <body>, AFTER calling this function, so every cover-fit
+// element's clientWidth was 0 at the moment this used to measure, and
+// fitCoverText's own "hidden/not laid out yet" guard silently skipped all of
+// them. A long subtitle could overflow on the actual printed page even
+// though the screen preview (measured while genuinely visible) looked fine.
+// Fixed by moving the fit to the button handler, after the root is visible —
+// see wireCoverSpreadCard()'s printBtn.onclick.
 function preparePrintCoverDom(guides){
   const c = activeColors();
   const html = coverSpreadHtml(c, {guides: !!guides});
   let root = document.getElementById('coverPrintRoot');
   if(!root){ root = document.createElement('div'); root.id = 'coverPrintRoot'; document.body.appendChild(root); }
   root.innerHTML = html;
-  fitCoverText(root);
   const bleed = Math.max(0, Number(state.settings.coverBleedMM) || 0);
   const spine = effectiveSpineMM();
   const spreadW = bleed*2 + 210*2 + spine;
@@ -5833,6 +5956,12 @@ function fitCoverText(root){
   (root||document).querySelectorAll('.cover-fit-name, .cover-fit-sub').forEach(el=>{
     const parent = el.parentElement;
     if(!parent) return;
+    // Round, 20 Dec (v25 follow-up, item 6): clear any earlier shrink first
+    // so every call re-measures from the CSS-declared size, never a
+    // previously-shrunk one — makes this safe to call more than once (see
+    // refitCoverTextWhenFontsReady() below) without compounding an earlier,
+    // possibly-wrong shrink into an even smaller one.
+    el.style.fontSize = '';
     const available = parent.clientWidth;
     if(!available) return; // hidden/not laid out yet — nothing to measure against
     const baseSize = parseFloat(getComputedStyle(el).fontSize) || 0;
@@ -5843,6 +5972,27 @@ function fitCoverText(root){
       const ratio = safeAvailable / needed;
       el.style.fontSize = (baseSize * Math.max(0.5, ratio)) + 'px';
     }
+  });
+}
+// Round, 20 Dec (v25 follow-up, item 6): the real bug behind "cover 1's
+// subtitle ran off the edge" in Tableau Claude's test — fitCoverText()
+// measures scrollWidth against whichever font is ACTUALLY rendered at that
+// instant, and the cover's title fonts load from Google Fonts over the
+// network (see the <link> tags in <head>), so the very first measurement
+// (right after a fresh page load, before any font the cover uses has
+// finished downloading) can run against a narrower fallback font, decide
+// "it fits", and never reshrink once the real — often wider — font arrives
+// and reflows. document.fonts.ready resolves once every requested font has
+// finished loading (or failed), so re-running the fit then catches exactly
+// that case, on top of the eager/synchronous call every render already
+// does (which still matters for browsers without the Font Loading API).
+function refitCoverTextWhenFontsReady(){
+  if(!(document.fonts && document.fonts.ready)) return;
+  document.fonts.ready.then(()=>{
+    fitCoverText(document);
+    const cov = document.getElementById('coverMiniPreview'); if(cov) fitCoverText(cov);
+    const grid = document.getElementById('coverTemplateGrid'); if(grid) fitCoverText(grid);
+    const spread = document.getElementById('coverSpreadMiniPreview'); if(spread) fitCoverText(spread);
   });
 }
 function refreshDesignPreviews(){
@@ -6463,7 +6613,25 @@ function activeCoverPhotoCfg(){
       get imagePosition(){ return s.coverImagePosition; }, set imagePosition(v){ s.coverImagePosition = v; },
     };
   }
-  return s[id] || (s[id] = {});
+  if(isCurrentCoverFlattened()){
+    // Canva route (or cover 6, always flattened): each template's uploaded
+    // artwork is a whole finished design in its own right, not a shared
+    // subject photo — stays fully independent per template, as before.
+    return s[id] || (s[id] = {});
+  }
+  // Builder route (round, 20 Dec, v25 follow-up, item 2): one shared photo
+  // across every structured template — switching templates while comparing
+  // them is trying a different LAYOUT for the same photo, not picking a
+  // new photo each time, so every id's .image getter/setter now points at
+  // the one shared settings.coverImage field (same field cover 1 always
+  // used). Only the crop/zoom (imagePosition) stays per-template, since the
+  // same photo can need a different crop for a different shape (cover 5's
+  // tall strip vs cover 3's wide band, etc).
+  const cfg = s[id] || (s[id] = {});
+  return {
+    get image(){ return s.coverImage; }, set image(v){ s.coverImage = v; },
+    get imagePosition(){ return cfg.imagePosition || (cfg.imagePosition = {x:50,y:50}); }, set imagePosition(v){ cfg.imagePosition = v; },
+  };
 }
 const COVER_PHOTO_RATIOS = {cover1:'210/297', cover2:'3/4', cover3:'210/160', cover4:'118/138', cover5:'155/297', cover6:'210/297'};
 // See the big comment on COVER_FINE_TUNE_FONTS above: this adapter maps the
@@ -6479,24 +6647,42 @@ function activeCoverTextFields(){
     return {
       nameFont: s.coverNameFont||'corinthia', nameSize: s.coverNameSize!=null?s.coverNameSize:48, nameLetterSpacing: s.coverNameLetterSpacing!=null?s.coverNameLetterSpacing:0,
       subFont: s.coverSubtitleFont||'montserratlight', subSize: s.coverSubtitleSize!=null?s.coverSubtitleSize:40, subLetterSpacing: s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.3,
-      color: s.coverNameColor||'#343834', position: s.coverBandOffset||0,
+      color: s.coverNameColor||'#faf6ed', position: s.coverBandOffset||0,
+      // Round, 20 Dec (v25 follow-up, item 1): "space between name and
+      // subtitle" — cover 1's name and subtitle sit directly on top of each
+      // other (no photo between), so this applies here; can go negative to
+      // overlap, as in Mash's Canva cover.
+      hasNameGap:true, nameGap: s.coverNameGap!=null?s.coverNameGap:-6,
       setNameFont:v=>s.coverNameFont=v, setNameSize:v=>s.coverNameSize=v, setNameLetterSpacing:v=>s.coverNameLetterSpacing=v,
       setSubFont:v=>s.coverSubtitleFont=v, setSubSize:v=>s.coverSubtitleSize=v, setSubLetterSpacing:v=>s.coverSubtitleLetterSpacing=v,
-      setColor:v=>{ s.coverNameColor=v; s.coverSubtitleColor=v; }, setPosition:v=>s.coverBandOffset=v,
+      setColor:v=>{ s.coverNameColor=v; s.coverSubtitleColor=v; }, setPosition:v=>s.coverBandOffset=v, setNameGap:v=>s.coverNameGap=v,
+      // Round, 20 Dec (v25 follow-up): "Reset to this cover's defaults" now
+      // sits below BOTH groups (Text and Banner), so it resets both —
+      // covers 2-5 already got this for free (s[id] = fresh() replaces the
+      // whole config object); cover 1's flat fields need the banner ones
+      // added here explicitly too.
       resetDefaults:()=>{ s.coverNameFont='corinthia'; s.coverSubtitleFont='montserrat'; s.coverNameSize=48; s.coverSubtitleSize=40;
-        s.coverNameLetterSpacing=0; s.coverSubtitleLetterSpacing=0.3; s.coverNameColor='#343834'; s.coverSubtitleColor='#343834'; s.coverBandOffset=0; },
+        s.coverNameLetterSpacing=0; s.coverSubtitleLetterSpacing=0.3; s.coverNameColor='#faf6ed'; s.coverSubtitleColor='#faf6ed'; s.coverBandOffset=0; s.coverNameGap=-6;
+        s.coverBandColor=null; s.coverBandOpacity=45; },
     };
   }
   const freshFns = {cover2:freshCover2, cover3:freshCover3, cover4:freshCover4, cover5:freshCover5};
   const fresh = freshFns[id] || freshCover2;
   const cfg = s[id] || (s[id] = fresh());
+  // Covers 2 and 3 have the photo sitting between the name and the
+  // subtitle (name above the photo, subtitle/band below it) — there's no
+  // "space between name and subtitle" to speak of there, so that control is
+  // only offered for 4 and 5, where (like cover 1) the two sit right on top
+  // of each other.
+  const hasNameGap = (id==='cover4' || id==='cover5');
   return {
     nameFont: cfg.nameStyle.font, nameSize: cfg.nameStyle.size, nameLetterSpacing: cfg.nameStyle.letterSpacing,
     subFont: cfg.subtitleStyle.font, subSize: cfg.subtitleStyle.size, subLetterSpacing: cfg.subtitleStyle.letterSpacing,
     color: cfg.nameStyle.color, position: cfg.groupOffset||0,
+    hasNameGap, nameGap: hasNameGap ? (cfg.nameGap!=null?cfg.nameGap:6) : 0,
     setNameFont:v=>cfg.nameStyle.font=v, setNameSize:v=>cfg.nameStyle.size=v, setNameLetterSpacing:v=>cfg.nameStyle.letterSpacing=v,
     setSubFont:v=>cfg.subtitleStyle.font=v, setSubSize:v=>cfg.subtitleStyle.size=v, setSubLetterSpacing:v=>cfg.subtitleStyle.letterSpacing=v,
-    setColor:v=>{ cfg.nameStyle.color=v; cfg.subtitleStyle.color=v; }, setPosition:v=>cfg.groupOffset=v,
+    setColor:v=>{ cfg.nameStyle.color=v; cfg.subtitleStyle.color=v; }, setPosition:v=>cfg.groupOffset=v, setNameGap:v=>cfg.nameGap=v,
     resetDefaults:()=>{ s[id] = fresh(); },
   };
 }
@@ -6506,31 +6692,120 @@ function coverFineTuneFontOptionsHtml(selected){
     return `<option value="${id}" ${id===selected?'selected':''}>${escapeHtml(fo?fo.name:id)}</option>`;
   }).join('');
 }
-function coverFineTuneHtml(){
+// Round, 20 Dec (v25 follow-up, items 1 & 3): the "Banner / card" half of
+// the restored Adjust-your-cover panel — whichever single coloured surface
+// the active template has (cover 1's banner, cover 2's frame, cover 3's
+// colour bands, cover 4's white card, cover 5's side strip), reduced to one
+// colour + one opacity control (plus cover 2's on/off toggle, since a frame
+// can be turned off entirely) — not the old per-field "Frame styling" /
+// "Card styling" cards (see coverPanelCoverNHtml, unused since the 19 Dec
+// redo), which went well beyond what she's asked for back this round.
+function activeCoverBannerFields(){
+  const s = state.settings;
+  const id = coverTemplateId();
+  const colors = activeColors();
+  if(id==='cover1'){
+    return {
+      label:'Banner', color: s.coverBandColor || colors.accentDeep, opacity: s.coverBandOpacity!=null?s.coverBandOpacity:45,
+      setColor:v=>s.coverBandColor=v, setOpacity:v=>s.coverBandOpacity=v,
+    };
+  }
+  if(id==='cover2'){
+    const cfg = s.cover2 || (s.cover2=freshCover2());
+    return {
+      label:'Frame', color: cfg.frameColor, opacity: cfg.frameOpacity,
+      setColor:v=>cfg.frameColor=v, setOpacity:v=>cfg.frameOpacity=v,
+      hasToggle:true, enabled: cfg.frameEnabled, setEnabled:v=>cfg.frameEnabled=v,
+    };
+  }
+  if(id==='cover3'){
+    const cfg = s.cover3 || (s.cover3=freshCover3());
+    return {
+      label:'Colour bands', color: cfg.bandColor || colors.accent, opacity: cfg.bandOpacity,
+      setColor:v=>cfg.bandColor=v, setOpacity:v=>cfg.bandOpacity=v,
+    };
+  }
+  if(id==='cover4'){
+    const cfg = s.cover4 || (s.cover4=freshCover4());
+    return {
+      label:'Card', color: cfg.boxColor, opacity: cfg.boxOpacity,
+      setColor:v=>cfg.boxColor=v, setOpacity:v=>cfg.boxOpacity=v,
+    };
+  }
+  if(id==='cover5'){
+    const cfg = s.cover5 || (s.cover5=freshCover5());
+    return {
+      label:'Strip', color: cfg.stripColor, opacity: cfg.stripOpacity,
+      setColor:v=>cfg.stripColor=v, setOpacity:v=>cfg.stripOpacity=v,
+    };
+  }
+  return null;
+}
+// Round, 20 Dec (v25 follow-up, items 1 & 3): "Adjust your cover" — replaces
+// the old collapsed, easy-to-miss "Fine-tune (optional)" link with a panel
+// that's open by default and split into the two groups she asked for: Text
+// (fonts, sizes, spacing, gaps, colour, position) and Banner / card (colour,
+// opacity, whichever surface the active template has). Keeps the restricted
+// 3-font picker and the single shared text colour/position the 19 Dec redo
+// settled on — this isn't a return to the old per-field, per-template
+// "Bride's Name Styling"/"Subtitle styling"/"Date line styling" cards
+// (coverPanelCoverNHtml, still unused), which was considerably more than
+// she's asking to get back this round.
+function coverAdjustPanelHtml(){
   const f = activeCoverTextFields();
+  const b = activeCoverBannerFields();
   return `
-    <div class="grid-3">
-      <div class="field"><label>Name font</label><select id="cftNameFont">${coverFineTuneFontOptionsHtml(f.nameFont)}</select></div>
-      <div class="field"><label>Text size <span class="note" id="cftNameSizeLabel">${Math.round(f.nameSize)}pt</span></label><input type="range" id="cftNameSize" min="16" max="120" step="1" value="${f.nameSize}"></div>
-      <div class="field"><label>Letter spacing <span class="note" id="cftNameLsLabel">${f.nameLetterSpacing}em</span></label><input type="range" id="cftNameLs" min="0" max="0.4" step="0.01" value="${f.nameLetterSpacing}"></div>
-    </div>
-    <div class="grid-3" style="margin-top:12px;">
-      <div class="field"><label>Subtitle font</label><select id="cftSubFont">${coverFineTuneFontOptionsHtml(f.subFont)}</select></div>
-      <div class="field"><label>Text size <span class="note" id="cftSubSizeLabel">${Math.round(f.subSize)}pt</span></label><input type="range" id="cftSubSize" min="10" max="100" step="1" value="${f.subSize}"></div>
-      <div class="field"><label>Letter spacing <span class="note" id="cftSubLsLabel">${f.subLetterSpacing}em</span></label><input type="range" id="cftSubLs" min="0" max="0.4" step="0.01" value="${f.subLetterSpacing}"></div>
-    </div>
-    <div class="grid-2" style="margin-top:12px;">
-      ${colorPickerFieldHtml('cftColor', 'Text colour', f.color)}
-      <div class="field"><label>Position <span class="note" id="cftPositionLabel">${f.position}mm</span></label><input type="range" id="cftPosition" min="-60" max="60" step="1" value="${f.position}">
-        <span class="note">Moves the name and subtitle up or down together.</span>
+    <div class="cover-adjust-panel">
+      <h4 class="cap-heading">Adjust your cover</h4>
+      <div class="style-group">
+        <h4>Text</h4>
+        <div class="grid-3">
+          <div class="field"><label>Name font</label><select id="cftNameFont">${coverFineTuneFontOptionsHtml(f.nameFont)}</select></div>
+          <div class="field"><label>Text size <span class="note" id="cftNameSizeLabel">${Math.round(f.nameSize)}pt</span></label><input type="range" id="cftNameSize" min="16" max="120" step="1" value="${f.nameSize}"></div>
+          <div class="field"><label>Letter spacing <span class="note" id="cftNameLsLabel">${f.nameLetterSpacing}em</span></label><input type="range" id="cftNameLs" min="0" max="0.4" step="0.01" value="${f.nameLetterSpacing}"></div>
+        </div>
+        <div class="grid-3" style="margin-top:12px;">
+          <div class="field"><label>Subtitle font</label><select id="cftSubFont">${coverFineTuneFontOptionsHtml(f.subFont)}</select></div>
+          <div class="field"><label>Text size <span class="note" id="cftSubSizeLabel">${Math.round(f.subSize)}pt</span></label><input type="range" id="cftSubSize" min="10" max="100" step="1" value="${f.subSize}"></div>
+          <div class="field"><label>Letter spacing <span class="note" id="cftSubLsLabel">${f.subLetterSpacing}em</span></label><input type="range" id="cftSubLs" min="0" max="0.4" step="0.01" value="${f.subLetterSpacing}"></div>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          ${colorPickerFieldHtml('cftColor', 'Text colour', f.color)}
+          <div class="field"><label>Position <span class="note" id="cftPositionLabel">${f.position}mm</span></label><input type="range" id="cftPosition" min="-60" max="60" step="1" value="${f.position}">
+            <span class="note">Moves the name and subtitle up or down together.</span>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          ${f.hasNameGap ? `
+          <div class="field"><label>Space between name &amp; subtitle <span class="note" id="cftNameGapLabel">${f.nameGap}mm</span></label>
+            <input type="range" id="cftNameGap" min="-30" max="50" step="1" value="${f.nameGap}">
+            <span class="note">Lower, or below zero, lets the name sit close to — or overlap — the subtitle.</span>
+          </div>` : ''}
+          <div class="field">
+            <label><input type="checkbox" id="cftGapEnabled" ${state.settings.subtitleGapEnabled?'checked':''}> Gap in the subtitle</label>
+            <input type="range" id="cftGapWidth" min="0" max="3" step="0.1" value="${state.settings.subtitleGapWidth!=null?state.settings.subtitleGapWidth:1.3}" ${state.settings.subtitleGapEnabled?'':'hidden'}>
+            <span class="note">Opens a space between the two middle words — handy for a name's initial to sit in, as in your Canva covers.</span>
+          </div>
+        </div>
+        <span class="note" style="display:block; margin-top:4px;">Sizes are maximums — a long name shrinks automatically to fit.</span>
       </div>
+      ${b ? `
+      <div class="style-group" style="margin-top:14px;">
+        <h4>${escapeHtml(b.label)}</h4>
+        ${b.hasToggle ? `<div class="field"><label><input type="checkbox" id="cbfEnabled" ${b.enabled?'checked':''}> Show ${b.label.toLowerCase()}</label></div>` : ''}
+        <div id="cbfColorFields" ${b.hasToggle && !b.enabled ? 'hidden' : ''}>
+          <div class="grid-2">
+            ${colorOpacityFieldsHtml('cbfColor','cbfOpacity', `${b.label} colour`, `${b.label} transparency`, b.color, b.opacity)}
+          </div>
+        </div>
+      </div>` : ''}
+      <button type="button" class="link-btn" id="cftReset" style="margin-top:10px;">Reset to this cover's defaults</button>
     </div>
-    <button type="button" class="link-btn" id="cftReset" style="margin-top:10px;">Reset to this cover's defaults</button>
-    <span class="note" style="display:block; margin-top:4px;">Sizes are maximums — a long name shrinks automatically to fit.</span>
   `;
 }
-function wireCoverFineTune(body, actions){
+function wireCoverAdjustPanel(body, actions){
   const f = activeCoverTextFields();
+  const b = activeCoverBannerFields();
   const refresh = ()=>refreshDesignPreviews();
   const nameFontEl = document.getElementById('cftNameFont');
   if(nameFontEl) nameFontEl.onchange = e=>{ f.setNameFont(e.target.value); refresh(); };
@@ -6547,6 +6822,25 @@ function wireCoverFineTune(body, actions){
   wireColorPickerField('cftColor', v=>{ f.setColor(v); refresh(); });
   const posEl = document.getElementById('cftPosition');
   if(posEl) posEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setPosition(v); document.getElementById('cftPositionLabel').textContent=v+'mm'; refresh(); };
+  const nameGapEl = document.getElementById('cftNameGap');
+  if(nameGapEl) nameGapEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setNameGap(v); document.getElementById('cftNameGapLabel').textContent=v+'mm'; refresh(); };
+  const gapEnabledEl = document.getElementById('cftGapEnabled');
+  if(gapEnabledEl) gapEnabledEl.onchange = e=>{
+    state.settings.subtitleGapEnabled = e.target.checked;
+    const widthEl = document.getElementById('cftGapWidth'); if(widthEl) widthEl.hidden = !e.target.checked;
+    refresh();
+  };
+  const gapWidthEl = document.getElementById('cftGapWidth');
+  if(gapWidthEl) gapWidthEl.oninput = e=>{ state.settings.subtitleGapWidth = parseFloat(e.target.value||'1.3'); refresh(); };
+  if(b){
+    const enabledEl = document.getElementById('cbfEnabled');
+    if(enabledEl) enabledEl.onchange = e=>{
+      b.setEnabled(e.target.checked);
+      const fields = document.getElementById('cbfColorFields'); if(fields) fields.hidden = !e.target.checked;
+      refresh();
+    };
+    wireColorOpacityFields('cbfColor','cbfOpacity', v=>{ b.setColor(v); refresh(); }, v=>{ b.setOpacity(v); refresh(); });
+  }
   const resetEl = document.getElementById('cftReset');
   if(resetEl) resetEl.onclick = ()=>{ f.resetDefaults(); renderDesign(body, actions); };
 }
@@ -6727,9 +7021,9 @@ function renderDesign(body, actions){
                 <label><input type="checkbox" id="fCoverDateEnabled" ${s.coverDateEnabled?'checked':''}> Add a date line below the subtitle</label>
                 <input type="text" id="fCoverDate" value="${escapeHtml(s.coverDate||'')}" placeholder="e.g. 2024" style="margin-top:8px; max-width:160px;" ${s.coverDateEnabled?'':'hidden'}>
               </div>
-              ${fineTuneHtml(coverFineTuneHtml())}
             </div>
           </div>
+          ${coverAdjustPanelHtml()}
         `}
       `}
     </div>
@@ -6903,7 +7197,7 @@ function renderDesign(body, actions){
   if(document.getElementById('coverFlatImgInput')){
     wireCoverPhotoSlot('coverFlatUploadTile', 'coverFlatImgInput', activeCoverPhotoCfg(), COVER_PHOTO_RATIOS[coverTemplateId()]||'210/297', refreshDesignPreviews);
   }
-  if(document.getElementById('cftNameFont')) wireCoverFineTune(body, actions);
+  if(document.getElementById('cftNameFont')) wireCoverAdjustPanel(body, actions);
 
   // --- Opening pages step ---
   const introImgInputEl = document.getElementById('introImgInput');
@@ -8981,6 +9275,56 @@ function openHalfPageCollageEditor(recipeId){
   renderEditor();
 }
 
+// Round, 20 Dec (v25 follow-up, item 5): a standalone, prominent place to
+// bulk-upload memory photos ahead of time, so the half-page collage system
+// (attachHalfPageCollages(), called from compileBook()) can auto-fill every
+// eligible gap the moment Preview renders, rather than her having to open
+// each gap's "+ Add a photo collage" invite and build it by hand one at a
+// time. The "Design it here / Canva" choice stays exactly where it already
+// was — inside the click-to-change editor for one specific collage — this
+// card only ever feeds the shared pool, never opens that editor itself.
+function memoryPhotosCardHtml(){
+  const pool = state.settings.memoryPhotos;
+  return `
+    <div class="card memory-photos-card">
+      <div class="mpc-head">
+        <h3 style="margin:0;">Memory photos</h3>
+        <span class="note">Add your memory photos and we'll fill the empty half-pages for you. Click any filled collage in the book below to change it.</span>
+      </div>
+      ${pool.length ? `<div class="cc-pool-grid" id="mpcPoolGrid">${pool.map(p=>`<span class="cc-pool-thumb-wrap">
+        <span class="cc-pool-thumb disabled"><img src="${p.image}"></span>
+        <button type="button" class="cc-pool-thumb-del" data-del-photo-id="${p.id}" title="Delete this photo permanently">&times;</button>
+      </span>`).join('')}</div>` : ''}
+      <label class="btn secondary small" style="cursor:pointer; margin-top:10px; width:fit-content;">+ Add photos<input type="file" accept="image/*" id="mpcUpload" multiple style="display:none;"></label>
+    </div>
+  `;
+}
+function wireMemoryPhotosCard(){
+  const input = document.getElementById('mpcUpload');
+  if(input) input.onchange = async e=>{
+    const files = Array.from(e.target.files||[]);
+    if(!files.length) return;
+    const label = input.closest('label');
+    setUploadingState(label, true);
+    for(const f of files){
+      try{
+        const img = await processUploadedImage(f, 'insert');
+        state.settings.memoryPhotos.push({id:uid(), image:img});
+      }catch(err){ /* skip a photo that failed to process; the rest still upload */ }
+    }
+    undoCaptureStep();
+    render();
+  };
+  document.querySelectorAll('#mpcPoolGrid .cc-pool-thumb-del').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = btn.dataset.delPhotoId;
+      state.settings.memoryPhotos = state.settings.memoryPhotos.filter(p=>p.id!==id);
+      undoCaptureStep();
+      render();
+    };
+  });
+}
+
 function renderPreview(body, actions){
   actions.innerHTML = `<button class="btn accent" id="btnGoExport">Go to Export &rarr;</button>`;
   const c = activeColors();
@@ -9017,6 +9361,7 @@ function renderPreview(body, actions){
   if(openGroup) jumpOptionsHtml += '</optgroup>';
 
   body.innerHTML = `
+    ${memoryPhotosCardHtml()}
     <div class="preview-toolbar">
       <div class="zoom-group">Zoom
         <select id="zoomSel">
@@ -9042,6 +9387,7 @@ function renderPreview(body, actions){
     <div class="book-pages" id="bookPages" style="zoom:${previewZoom}; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}">${html}</div>
   `;
   document.getElementById('btnGoExport').onclick=()=>{activeStep='export'; render();};
+  wireMemoryPhotosCard();
   const zoomSel = document.getElementById('zoomSel');
   zoomSel.value = String(previewZoom);
   zoomSel.onchange = e=>{ previewZoom=parseFloat(e.target.value); document.getElementById('bookPages').style.zoom=previewZoom; };
@@ -9117,7 +9463,7 @@ function renderPreview(body, actions){
   });
 
   injectPreviewInsertAddLinks(book);
-  requestAnimationFrame(()=>{ flowRecipePagesIn(document); flagOverflows(); fitCoverText(document); });
+  requestAnimationFrame(()=>{ flowRecipePagesIn(document); flagOverflows(); fitCoverText(document); refitCoverTextWhenFontsReady(); });
 }
 
 // Round, 20 Dec (Tableau Claude's v24 follow-up, item 8): "+ Add a page
@@ -10051,9 +10397,23 @@ function wireCoverSpreadCard(){
 
   if(printBtn){
     printBtn.onclick = ()=>{
-      preparePrintCoverDom(document.getElementById('fCoverGuides').checked);
-      document.body.classList.add('printing-cover');
-      setTimeout(()=>{ window.print(); }, 150);
+      // Round, 20 Dec (v25 follow-up, item 6): wait for every cover font to
+      // actually finish loading before measuring for print — the one place
+      // this really matters, since this is what ends up on paper. Falls
+      // back to printing straight away in a browser without the Font
+      // Loading API.
+      const go = ()=>{
+        preparePrintCoverDom(document.getElementById('fCoverGuides').checked);
+        document.body.classList.add('printing-cover');
+        // The actual text fit now happens on the 'beforeprint' event (see
+        // its listener near boot) — #coverPrintRoot's display:block only
+        // takes effect once print media itself is active (its CSS rule is
+        // inside @media print), which isn't true yet even after adding
+        // .printing-cover here, only once window.print() below actually
+        // engages print layout.
+        setTimeout(()=>{ window.print(); }, 150);
+      };
+      if(document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
     };
   }
 
@@ -10365,6 +10725,22 @@ document.getElementById('btnUndo').onclick = performUndo;
 document.getElementById('btnRedo').onclick = performRedo;
 render();
 initUndoHistory();
+// Round, 20 Dec (v25 follow-up, item 6): one global re-fit once every
+// Google Font the cover might use has actually finished loading — catches
+// whatever rendered before boot's own render() above (see
+// refitCoverTextWhenFontsReady()'s own comment for why this matters).
+refitCoverTextWhenFontsReady();
+// Round, 20 Dec (v25 follow-up, item 6): the OTHER half of the print-cover
+// fix — #coverPrintRoot's "visible" CSS rule only takes effect once print
+// media is actually active (it's written inside @media print, see its own
+// comment on preparePrintCoverDom), which is true only from here on: the
+// 'beforeprint' event fires once the browser has committed to printing and
+// applied print stylesheets, so this is the first moment the cover spread
+// genuinely has a real, on-paper width to measure against.
+window.addEventListener('beforeprint', ()=>{
+  const root = document.getElementById('coverPrintRoot');
+  if(root && document.body.classList.contains('printing-cover')) fitCoverText(root);
+});
 </script>
 </body>
 </html>
