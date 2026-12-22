@@ -24,6 +24,7 @@ let lastDb = {};                 // recipe id → what the database holds now (t
 let lastDesignJson = '';         // the design as last saved
 const pathOf = new Map();        // signed URL → storage path
 const unsigned = {};             // recipe id → photo paths we couldn't get a link for (never clear those by accident)
+const newRecipeLang = {};       // recipe id → language of a recipe added from the bank (two-language books)
 let saveTimer = null, saving = false, again = false, ready = false, failCount = 0;
 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c === 'x' ? r : (r&0x3|0x8)).toString(16); }));
@@ -47,6 +48,84 @@ window.FT_HOST = {
   buy: function(){ showBuy(); }
 };
 
+/* ---------- recipe bank inside the designer (next to "+ Add recipe manually") ---------- */
+let bankRows = null;
+function watchBankButton(){
+  const put = () => {
+    const add = document.getElementById('btnAddRecipe');
+    if(!add || document.getElementById('ftBankBtn')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'ftBankBtn'; b.className = 'btn secondary'; b.style.marginRight = '8px';
+    b.textContent = '+ Add from the recipe bank';
+    b.addEventListener('click', openBankFt);
+    add.parentNode.insertBefore(b, add);
+  };
+  put();
+  new MutationObserver(put).observe(document.body, {childList:true, subtree:true});
+}
+async function openBankFt(){
+  if(!bankRows){
+    const { data, error } = await sb.from('recipe_bank').select('*').order('category').order('title_en');
+    if(error){ alert('The recipe bank isn\'t available right now. Please try again later.'); return; }
+    bankRows = data || [];
+  }
+  const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const cats = (book.categories || []).map(c => c.en);
+  const live = () => window.ftGetBook().recipes;
+  const countIn = k => live().filter(r => keyOf(r.category) === k).length;
+  let lang = bookLang();
+  let sec = cats.find(k => countIn(k) < 2 && bankRows.some(b => b.category === k)) || '';
+  const ov = document.createElement('div'); ov.id = 'ftBank';
+  ov.innerHTML = '<div class="bx" role="dialog" aria-modal="true">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>The recipe bank</h3><button class="x" aria-label="Close">×</button></div>' +
+    '<p style="margin:6px 0 12px;color:#7a7068;font-size:13.5px">Tried-and-tested recipes from the Family Table kitchen. They go into your book without a name or message, and you can change them like any other recipe.</p>' +
+    '<div class="tools"><select id="ftBankSec"></select>' + (book.lang === 'both' ? '<span class="lg"><button data-l="en">English</button><button data-l="af">Afrikaans</button></span>' : '') + '</div>' +
+    '<div class="list" id="ftBankList"></div></div>';
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if(e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  ov.querySelector('.x').addEventListener('click', close);
+  ov.addEventListener('click', e => { if(e.target === ov) close(); });
+  const selEl = ov.querySelector('#ftBankSec');
+  const fillSel = () => { selEl.innerHTML = '<option value="">All sections</option>' + cats.map(k => '<option value="' + esc(k) + '">' + esc(label(k)) + ' (' + countIn(k) + ' in your book)</option>').join(''); selEl.value = sec; };
+  selEl.addEventListener('change', () => { sec = selEl.value; draw(); });
+  ov.querySelectorAll('.lg button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.l; draw(); }));
+  function draw(){
+    fillSel();
+    ov.querySelectorAll('.lg button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+    const T = b => lang === 'af' ? (b.title_af || b.title_en) : (b.title_en || b.title_af);
+    const have = new Set(live().map(r => String(r.name || '').trim().toLowerCase()));
+    const list = bankRows.filter(b => !sec || b.category === sec);
+    ov.querySelector('#ftBankList').innerHTML = list.length ? list.map(b => {
+      const ing = ((lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af)) || '';
+      const first = ing.split('\n').filter(l => l.trim() && !/:\s*$/.test(l)).slice(0, 4).join(', ');
+      return '<div class="row"><div class="m"><div class="t">' + esc(T(b)) + '</div><div class="s">' + esc(label(b.category)) + (b.serves ? ' · ' + (lang === 'af' ? 'genoeg vir ' : 'serves ') + esc(b.serves) : '') + '</div><div class="i">' + esc(first) + '…</div></div>' +
+        (b.needs_work ? '<span class="tag">Not finished yet</span>' : have.has(T(b).trim().toLowerCase()) ? '<span class="tag ok">In your book ✓</span>' : '<button class="add" data-add="' + esc(b.id) + '">Add</button>') + '</div>';
+    }).join('') : '<p style="color:#7a7068;padding:14px 2px">No bank recipes for this section yet.</p>';
+    ov.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => {
+      const b = bankRows.find(x => String(x.id) === btn.dataset.add); if(!b) return;
+      const key = cats.indexOf(b.category) !== -1 ? b.category : (cats.indexOf('Miscellaneous') !== -1 ? 'Miscellaneous' : cats[cats.length - 1]);
+      const pick = (a, e) => (lang === 'af' && b[a]) ? b[a] : (b[e] || b[a] || '');
+      const id = uuid();
+      let r = { id, name: T(b), category: label(key), contributor: '', message: '', serves: b.serves || '',
+        ingredients: lines(pick('ingredients_af', 'ingredients_en')), method: lines(pick('method_af', 'method_en')), layout: null,
+        labelIngredients: '', labelMethod: '', labelServes: '', labelWithLove: '' };
+      if(book.lang === 'both' && lang !== bookLang()){
+        ['labelIngredients','labelMethod','labelServes','labelWithLove'].forEach(k => r[k] = DEFAULT_LABELS[lang][k]);
+        r.autoWords = lang;
+      }
+      if(typeof normalizeLoadedRecipe === 'function') r = normalizeLoadedRecipe(r);
+      newRecipeLang[id] = lang;
+      window.ftGetBook().recipes.push(r);
+      if(typeof render === 'function') render();
+      window.FT_HOST.changed();
+      draw();
+    }));
+  }
+  draw();
+}
+
 /* ---------- small UI: loading cover + save status ---------- */
 function css(){
   const st = document.createElement('style');
@@ -58,6 +137,14 @@ function css(){
     '#ftStatus.err{background:rgba(224,80,80,.08);color:#c9574c;border-color:#f0c4bf}' +
     '#ftBuy{position:fixed;inset:0;background:rgba(52,56,52,.35);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px}' +
     '#ftBuy .bx{background:#fffdfa;border-radius:14px;max-width:440px;padding:26px;font:500 15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:#343834;box-shadow:0 18px 50px rgba(52,56,52,.18)}' +
+    '#ftBank{position:fixed;inset:0;background:rgba(52,56,52,.35);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px}' +
+    '#ftBank .bx{background:#fffdfa;border-radius:14px;width:min(620px,100%);max-height:86vh;display:flex;flex-direction:column;padding:22px 24px;font:500 14.5px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:#343834;box-shadow:0 18px 50px rgba(52,56,52,.18)}' +
+    '#ftBank h3{margin:0;font-size:20px}#ftBank .x{border:none;background:none;font-size:24px;line-height:1;cursor:pointer;color:#7a7068}' +
+    '#ftBank .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}#ftBank select{font:inherit;padding:8px 12px;border:1px solid #ddd9cc;border-radius:10px;background:#fff;max-width:100%}' +
+    '#ftBank .lg{display:flex;border:1px solid #ddd9cc;border-radius:999px;overflow:hidden}#ftBank .lg button{border:none;background:#fff;font:inherit;font-weight:600;font-size:13px;padding:7px 14px;cursor:pointer;color:#7a7068}#ftBank .lg button.on{background:#6e8a70;color:#fff}' +
+    '#ftBank .list{overflow:auto;border-top:1px solid #eee9df}#ftBank .row{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid #eee9df}#ftBank .row .m{flex:1;min-width:0}' +
+    '#ftBank .t{font-weight:700}#ftBank .s{font-size:12.5px;color:#7a7068}#ftBank .i{font-size:12.5px;color:#9a918a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#ftBank .add{font:inherit;font-weight:600;font-size:13px;border-radius:999px;padding:7px 16px;cursor:pointer;border:none;background:#6e8a70;color:#fff;white-space:nowrap}#ftBank .tag{font-size:12px;font-weight:600;color:#7a7068;white-space:nowrap}#ftBank .tag.ok{color:#6e8a70}' +
     '#ftBuy h3{margin:0 0 10px;font-size:20px}#ftBuy p{margin:0 0 16px;color:#7a7068}' +
     '#ftBuy button{font:inherit;font-weight:600;border-radius:999px;padding:10px 20px;cursor:pointer;border:1px solid #ddd9cc;background:transparent;color:#343834}' +
     '#ftBuy .code{display:flex;gap:8px;margin-top:10px}#ftBuy .code input{flex:1;min-width:0;font:inherit;padding:9px 14px;border:1px solid #ddd9cc;border-radius:999px;text-transform:uppercase;letter-spacing:.05em;background:#fff}' +
@@ -329,6 +416,7 @@ async function load(){
   lastDesignJson = design ? JSON.stringify(design) : '';
   ready = true;
   addBackLink();
+  watchBankButton();
   uncover();
   if(!design) save();                       // store the starting design straight away
   afterPayFast();
@@ -395,7 +483,7 @@ async function save(){
       if(r.recipeImage && !now.dish_photo && String(r.recipeImage).startsWith('data:')) now.dish_photo = toPath(await window.FT_HOST.uploadImage(r.recipeImage, 'recipe'));
       if(r.guestImage && !now.guest_photo && String(r.guestImage).startsWith('data:')) now.guest_photo = toPath(await window.FT_HOST.uploadImage(r.guestImage, 'guest'));
       if(!was){
-        const row = Object.assign({ id: r.id, book_id: book.id, status: 'in', lang: bookLang(), edited: false }, now);
+        const row = Object.assign({ id: r.id, book_id: book.id, status: 'in', lang: newRecipeLang[r.id] || bookLang(), edited: false }, now);
         const { error } = await sb.from('recipes').insert(row);
         if(error) throw error;
         lastDb[r.id] = Object.assign({ original: null, lang: row.lang }, now);
