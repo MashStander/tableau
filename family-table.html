@@ -2020,15 +2020,19 @@ body.drawer-open .fab-save{display:none;}
 /* Round, 20 Dec: half-page scale version of .quote-box (see above) for
    "Two short recipes on a page" — same structure, smaller throughout so it
    fits a half page alongside ingredients/method rather than needing a
-   full page of its own. */
+   full page of its own. Round, 23 Dec (v31, item 3): same card-with-photo-
+   beside restructure as .quote-box — hq-card carries the border/padding,
+   hq-photo comes after it so it lands on the right. */
 .half-quote{display:flex; align-items:center; gap:4mm; margin-top:3mm; padding-top:3mm; border-top:1px dashed var(--line, #e0d6bd);}
 .half-quote.no-photo{justify-content:center; text-align:center;}
+.half-quote .hq-card{flex:1; min-width:0; box-sizing:border-box; border:1px solid var(--line, #cfc6ad); border-radius:2px; padding:3mm 4mm;}
+.half-quote.no-photo .hq-card{flex:none; max-width:85mm;}
 .half-quote .hq-photo{width:14mm; height:14mm; border-radius:50%; overflow:hidden; flex:none; display:block;}
 .half-quote .hq-photo.placeholder{background:radial-gradient(circle at 35% 30%, #f2efea, #d0c9b8); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);}
 .half-quote .hq-photo-img{display:block; width:100%; height:100%; object-fit:cover;}
-.half-quote .hq-text{flex:1; font-size:8pt; font-style:italic; line-height:1.45; font-family:var(--f-signature, 'Mrs Saint Delafield', cursive);}
-.half-quote.no-photo .hq-text{flex:none; max-width:85mm;}
-.half-quote .hq-sign{display:block; margin-top:1mm; font-style:normal; opacity:.85;}
+.half-quote .hq-text{font-size:8pt; font-style:italic; line-height:1.45; font-family:var(--f-signature, 'Mrs Saint Delafield', cursive);}
+.half-quote .hq-sign{display:block; margin-top:1mm; font-style:normal; opacity:.85; text-align:right;}
+.half-quote.no-photo .hq-sign{text-align:center;}
 /* Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): the half-page
    memory-photo collage that can fill a lone "two short recipes" page's
    blank other half — see halfPageCollageHtml(). Sized to the spec's own
@@ -2097,21 +2101,34 @@ body.drawer-open .fab-save{display:none;}
 .pg-intro.intro-pos-top-left .sec-h, .pg-intro.intro-pos-top-left > p{text-align:left;}
 .pg-intro.intro-pos-middle-center{align-items:center; text-align:center; justify-content:center; flex:1;}
 
+/* Round, 23 Dec (v31, item 3): the guest message now sits in a softly
+   framed card, with the round guest photo BESIDE it (right side, vertically
+   centred) rather than stacked above/under it — matching Mash's own tester
+   page 5. qb-card carries the border/padding; qb-photo comes after it in
+   the markup, so in this row-flex layout it naturally lands on the right.
+   No guest photo: the card centres on its own (.no-photo below). */
 .quote-box{
   margin:7mm 14mm 0; padding:6mm 0 0;
   display:flex; gap:6mm; align-items:center;
 }
+.quote-box .qb-card{
+  flex:1; min-width:0; box-sizing:border-box;
+  border:1px solid var(--line, #cfc6ad); border-radius:2px;
+  padding:5mm 7mm;
+}
 .quote-box .qb-photo{width:33mm; height:33mm; border-radius:50%; overflow:hidden; flex:none; display:block;}
 .quote-box .qb-photo.placeholder{background:radial-gradient(circle at 35% 30%, #f2efea, #d0c9b8); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12);}
 .quote-box .qb-photo-img{display:block; width:100%; height:100%; object-fit:cover;}
-.quote-box .qb-text{flex:1; font-size:var(--sz-guestNote, 12pt); font-style:italic; line-height:1.6; font-family:var(--f-signature, 'Mrs Saint Delafield', cursive);}
+.quote-box .qb-text{font-size:var(--sz-guestNote, 12pt); font-style:italic; line-height:1.6; font-family:var(--f-signature, 'Mrs Saint Delafield', cursive);}
 .quote-box .qb-sign{
+  display:block; text-align:right;
   font-family:var(--f-signature, 'Mrs Saint Delafield', cursive); font-size:var(--sz-signature, 16pt); margin-top:2mm; font-style:normal; color:var(--b-accent-deep, var(--b-accent));
 }
-/* No guest photo: centre the message/signature as its own little block
-   instead of leaving it flush left where a photo used to anchor it. */
+/* No guest photo: centre the card as its own little block instead of
+   leaving it flush left where a photo used to anchor it. */
 .quote-box.no-photo{justify-content:center; text-align:center;}
-.quote-box.no-photo .qb-text{flex:none; max-width:130mm;}
+.quote-box.no-photo .qb-card{flex:none; max-width:130mm;}
+.quote-box.no-photo .qb-sign{text-align:center;}
 
 .method-page .recipe-content{padding-top:11mm;}
 /* A generated continuation page (any layout that overflows its own page —
@@ -3637,6 +3654,12 @@ function messageLineEstimate(message, contributor){
 // back to a photo/no-photo full page that can still grow its own
 // continuation page automatically if it turns out to be too long — see
 // measureOverflowNeeds).
+// Round, 23 Dec (v31): used to pick 'S3' for a long recipe with a photo —
+// S3 is retired now that F2 flows onto its own generated continuation page
+// whenever it doesn't fit (see flowRecipePagesIn/measureOverflowNeeds), so
+// a plain 'F2' already does what S3 used to. The lineCount<=24 tier and the
+// one above it now resolve to the same thing, but are kept as separate
+// checks rather than merged, so a future round can still tell them apart.
 function autoLayoutFor(r){
   if(r.handwrittenImage) return 'S4';
   if(splitRecipeIntoParts(r).length > 1) return 'S2';
@@ -3644,7 +3667,7 @@ function autoLayoutFor(r){
   const lineCount = (r.ingredients?r.ingredients.length:0) + (r.method?r.method.length:0) + messageLineEstimate(r.message, r.contributor);
   if(lineCount <= 10) return hasPhoto ? 'H3' : 'H1';
   if(lineCount <= 24) return hasPhoto ? 'F2' : 'F6';
-  return hasPhoto ? 'S3' : 'F6';
+  return hasPhoto ? 'F2' : 'F6';
 }
 // Round, 22 Dec (v28 follow-up item 1): r.layout is null/unset for as long
 // as a recipe is left on Auto — it no longer gets permanently baked into a
@@ -4588,6 +4611,14 @@ function resolveCsvLayout(raw){
   const val = (raw||'').trim();
   if(!val) return DEFAULT_LAYOUT;
   const upper = val.toUpperCase();
+  // Round, 23 Dec (v31): a CSV's Layout column could still say F5/S1/S3
+  // from before those retired into F1/F2 (see migrateLayoutId) — this path
+  // doesn't carry a whole recipe object through to also backfill
+  // photoShape/photoSize the way migrateLayoutId does, so (unlike a book
+  // reopened from a save) a bulk-imported F5/S1 recipe starts at F1's new
+  // default size (landscape, medium) rather than the old layout's own
+  // fixed frame. A one-off, acceptable gap for this less-common path.
+  if(V2_RETIRED_TO_CURRENT[upper]) return V2_RETIRED_TO_CURRENT[upper];
   if(LAYOUT_DEFS.some(l=>l.id===upper)) return upper;
   const lower = val.toLowerCase();
   const oldMapped = OLD_LAYOUT_TO_NEW[lower];
@@ -4631,7 +4662,7 @@ function recipesFromCSVRows(rows){
       _pendingRecipeImgName: get('recipeImageFilename') || (slug+'-dish.jpg'),
       _pendingGuestImgName: get('guestImageFilename') || (slug+'-guest.jpg'),
       layout: resolveCsvLayout(get('layout')),
-      photoShape:null, ingredientColumns:null,
+      photoShape:null, photoSize:null, ingredientColumns:null,
       labelIngredients: get('labelIngredients'), labelMethod: get('labelMethod'), labelServes: get('labelServes'), labelWithLove: get('labelWithLove')
     });
   }
@@ -4679,27 +4710,35 @@ const LAYOUT_DEFS = [
   {id:'H4', label:'Small photo on the side', short:'Photo on the side', group:'half', pages:1, type:'h4-sidebar-photo', flippable:true, hasPhotoShape:true,
    desc:'Ingredients sidebar, method, and a small photo on the right, message below.'},
   // -- Full page --
-  {id:'F1', label:'Photo on top', short:'Photo on top', group:'full', pages:1, type:'f1-top-stacked', hasIngCols:true, largePhoto:true,
-   desc:'A wide photo on top, ingredients in 2 columns, method below, message.'},
+  // Round, 23 Dec (v31, "photo on top" flow): F1 and the old F5 ("Portrait
+  // photo, centred") merge into one layout — F1's own shape (photo, then
+  // Ingredients, then Method, all full width) with a Shape × Size switch
+  // (see TOP_PHOTO_SIZE_PCT/topPhotoDims) standing in for what used to be
+  // two separate fixed-size templates. hasPhotoSize (new) marks the two
+  // layouts whose photo frame is Shape × Size driven (see effPhotoFrameMm)
+  // rather than a single fixed size — only F1 and F4 get it, per her spec.
+  {id:'F1', label:'Photo on top', short:'Photo on top', group:'full', pages:1, type:'f1-top-stacked', hasIngCols:true, hasPhotoShape:true, hasPhotoSize:true, largePhoto:true,
+   desc:'A photo on top (choose its shape and size), ingredients in 1 or 2 columns, method below, message. Flows onto a second page if it doesn\u2019t all fit.'},
   {id:'F2', label:'Photo beside ingredients', short:'Photo beside ingredients', group:'full', pages:1, type:'f2-beside', flippable:true, hasPhotoShape:true, hasIngCols:true,
-   desc:'A photo beside the ingredients, method full width below, message — the look from your Canva book.'},
+   desc:'A photo beside the ingredients, method full width below, message — the look from your Canva book. Flows onto a second page if it doesn\u2019t all fit.'},
   {id:'F3', label:'Tall photo column', short:'Tall photo column', group:'full', pages:1, type:'f3-tall', flippable:true, largePhoto:true,
    desc:'A tall photo down one side; ingredients then method in the other column; message at the bottom.'},
-  {id:'F4', label:'Ingredients sidebar', short:'Ingredients sidebar', group:'full', pages:1, type:'f4-top-sidebar', flippable:true, largePhoto:true,
-   desc:'A wide photo on top, then an ingredients sidebar beside the method, message.'},
-  {id:'F5', label:'Portrait photo, centred', short:'Portrait photo, centred', group:'full', pages:1, type:'f5-centred-sidebar', flippable:true,
-   desc:'Like Ingredients sidebar, but a portrait photo centred at the top with white space either side — for shorter recipes.'},
+  {id:'F4', label:'Ingredients sidebar', short:'Ingredients sidebar', group:'full', pages:1, type:'f4-top-sidebar', flippable:true, hasPhotoShape:true, hasPhotoSize:true, largePhoto:true,
+   desc:'A photo on top (choose its shape and size), then an ingredients sidebar beside the method, message.'},
   {id:'F6', label:'No photo', short:'No photo', group:'full', pages:1, type:'f6-sidebar', flippable:true,
    desc:'Ingredients sidebar beside the method, message.'},
   {id:'F7', label:'Photo at the bottom', short:'Photo at the bottom', group:'full', pages:1, type:'f7-bottom', hasIngCols:true, largePhoto:true,
    desc:'Ingredients in 2 columns, method, a wide photo at the bottom, message.'},
   // -- Two pages --
-  {id:'S1', label:'Photo on top, continues', short:'Photo on top, continues', group:'two', pages:2, type:'f1-top-stacked', hasIngCols:true, largePhoto:true, forceContinuation:true,
-   desc:'"Photo on top" on page 1; the method continues on the next page; message at the end.'},
+  // S1 ("Photo on top, continues") and S3 ("Photo beside, continues") are
+  // retired this round — F1 and F2 both already flow onto a generated
+  // continuation page on their own whenever their content doesn't fit (see
+  // flowRecipePagesIn/measureOverflowNeeds), so a forced-continuation twin
+  // of each no longer does anything a recipe on the plain layout can't
+  // already do by itself. migrateLayoutId() folds any recipe still saved
+  // on S1/S3 (or the old F5) into F1/F2.
   {id:'S2', label:'Recipe in parts', short:'Recipe in parts', group:'two', pages:2, type:'recipe-parts-v2', dynamicPages:true,
    desc:'Each part (e.g. cake + icing) gets its own page, with its own small photo, ingredients and method.'},
-  {id:'S3', label:'Photo beside ingredients, continues', short:'Photo beside, continues', group:'two', pages:2, type:'f2-beside', flippable:true, hasPhotoShape:true, hasIngCols:true, forceContinuation:true,
-   desc:'"Photo beside ingredients" on page 1; the method continues on the next page; message at the end.'},
   {id:'S4', label:'Handwritten original', short:'Handwritten original', group:'two', pages:2, type:'handwritten',
    desc:'A scan of the original handwritten card on the left page; the typed recipe on the right.'},
 ];
@@ -4710,15 +4749,16 @@ function layoutDef(id){ return LAYOUT_DEFS.find(l=>l.id===id) || LAYOUT_DEFS.fin
 // pages, each a collapsible group of thumbnails (see openLayoutPicker).
 const LAYOUT_GROUPS = [
   {title:'Half page', key:'half', ids:['H1','H2','H3','H4']},
-  {title:'Full page', key:'full', ids:['F1','F2','F3','F4','F5','F6','F7']},
-  {title:'Two pages', key:'two', ids:['S1','S2','S3','S4']},
+  {title:'Full page', key:'full', ids:['F1','F2','F3','F4','F6','F7']},
+  {title:'Two pages', key:'two', ids:['S2','S4']},
 ];
 
-// Beside-photo frame sizes (mm) for the layouts with r.photoShape (H3, H4,
-// F2, S3) — 'full' scale for a full-page layout, 'half' for a half-page one.
-// The text beside the photo always takes the remaining width (flex:1 on its
-// column), so these are the only numbers that change when the shape switch
-// is used.
+// Beside-photo frame sizes (mm) for the layouts with r.photoShape but NOT
+// r.photoSize (H3, H4, F2) — 'full' scale for a full-page layout, 'half' for
+// a half-page one. The text beside the photo always takes the remaining
+// width (flex:1 on its column), so these are the only numbers that change
+// when the shape switch is used. F1/F4 (hasPhotoSize too) use
+// TOP_PHOTO_SIZE_PCT/topPhotoDims below instead, not this table.
 const BESIDE_PHOTO_DIMS = {
   full: {portrait:{w:52,h:78}, square:{w:60,h:60}, landscape:{w:80,h:53}},
   half: {portrait:{w:34,h:51}, square:{w:38,h:38}, landscape:{w:46,h:31}},
@@ -4728,20 +4768,40 @@ function besidePhotoDims(r, scale){
   const table = BESIDE_PHOTO_DIMS[scale] || BESIDE_PHOTO_DIMS.full;
   return table[shape] || table.portrait;
 }
+// Round, 23 Dec (v31, "photo on top" flow, item 2): the Shape × Size table
+// for F1 ("Photo on top") and F4 ("Ingredients sidebar") — the two layouts
+// whose photo sits full-width at the top of the page. Width is a share of
+// the text column (182mm), matching Mash's own tester pages as closely as
+// possible; height follows from the shape's own aspect ratio (portrait
+// 3:4, square 1:1, landscape 3:2) so only the percentage table below ever
+// needs tuning. 'landscape'/'large' is 100% — the full 182mm text width,
+// same as these two layouts' old fixed-width photo before this round.
+const TOP_PHOTO_SIZE_PCT = {
+  portrait: {small:0.30, medium:0.40, large:0.50},
+  square:   {small:0.35, medium:0.45, large:0.60},
+  landscape:{small:0.45, medium:0.70, large:1.00},
+};
+const TOP_PHOTO_TEXT_WIDTH_MM = 182;
+function topPhotoDims(shape, size){
+  const pct = (TOP_PHOTO_SIZE_PCT[shape] || TOP_PHOTO_SIZE_PCT.landscape)[size] || TOP_PHOTO_SIZE_PCT.landscape.medium;
+  const w = TOP_PHOTO_TEXT_WIDTH_MM * pct;
+  const h = shape==='portrait' ? w * 4/3 : shape==='square' ? w : w * 2/3;
+  return {w: Math.round(w*10)/10, h: Math.round(h*10)/10};
+}
 // Sensible starting values for the new switches, keyed by layout id — only
 // used the first time a recipe lands on that layout (r.photoShape/
-// r.ingredientColumns stay null until then, same "null means use the
-// layout's own default" pattern as the colour system's colorAuto). See
-// effPhotoShape/effIngredientColumns below for how these are read.
+// r.photoSize/r.ingredientColumns stay null until then, same "null means
+// use the layout's own default" pattern as the colour system's colorAuto).
+// See effPhotoShape/effPhotoSize/effIngredientColumns below for how these
+// are read. F1/F4 default to Landscape/Medium, per her spec.
 const LAYOUT_SWITCH_DEFAULTS = {
   H2:{ingredientColumns:2},
   H3:{photoShape:'square', ingredientColumns:1},
   H4:{photoShape:'portrait'},
-  F1:{ingredientColumns:2},
+  F1:{photoShape:'landscape', photoSize:'medium', ingredientColumns:2},
   F2:{photoShape:'portrait', ingredientColumns:1},
+  F4:{photoShape:'landscape', photoSize:'medium'},
   F7:{ingredientColumns:2},
-  S1:{ingredientColumns:2},
-  S3:{photoShape:'portrait', ingredientColumns:1},
 };
 function layoutSwitchDefaults(layoutId){ return LAYOUT_SWITCH_DEFAULTS[layoutId] || {}; }
 function effPhotoShape(r){
@@ -4750,11 +4810,33 @@ function effPhotoShape(r){
   if(!def.hasPhotoShape) return null;
   return r.photoShape || layoutSwitchDefaults(eff).photoShape || 'portrait';
 }
+function effPhotoSize(r){
+  const eff = effectiveLayout(r);
+  const def = layoutDef(eff);
+  if(!def.hasPhotoSize) return null;
+  return r.photoSize || layoutSwitchDefaults(eff).photoSize || 'medium';
+}
 function effIngredientColumns(r){
   const eff = effectiveLayout(r);
   const def = layoutDef(eff);
   if(!def.hasIngCols) return 1;
   return r.ingredientColumns || layoutSwitchDefaults(eff).ingredientColumns || 1;
+}
+// Round, 23 Dec (v31): one shared place every photo-quality check and every
+// photo frame goes through, instead of each repeating its own "largePhoto ?
+// ... : hasPhotoShape ? ... : null" ternary (3 call sites used to, slightly
+// differently each time). layoutIdOverride lets a caller ask "what frame
+// WOULD this recipe's photo get on layout X" (the layout picker's own
+// dpi-dimming check, and Auto's own "does the photo still print sharp as
+// Photo-on-top" preference) without having to fake a whole recipe object.
+function effPhotoFrameMm(r, layoutIdOverride){
+  const eff = layoutIdOverride || effectiveLayout(r);
+  const def = layoutDef(eff);
+  const rLike = layoutIdOverride ? Object.assign({}, r, {layout:layoutIdOverride}) : r;
+  if(def.hasPhotoSize) return topPhotoDims(effPhotoShape(rLike), effPhotoSize(rLike));
+  if(def.largePhoto) return largePhotoFrameMm(eff);
+  if(def.hasPhotoShape) return besidePhotoDims(rLike, def.group==='half' ? 'half' : 'full');
+  return null;
 }
 // How many physical pages this recipe's own layout takes — a plain
 // def.pages for every layout except S2, whose page count depends on how
@@ -4793,6 +4875,28 @@ const LAYOUT7_TO_V2 = {
   'photo-beside':'F2', 'photo-top':'F1', 'no-photo':'F6', 'two-on-page':'H1',
   'photo-spread':'F1', 'recipe-parts':'S2', 'handwritten':'S4',
 };
+// Round, 23 Dec (v31, "photo on top" flow): F5 ("Portrait photo, centred")
+// merges into F1, and S1/S3 (the forced-continuation twins of F1/F2) are
+// retired now that F1/F2 both flow onto their own generated continuation
+// page automatically whenever their content overflows — see
+// flowRecipePagesIn/measureOverflowNeeds. Each backfills photoShape/
+// photoSize (when not already set) to whatever comes closest to that
+// retired layout's own fixed frame, so a book already on one of these
+// doesn't visibly jump the first time it's reopened after this round:
+// F5's old 92×122mm frame is closest to "portrait, large" (91×121.3mm);
+// F1/S1's old 182×92mm-ish full-width frame is closest to "landscape,
+// large" (182mm wide). An existing F1 recipe (never S1/F5) gets the same
+// "landscape, large" backfill, for the same reason — before this round F1
+// only ever had one fixed, effectively-full-width frame, so leaving its
+// photoShape/photoSize null here would silently shrink it to the new
+// default (landscape, medium) instead of keeping the size it's always
+// shown at. This can't perfectly distinguish "already had this layout"
+// from "chose it fresh just now, before ever saving" (both look identical
+// — layout:'F1', photoShape/photoSize still null — the next time this
+// loads), so a brand new F1 pick that's never been saved+reloaded could
+// come back as "large" instead of the true new default ("medium") after
+// its first reload; a one-off nudge, fixed with a single click on "Medium".
+const V2_RETIRED_TO_CURRENT = {F5:'F1', S1:'F1', S3:'F2'};
 // Call once per recipe object right after it's loaded (ftLoadBook, CSV
 // import, project-file load) — mutates `rec.layout` in place to a current
 // (v2) id, and sets rec.layoutFlip when an old right-side id implied one,
@@ -4802,7 +4906,19 @@ const LAYOUT7_TO_V2 = {
 // v2) so a book that's skipped several rounds still lands correctly.
 function migrateLayoutId(rec){
   let id = rec.layout;
-  if(!id || LAYOUT_DEFS.some(l=>l.id===id)) return;
+  if(!id) return;
+  if(V2_RETIRED_TO_CURRENT[id]){
+    if(id==='F5' || id==='S1'){
+      if(rec.photoShape==null) rec.photoShape = (id==='F5') ? 'portrait' : 'landscape';
+      if(rec.photoSize==null) rec.photoSize = 'large';
+    }
+    id = V2_RETIRED_TO_CURRENT[id];
+  } else if(id==='F1' && rec.photoShape==null && rec.photoSize==null){
+    rec.photoShape = 'landscape';
+    rec.photoSize = 'large';
+  }
+  rec.layout = id;
+  if(LAYOUT_DEFS.some(l=>l.id===id)) return;
   if(OLD_LAYOUT_TO_NEW[id]){
     if(rec.layoutFlip==null && OLD_LAYOUT_FLIP_RIGHT.has(id)) rec.layoutFlip = true;
     id = OLD_LAYOUT_TO_NEW[id];
@@ -4824,10 +4940,14 @@ function normalizeLoadedRecipe(r){
     // an old right-side layout id (e.g. 'top-right') — normalized to a real
     // boolean right after migration runs.
     layoutFlip:null, partPhotos:[], handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:'',
-    // photoShape/ingredientColumns start out null ("use this layout's own
-    // default" — see effPhotoShape/effIngredientColumns) rather than being
-    // backfilled eagerly, same pattern as the colour system's colorAuto.
-    photoShape:null, ingredientColumns:null,
+    // photoShape/photoSize/ingredientColumns start out null ("use this
+    // layout's own default" — see effPhotoShape/effPhotoSize/
+    // effIngredientColumns) rather than being backfilled eagerly, same
+    // pattern as the colour system's colorAuto — except where
+    // migrateLayoutId() just below backfills photoShape/photoSize itself,
+    // to preserve an existing F1/F5/S1 recipe's established look (see its
+    // own comment).
+    photoShape:null, photoSize:null, ingredientColumns:null,
   }, r);
   migrateLayoutId(rec);
   rec.layoutFlip = !!rec.layoutFlip;
@@ -4887,10 +5007,9 @@ const LAYOUT_SCHEMATIC_ROWS = {
   'f2-beside':          [{k:'beside', h:46, pw:30, c:6}, {k:'gap', h:6}, {k:'lines', h:38, c:5}, {k:'gap', h:4}, {k:'msg', h:14}],
   'f3-tall':            [{k:'beside', h:104, pw:34, c:9}, {k:'gap', h:0}, {k:'msg', h:0}],
   'f4-top-sidebar':     [{k:'photo', h:34}, {k:'gap', h:5}, {k:'sidebar', h:50, sw:26, sc:4}, {k:'gap', h:4}, {k:'msg', h:11}],
-  'f5-centred-sidebar': [{k:'photo-centred', h:34, pw:40}, {k:'gap', h:5}, {k:'sidebar', h:50, sw:26, sc:4}, {k:'gap', h:4}, {k:'msg', h:11}],
   'f6-sidebar':         [{k:'sidebar', h:90, sw:26, sc:7}, {k:'gap', h:6}, {k:'msg', h:14}],
   'f7-bottom':          [{k:'twocol', h:24, c:4}, {k:'gap', h:5}, {k:'lines', h:28, c:5}, {k:'gap', h:5}, {k:'photo', h:34}, {k:'gap', h:3}, {k:'msg', h:9}],
-  // Two pages (S1/S3 reuse F1/F2's own shape for page 1 — see def.type)
+  // Two pages
   'recipe-parts-v2':    [{k:'beside', h:48, pw:24, c:5}, {k:'gap', h:5}, {k:'beside', h:48, pw:24, c:5}, {k:'gap', h:0}, {k:'msg', h:0}],
   'handwritten':        [{k:'beside', h:104, pw:44, c:0}, {k:'gap', h:0}, {k:'msg', h:0}],
 };
@@ -5781,18 +5900,15 @@ function getPhotoDpi(src, rw, rh, zoom, onReady){
   return null;
 }
 // Round, 22 Dec ("layouts v2"), Part 4: which frame (mm) a given layout
-// prints its MAIN photo at, for the >=150dpi gate — only the five
-// large-photo layouts (F1/F3/F4/F7/S1, `largePhoto:true`) are gated at all;
-// a recipe's photo in a small/medium "beside" frame (H3/H4/F2/S3 — see
-// besidePhotoDims) is never blocked, since 150dpi there takes a far smaller
-// source image than it does at full width. Kept in sync with the actual
-// frame sizes renderRecipePages uses for each of these types.
+// prints its MAIN photo at, for the >=150dpi gate — only F3 and F7 go
+// through this fixed table now; F1/F4 (`hasPhotoSize`) are shape-and-size
+// driven (see topPhotoDims) so effPhotoFrameMm() reads them from there
+// instead, before this function would even be reached. Kept in sync with
+// the actual frame sizes renderRecipePages uses for F3/F7.
 function largePhotoFrameMm(layoutId){
   const def = layoutDef(layoutId);
   if(!def.largePhoto) return null;
-  if(def.type==='f1-top-stacked') return {w:182, h:92};
   if(def.type==='f3-tall') return {w:70, h:220};
-  if(def.type==='f4-top-sidebar') return {w:182, h:80};
   if(def.type==='f7-bottom') return {w:182, h:80};
   return null;
 }
@@ -5804,24 +5920,20 @@ function largePhotoFrameMm(layoutId){
 // still loading — onReady, when given, re-renders once the real answer is
 // known, same pattern as getPhotoDpi itself.
 function layoutPhotoDpiOk(r, layoutId, onReady){
-  const frame = largePhotoFrameMm(layoutId);
+  const frame = effPhotoFrameMm(r, layoutId);
   if(!frame || !r.recipeImage) return true;
   const dpi = getPhotoDpi(r.recipeImage, frame.w, frame.h, imgZoom(r.recipeImagePosition), onReady);
   return dpi==null ? true : dpi >= 150;
 }
 // Part 4.1-4.2: the pre-print checklist's own sweep — checks EVERY recipe's
-// own photo against whatever frame its OWN chosen layout actually uses
-// (the large frame for a large-photo layout, the smaller "beside" frame for
-// H3/H4/F2/S3), plus the guest photo against its fixed small circle frame,
-// same as before.
+// own photo against whatever frame its OWN chosen layout actually uses,
+// plus the guest photo against its fixed small circle frame, same as before.
 function checkLowResPhotos(onReady){
   const matches=[];
   state.recipes.forEach(r=>{
     let soft = false;
     if(r.recipeImage){
-      const eff = effectiveLayout(r);
-      const def = layoutDef(eff);
-      const frame = def.largePhoto ? largePhotoFrameMm(eff) : (def.hasPhotoShape ? besidePhotoDims(r, def.group==='half'?'half':'full') : null);
+      const frame = effPhotoFrameMm(r);
       if(frame){
         const dpi = getPhotoDpi(r.recipeImage, frame.w, frame.h, imgZoom(r.recipeImagePosition), onReady);
         if(dpi!=null && dpi<150) soft = true;
@@ -9241,7 +9353,7 @@ function openRecipeDrawer(id){
   const r = isNew ? {
     id: isHosted() ? window.FT_HOST.newId() : uid(), category: state.settings.categories[0]||'Miscellaneous', name:'', contributor:'',
     ingredients:[], method:[], message:'', serves:'', recipeImage:null, guestImage:null, layout:DEFAULT_LAYOUT, layoutFlip:false,
-    photoShape:null, ingredientColumns:null,
+    photoShape:null, photoSize:null, ingredientColumns:null,
     labelIngredients:'', labelMethod:'', labelServes:'', labelWithLove:'',
     partPhotos:[], handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:''
   } : (()=>{ const found = state.recipes.find(x=>x.id===id); if(found && !Array.isArray(found.partPhotos)) found.partPhotos=[]; return found; })();
@@ -9356,6 +9468,16 @@ function openRecipeDrawer(id){
                     <button type="button" class="choice-btn" data-shape="portrait">&#9646; Portrait</button>
                     <button type="button" class="choice-btn" data-shape="square">&#9632; Square</button>
                     <button type="button" class="choice-btn" data-shape="landscape">&#9645; Landscape</button>
+                  </div>
+                </div>
+
+                <div class="field" id="dPhotoSizeField" style="display:none;">
+                  <label>Photo size</label>
+                  <input type="hidden" id="dPhotoSize" value="${r.photoSize||''}">
+                  <div class="choice-btns" id="dPhotoSizeGroup">
+                    <button type="button" class="choice-btn" data-size="small">Small</button>
+                    <button type="button" class="choice-btn" data-size="medium">Medium</button>
+                    <button type="button" class="choice-btn" data-size="large">Large</button>
                   </div>
                 </div>
 
@@ -9481,6 +9603,7 @@ function openRecipeDrawer(id){
     r.layout = document.getElementById('dLayout').value;
     r.layoutFlip = document.getElementById('dLayoutFlip').value==='true';
     r.photoShape = document.getElementById('dPhotoShape').value || null;
+    r.photoSize = document.getElementById('dPhotoSize').value || null;
     r.ingredientColumns = document.getElementById('dIngredientColumns').value ? parseInt(document.getElementById('dIngredientColumns').value, 10) : null;
     r.handwrittenTitle = document.getElementById('dHandwrittenTitle').value.trim();
     if(isNew) state.recipes.push(r);
@@ -9551,6 +9674,7 @@ function openRecipeDrawer(id){
       layout: document.getElementById('dLayout').value,
       layoutFlip: document.getElementById('dLayoutFlip').value==='true',
       photoShape: document.getElementById('dPhotoShape').value || null,
+      photoSize: document.getElementById('dPhotoSize').value || null,
       ingredientColumns: document.getElementById('dIngredientColumns').value ? parseInt(document.getElementById('dIngredientColumns').value, 10) : null,
       partPhotos: r.partPhotos || [],
       handwrittenImage: r.handwrittenImage,
@@ -9694,12 +9818,14 @@ function openRecipeDrawer(id){
   // drawer's own live, possibly-unsaved fields — so picking "Auto" reflects
   // a photo just uploaded or text just typed in this session, not only
   // what's already saved on r. A handwritten card upload takes priority
-  // over everything else, then detected recipe parts, then rough length;
-  // for a recipe too long for one page, keeps the "photo on top" shape
-  // (S1) rather than switching to "beside" (S3) when that's already what's
-  // chosen AND the photo would still print sharp there — Part 4's dpi gate
-  // (see layoutPhotoDpiOk) applies here too, same as it does for Auto at
-  // load time.
+  // over everything else, then detected recipe parts, then rough length.
+  // Round, 23 Dec (v31): S1/S3 are retired (F1/F2 both flow onto their own
+  // generated continuation page now — see flowRecipePagesIn), so a long
+  // recipe with a photo just stays on "Photo on top" (F1) when that's
+  // already what's chosen and the photo would still print sharp there —
+  // Part 4's dpi gate (see layoutPhotoDpiOk) applies here too, same as it
+  // does for Auto at load time — and falls back to "Photo beside
+  // ingredients" (F2) otherwise.
   function resolveAutoLayout(){
     if(r.handwrittenImage) return 'S4';
     const draftIngredients = linesOf(document.getElementById('dIngredients').value);
@@ -9711,9 +9837,9 @@ function openRecipeDrawer(id){
     if(lineCount <= 10) return hasPhoto ? 'H3' : 'H1';
     if(lineCount <= 24) return hasPhoto ? 'F2' : 'F6';
     if(hasPhoto){
-      const preferTop = (document.getElementById('dLayout').value==='F1' || document.getElementById('dLayout').value==='S1');
-      if(preferTop && layoutPhotoDpiOk(r, 'F1')) return 'S1';
-      return 'S3';
+      const preferTop = document.getElementById('dLayout').value==='F1';
+      if(preferTop && layoutPhotoDpiOk(r, 'F1')) return 'F1';
+      return 'F2';
     }
     return 'F6';
   }
@@ -9732,7 +9858,7 @@ function openRecipeDrawer(id){
   // each candidate layout (not wireframes, per Mash's spec) — built the
   // exact same way the live drawer preview itself is (renderRecipePages +
   // miniPreviewWrapRaw), just smaller and for every layout at once. A
-  // large-photo layout (F1/F3/F4/F7/S1) dims on this recipe's own tile when
+  // large-photo layout (F1/F3/F4/F7) dims on this recipe's own tile when
   // its photo wouldn't print sharp there (never disabled — still
   // clickable), per Part 4 of Mash's spec.
   function layoutPickerTileHtml(id, currentId, draft, c, bandText, onReady){
@@ -9740,7 +9866,9 @@ function openRecipeDrawer(id){
     let dimmed = false, title = def.desc || def.label;
     if(def.largePhoto && draft.recipeImage && !layoutPhotoDpiOk(draft, id, onReady)){
       dimmed = true;
-      title = 'This photo is small for this layout and may print blurry — try a smaller photo layout, like "Photo beside ingredients" or "Portrait photo, centred".';
+      title = def.hasPhotoSize
+        ? 'This photo is small for this layout and may print blurry — try a smaller size.'
+        : 'This photo is small for this layout and may print blurry — try a different layout, like "Photo beside ingredients".';
     }
     // Round, 22 Dec (v28 follow-up item 2): schematic block diagram, not a
     // real render of this recipe — see LAYOUT_SCHEMATIC_ROWS' comment.
@@ -10002,6 +10130,16 @@ function openRecipeDrawer(id){
       });
     }
 
+    const sizeField = document.getElementById('dPhotoSizeField');
+    sizeField.style.display = def.hasPhotoSize ? '' : 'none';
+    if(def.hasPhotoSize){
+      const liveR = {layout:layoutId, photoSize: document.getElementById('dPhotoSize').value || null};
+      const effSize = effPhotoSize(liveR);
+      document.querySelectorAll('#dPhotoSizeGroup .choice-btn').forEach(btn=>{
+        btn.classList.toggle('active', btn.dataset.size===effSize);
+      });
+    }
+
     const colsField = document.getElementById('dIngColsField');
     colsField.style.display = def.hasIngCols ? '' : 'none';
     if(def.hasIngCols){
@@ -10013,19 +10151,34 @@ function openRecipeDrawer(id){
     }
 
     // Part 4.2: a small on-recipe warning when THIS layout's own photo slot
-    // (the large frame for F1/F3/F4/F7/S1, or the beside frame for
-    // H3/H4/F2/S3) would print below 150dpi — a stronger note under 100dpi.
-    // Silent (hidden) for a layout with no photo slot at all, or a recipe
-    // with no photo uploaded yet.
+    // (the large frame for F1/F3/F4/F7, or the beside frame for H3/H4/F2)
+    // would print below 150dpi — a stronger note under 100dpi. Silent
+    // (hidden) for a layout with no photo slot at all, or a recipe with no
+    // photo uploaded yet. Reads the live (possibly unsaved) shape/size
+    // picks, same as shapeField/colsField just above, so the warning
+    // reacts the instant she changes either — not only after Save.
     const warnEl = document.getElementById('dPhotoDpiWarning');
-    const frame = def.largePhoto ? largePhotoFrameMm(layoutId) : (def.hasPhotoShape ? besidePhotoDims(r, def.group==='half' ? 'half' : 'full') : null);
+    const sizeFieldEl = document.getElementById('dPhotoSize');
+    const liveFrameR = Object.assign({}, r, {
+      photoShape: document.getElementById('dPhotoShape').value || null,
+      photoSize: sizeFieldEl ? (sizeFieldEl.value || null) : null,
+    });
+    const frame = effPhotoFrameMm(liveFrameR, layoutId);
     if(r.recipeImage && frame){
       const dpi = getPhotoDpi(r.recipeImage, frame.w || frame.w, frame.h || frame.h, imgZoom(r.recipeImagePosition), ()=>refreshAuxLayoutFields());
+      // Round, 23 Dec (v31, item 2): F1/F4 now have their own Size switch —
+      // the fix for a soft photo there is "try a smaller size", not naming
+      // other layouts (one of which, "Portrait photo, centred", no longer
+      // exists as its own layout). F3/F7 have no size control of their own,
+      // so they keep suggesting a different layout instead.
+      const suggestion = def.hasPhotoSize
+        ? 'Try a smaller size.'
+        : 'Try a different layout, like "Photo beside ingredients".';
       if(dpi!=null && dpi < 150){
         warnEl.style.display = '';
         warnEl.innerHTML = `<span class="hint" style="color:#8a4a2f;">${dpi < 100
-          ? `This photo is quite small for this layout and will likely print blurry (about ${Math.round(dpi)} dpi). Try a smaller photo layout, like "Photo beside ingredients" or "Portrait photo, centred".`
-          : `This photo is small for this layout and may print blurry (about ${Math.round(dpi)} dpi). Try a smaller photo layout, like "Photo beside ingredients" or "Portrait photo, centred".`}</span>`;
+          ? `This photo is quite small for this layout and will likely print blurry (about ${Math.round(dpi)} dpi). ${suggestion}`
+          : `This photo is small for this layout and may print blurry (about ${Math.round(dpi)} dpi). ${suggestion}`}</span>`;
       } else {
         warnEl.style.display = 'none';
         warnEl.innerHTML = '';
@@ -10053,6 +10206,12 @@ function openRecipeDrawer(id){
   document.querySelectorAll('#dPhotoShapeGroup .choice-btn').forEach(btn=>{
     btn.onclick = ()=>{
       document.getElementById('dPhotoShape').value = btn.dataset.shape;
+      refreshAuxLayoutFields(); updateDrawerPreview(); refreshLayoutTrigger();
+    };
+  });
+  document.querySelectorAll('#dPhotoSizeGroup .choice-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.getElementById('dPhotoSize').value = btn.dataset.size;
       refreshAuxLayoutFields(); updateDrawerPreview(); refreshLayoutTrigger();
     };
   });
@@ -11008,13 +11167,18 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
   // instead. Shared by the live drawer preview, the Preview tab and the
   // exported PDF — all three go through this one function.
   const hasGuestPhoto = !!r.guestImage;
+  // Round, 23 Dec (v31, item 3): the message now sits in a softly framed
+  // card (qb-card), with the guest photo beside it on the right — not
+  // stacked under it — vertically centred via .quote-box's own
+  // align-items:center. No guest photo: the card centres on its own
+  // (.no-photo, see CSS).
   const quoteBox = r.message || r.contributor ? `
     <div class="quote-box ${hasGuestPhoto?'':'no-photo'}" data-flow-unit data-flow="quote">
-      ${hasGuestPhoto ? `<span class="qb-photo"><img class="qb-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
-      <div class="qb-text">
-        ${escapeHtml(r.message)}
+      <div class="qb-card">
+        <div class="qb-text">${escapeHtml(r.message)}</div>
         ${r.contributor?`<div class="qb-sign">${labelWithLove}, ${escapeHtml(r.contributor)}</div>`:''}
       </div>
+      ${hasGuestPhoto ? `<span class="qb-photo"><img class="qb-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
     </div>` : '';
   // Shown (by flowRecipePagesIn, not here) only once page 1 is found to
   // genuinely overflow — hidden by default so a recipe that fits cleanly
@@ -11052,12 +11216,16 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
     return renderTwoOnPage(r, null, startFolio, c, bandText);
   }
 
-  /* ---- F1 / S1 — Photo on top: a wide photo on top, ingredients (1 or 2
-     columns), method below, message. S1 looks identical on page 1 — the
-     only difference is compileBook always gives it a second (continuation)
-     page, rather than only when content is measured to overflow. ---- */
+  /* ---- F1 — Photo on top (shape + size switch): a photo on top — her own
+     choice of shape (portrait/square/landscape) and size (small/medium/
+     large), see topPhotoDims — ingredients (1 or 2 columns), method below,
+     message. Flows onto a generated continuation page by itself whenever
+     it doesn't all fit (see flowRecipePagesIn) — merges the old F5
+     ("Portrait photo, centred") and S1 ("Photo on top, continues"), both
+     retired this round (see migrateLayoutId). ---- */
   if(def.type==='f1-top-stacked'){
-    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, {imgW:182, imgH:92});
+    const dims1 = topPhotoDims(effPhotoShape(r), effPhotoSize(r));
+    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, {imgW:dims1.w, imgH:dims1.h});
     const p1 = pageWrap(`
       <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
         <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
@@ -11075,11 +11243,13 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
     return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
   }
 
-  /* ---- F2 / S3 — Photo beside ingredients (⇄ flip, shape switch): a photo
+  /* ---- F2 — Photo beside ingredients (⇄ flip, shape switch): a photo
      top-left (or right, or sized portrait/square/landscape — see
      besidePhotoDims), ingredients (1 or 2 columns) beside it, method full
-     width underneath — the look from Mash's own Canva book, her words. S3
-     mirrors F1/S1's relationship to F1. ---- */
+     width underneath — the look from Mash's own Canva book, her words.
+     Flows onto a generated continuation page by itself whenever it
+     doesn't all fit (see flowRecipePagesIn) — merges in S3 ("Photo beside
+     ingredients, continues"), retired this round (see migrateLayoutId). ---- */
   if(def.type==='f2-beside'){
     const dims = besidePhotoDims(r, 'full');
     const imgTag = recipePhotoFrameHtml('rc-photo', r, {imgW:dims.w, imgH:dims.h});
@@ -11130,38 +11300,12 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
     return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
   }
 
-  /* ---- F4 — Ingredients sidebar (⇄ flip, mirrors the sidebar side): a
-     wide photo on top, then an ingredients sidebar beside the method. ---- */
+  /* ---- F4 — Ingredients sidebar (⇄ flip, mirrors the sidebar side, shape
+     + size switch): a photo on top — her own choice of shape and size, see
+     topPhotoDims — then an ingredients sidebar beside the method. ---- */
   if(def.type==='f4-top-sidebar'){
-    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, {imgW:182, imgH:80});
-    const p1 = pageWrap(`
-      <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content">
-          ${imgTag}
-          <div class="rc-split ing-sidebar${flipClass}">
-            <div class="rc-split-ing">
-              <div class="sec-h" data-flow-unit data-flow="ingredients-h">${labelIngredients}</div>
-              ${ingList(false)}
-            </div>
-            <div class="rc-split-method">
-              ${methodHeading}${r.method.length ? methList(false) : ''}
-            </div>
-          </div>
-          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
-        </div>
-        ${quoteBox}
-        ${continuesFooterHtml}
-        <div class="pg-num">${startFolio}</div>
-      </div>`, '', startFolio, '');
-    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
-  }
-
-  /* ---- F5 — Portrait photo, centred (⇄ flip): like F4, but a narrower
-     portrait photo centred at the top with white space either side — for a
-     shorter recipe. ---- */
-  if(def.type==='f5-centred-sidebar'){
-    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, {imgW:92, imgH:122});
+    const dims4 = topPhotoDims(effPhotoShape(r), effPhotoSize(r));
+    const imgTag = recipePhotoFrameHtml('rc-photo-hero', r, {imgW:dims4.w, imgH:dims4.h});
     const p1 = pageWrap(`
       <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
         <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
@@ -11362,13 +11506,15 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
     // photo at all shows a plain centred text block, same as the full-size
     // version does.
     const hasGuestPhoto = !!r.guestImage;
+    // Round, 23 Dec (v31, item 3): same card-with-photo-beside restructure
+    // as the full-page quote-box, at half-page scale.
     const quoteHtml = r.message || r.contributor ? `
       <div class="half-quote ${hasGuestPhoto?'':'no-photo'}">
-        ${hasGuestPhoto ? `<span class="hq-photo"><img class="hq-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
-        <div class="hq-text">
-          ${escapeHtml(r.message)}
+        <div class="hq-card">
+          <div class="hq-text">${escapeHtml(r.message)}</div>
           ${r.contributor?`<span class="hq-sign">${labelWithLoveFor(r)}, ${escapeHtml(r.contributor)}</span>`:''}
         </div>
+        ${hasGuestPhoto ? `<span class="hq-photo"><img class="hq-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
       </div>` : '';
 
     let bodyHtml;
@@ -11483,6 +11629,48 @@ function flowRecipePagesIn(root){
       limit = footer.getBoundingClientRect().top - 4;
       const reSplit = units.findIndex(u=>u.getBoundingClientRect().bottom > limit);
       splitIndex = reSplit===-1 ? units.length : reSplit;
+    }
+
+    // Round, 23 Dec (v31, item 1 break rules): two refinements to where the
+    // split actually falls, applied in order, each potentially moving MORE
+    // onto page 2 than the raw measurement above alone would.
+    //
+    // (a) "The message card never sits alone on a page." If literally
+    // everything moving is the quote (optionally with the small serves
+    // line right before it — those two always travel together), page 2
+    // would otherwise show just the lone card. Pull back up to 2 of the
+    // method's own last lines so it has real recipe content to sit under.
+    const quoteIdx = units.findIndex(u=>u.dataset && u.dataset.flow==='quote');
+    if(quoteIdx!==-1 && splitIndex<=quoteIdx){
+      const onlySmallTrailers = units.slice(splitIndex).every(u=>u.dataset && (u.dataset.flow==='quote' || u.dataset.flow==='serves'));
+      if(onlySmallTrailers){
+        // The serves line (if it's still sitting on page 1, right before
+        // the split) travels with the card too, so it stays directly under
+        // the method rather than being stranded above 2 lines that moved
+        // without it.
+        while(splitIndex>0 && units[splitIndex-1].dataset && units[splitIndex-1].dataset.flow==='serves'){ splitIndex--; }
+        let pulled = 0;
+        while(pulled<2 && splitIndex>0 && units[splitIndex-1].tagName==='LI' && !units[splitIndex-1].classList.contains('list-subheading')){
+          splitIndex--; pulled++;
+        }
+      }
+    }
+    // (b) "Never leave a heading at the bottom of a page without at least
+    // 2 lines under it." Covers both the top-level "Ingredients"/"Method"
+    // headings (data-flow-unit) and an ingredient/method group label like
+    // "Meatballs:" (a <li class="list-subheading"> living right in the
+    // same flow list) — walk back from the new split point over a run of
+    // plain list lines; if that run is under 2 and sits right under a
+    // heading, the heading (and its few lines) move to page 2 as well.
+    // Looped since pulling one heading back can just as easily orphan an
+    // earlier one above it (a very short Ingredients list, say).
+    const isHeadingUnit = u => u.tagName==='LI' ? u.classList.contains('list-subheading') : !!(u.dataset && (u.dataset.flow==='ingredients-h' || u.dataset.flow==='method-h'));
+    let guard = 0;
+    while(guard++ < 10){
+      let i = splitIndex - 1, lineCount = 0;
+      while(i>=0 && units[i].tagName==='LI' && !units[i].classList.contains('list-subheading')){ lineCount++; i--; }
+      if(i>=0 && isHeadingUnit(units[i]) && lineCount<2){ splitIndex = i; continue; }
+      break;
     }
 
     const overflowing = units.slice(splitIndex);
