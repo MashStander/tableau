@@ -9843,8 +9843,22 @@ function openRecipeDrawer(id){
     // flowSpreadMethodPages twice on the same already-flowed markup mis-splits
     // it (it re-measures what's left on page 1 and can wrongly decide nothing
     // overflowed). Only ever let the latest one actually run.
+    //
+    // Round, 23 Dec (v32 fix): this MUST be scoped to this preview's own
+    // container, not the whole document. The layout-picker trigger button
+    // (#dLayoutTrigger, just above in the same drawer) also renders its own
+    // small page-1-only thumbnail of this same recipe, via the same
+    // renderRecipePages()/[data-recipe-page1]/[data-recipe-id] markers, so
+    // it sits in the document at the same time as this preview's own pages.
+    // flowRecipePagesIn(document) swept that unrelated, never-flowed, full-
+    // content thumbnail in alongside this preview's real page 1 + empty
+    // continuation shells — both carrying the SAME data-recipe-id — and
+    // moved (effectively duplicated) its full, untrimmed content onto this
+    // preview's continuation page(s), on top of whatever this preview's own
+    // page 1 had already correctly kept or sent there. Scoping to `container`
+    // means only this preview's own pages are ever in scope.
     if(drawerPreviewRAF) cancelAnimationFrame(drawerPreviewRAF);
-    drawerPreviewRAF = requestAnimationFrame(()=>{ flowRecipePagesIn(document); drawerPreviewRAF = null; });
+    drawerPreviewRAF = requestAnimationFrame(()=>{ flowRecipePagesIn(container); drawerPreviewRAF = null; });
   }
   // Opens the exact current preview (post-flow — see the rAF above) as big
   // as fits the screen, A4 proportions kept. Clones the live .mini-preview-
