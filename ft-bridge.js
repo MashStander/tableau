@@ -137,6 +137,58 @@ async function openBankFt(){
   draw();
 }
 
+/* ---------- Recipes step: chapters open and close (remembered per book on this device) ---------- */
+const closedCats = (() => { try { return new Set(JSON.parse(localStorage.getItem('ft-closed-' + BOOK_ID) || '[]')); } catch(e){ return new Set(); } })();
+const saveClosed = () => { try { localStorage.setItem('ft-closed-' + BOOK_ID, JSON.stringify([...closedCats])); } catch(e){} };
+function applyCatFolding(){
+  const tb = document.getElementById('recipeRows'); if(!tb) return;
+  const heads = [...tb.querySelectorAll('tr.cat-group-row')];
+  heads.forEach(h => {
+    const td = h.firstElementChild; if(!td) return;
+    const name = (td.dataset.ftCat || td.textContent).trim();
+    td.dataset.ftCat = name;
+    if(td.colSpan < 7) td.colSpan = 7;   // the chapter bar spans the full table width
+    let n = 0, el = h.nextElementSibling;
+    const closed = closedCats.has(name);
+    while(el && !el.classList.contains('cat-group-row')){
+      if(el.classList.contains('clickable')) n++;
+      el.style.display = closed ? 'none' : '';
+      el = el.nextElementSibling;
+    }
+    const want = (closed ? '▸ ' : '▾ ') + name + ' · ' + n + (n === 1 ? ' recipe' : ' recipes');
+    if(td.textContent !== want) td.textContent = want;
+    h.style.cursor = 'pointer'; h.title = closed ? 'Show this chapter' : 'Hide this chapter';
+    if(!h.dataset.ftFold){
+      h.dataset.ftFold = '1';
+      h.addEventListener('click', () => { const k = td.dataset.ftCat; closedCats.has(k) ? closedCats.delete(k) : closedCats.add(k); saveClosed(); applyCatFolding(); });
+    }
+  });
+  // one link in the sticky header: collapse / expand all chapters
+  const add = document.getElementById('btnAddRecipe');
+  if(add && heads.length){
+    let t = document.getElementById('ftFoldAll');
+    if(!t){
+      t = document.createElement('button'); t.type = 'button'; t.id = 'ftFoldAll'; t.className = 'btn secondary'; t.style.marginRight = '8px';
+      t.addEventListener('click', () => {
+        const names = [...document.querySelectorAll('#recipeRows tr.cat-group-row td')].map(td => td.dataset.ftCat);
+        const allClosed = names.every(n => closedCats.has(n));
+        names.forEach(n => allClosed ? closedCats.delete(n) : closedCats.add(n)); saveClosed(); applyCatFolding();
+      });
+      const bank = document.getElementById('ftBankBtn');
+      (bank || add).parentNode.insertBefore(t, bank || add);
+    }
+    const names = heads.map(h => h.firstElementChild.dataset.ftCat);
+    const label = names.every(n => closedCats.has(n)) ? 'Open all chapters' : 'Close all chapters';
+    if(t.textContent !== label) t.textContent = label;
+  }
+}
+function watchCatFolding(){
+  let busy = false;
+  new MutationObserver(() => { if(busy) return; busy = true; requestAnimationFrame(() => { applyCatFolding(); busy = false; }); })
+    .observe(document.body, {childList:true, subtree:true});
+  applyCatFolding();
+}
+
 /* ---------- small UI: loading cover + save status ---------- */
 function css(){
   const st = document.createElement('style');
@@ -435,6 +487,7 @@ async function load(){
   ready = true;
   addBackLink();
   watchBankButton();
+  watchCatFolding();
   uncover();
   if(!design) save();                       // store the starting design straight away
   afterPayFast();
