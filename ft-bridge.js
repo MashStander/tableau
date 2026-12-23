@@ -134,6 +134,7 @@ function css(){
     '#ftCover b{color:#343834;font-size:18px}#ftCover a{color:#6e8a70}' +
     '#ftBack{display:block;margin:0 0 18px;padding:8px 12px;border-radius:10px;background:rgba(148,171,150,.18);color:#6e8a70;font:600 13px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:none}#ftBack:hover{background:rgba(148,171,150,.3)}#ftBack span{display:block;font-weight:500;color:#7a7068;font-size:12px;margin-top:2px}' +
     '#ftStatus{position:fixed;right:16px;bottom:78px;z-index:9000;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;padding:7px 14px;border-radius:999px;background:#f2efea;color:#6e8a70;border:1px solid #ddd9cc;box-shadow:0 6px 18px rgba(52,56,52,.08);transition:opacity .3s}' +
+    '.main-header:has(#btnAddRecipe){position:sticky;top:0;z-index:40;background:#fffdfa;box-shadow:0 6px 14px -12px rgba(52,56,52,.35)}' +
     '#ftStatus.side{position:static;margin:-12px 0 18px 2px;padding:0;background:none;border:none;box-shadow:none;font-size:12px;font-weight:600}' +
     '#ftStatus.err{background:rgba(224,80,80,.08);color:#c9574c;border-color:#f0c4bf}' +
     '#ftBuy{position:fixed;inset:0;background:rgba(52,56,52,.35);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px}' +
