@@ -123,7 +123,7 @@ async function openBankFt(){
         labelIngredients: '', labelMethod: '', labelServes: '', labelWithLove: '' };
       if(photo) r.recipeImage = photo;
       if(book.lang === 'both' && lang !== bookLang()){
-        ['labelIngredients','labelMethod','labelServes','labelWithLove'].forEach(k => r[k] = DEFAULT_LABELS[lang][k]);
+        ['labelIngredients','labelMethod','labelServes','labelWithLove','labelContinues'].forEach(k => r[k] = DEFAULT_LABELS[lang][k]);
         r.autoWords = lang;
       }
       if(typeof normalizeLoadedRecipe === 'function') r = normalizeLoadedRecipe(r);
@@ -396,8 +396,8 @@ const keyOf = lab => labelToCat[lab] || lab || '';
 
 /* ---------- the organiser switched the book's language after she started designing ---------- */
 const DEFAULT_LABELS = {
-  en: {labelContents:'Contents', labelIngredients:'Ingredients', labelMethod:'Method', labelServes:'Serves', labelWithLove:'with love', subtitle:'RECIPES WITH LOVE'},
-  af: {labelContents:'Inhoud', labelIngredients:'Bestanddele', labelMethod:'Metode', labelServes:'Genoeg vir', labelWithLove:'met liefde', subtitle:'RESEPTE MET LIEFDE'}
+  en: {labelContents:'Contents', labelIngredients:'Ingredients', labelMethod:'Method', labelServes:'Serves', labelWithLove:'with love', labelContinues:'continues', subtitle:'RECIPES WITH LOVE'},
+  af: {labelContents:'Inhoud', labelIngredients:'Bestanddele', labelMethod:'Metode', labelServes:'Genoeg vir', labelWithLove:'met liefde', labelContinues:'vervolg', subtitle:'RESEPTE MET LIEFDE'}
 };
 function switchLanguage(settings, from, to){
   const map = {};
@@ -463,7 +463,7 @@ async function load(){
     // two-language books: a recipe a guest wrote in the other language gets that language's words
     // (only empty fields, or words we filled in automatically before; she can still change them)
     if(book.lang === 'both'){
-      const RL = r.lang === 'af' ? 'af' : 'en', BL = bookLang(), K = ['labelIngredients','labelMethod','labelServes','labelWithLove'];
+      const RL = r.lang === 'af' ? 'af' : 'en', BL = bookLang(), K = ['labelIngredients','labelMethod','labelServes','labelWithLove','labelContinues'];
       const auto = m.autoWords ? DEFAULT_LABELS[m.autoWords] : null;
       if(auto) K.forEach(k => { if(m[k] === auto[k]) m[k] = ''; });     // clear our own earlier words
       if(RL !== BL){ K.forEach(k => { if(!m[k]) m[k] = DEFAULT_LABELS[RL][k]; }); m.autoWords = RL; }
@@ -502,6 +502,11 @@ async function load(){
     const s = window.ftGetBook().settings;
     Object.assign(s, DEFAULT_LABELS.af);
     if(typeof render === 'function') render();
+  }
+  // the "(continues)" word on a continued recipe page (new in v32): in the book's own language unless she changed it
+  if(typeof window.ftGetBook === 'function'){
+    const s = window.ftGetBook().settings, L = bookLang(), O = L === 'af' ? 'en' : 'af';
+    if(s && (!s.labelContinues || s.labelContinues === DEFAULT_LABELS[O].labelContinues)){ s.labelContinues = DEFAULT_LABELS[L].labelContinues; if(typeof render === 'function') render(); }
   }
   lastDesignJson = design ? JSON.stringify(design) : '';
   ready = true;

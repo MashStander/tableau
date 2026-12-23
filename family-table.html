@@ -2077,6 +2077,13 @@ body.drawer-open .fab-save{display:none;}
    side-by-side split layouts don't have this list-then-heading adjacency, so
    they're unaffected) */
 .ing-list + .sec-h{margin-top:4mm;}
+/* Round, 23 Dec (v31 fixes, item 3): the small "Ingredients (continued)"
+   label on a continuation page's own ingredients-sidebar column (F4/F6
+   only — see continuationPageHtml/flowRecipePagesIn) — a smaller, plainer
+   echo of .sec-h rather than the same large script heading, since this is
+   a secondary continuation marker, not a fresh section start. */
+.small-heading{font-family:var(--f-heading, 'Mrs Saint Delafield', cursive); font-size:14pt; color:var(--b-accent-deep, var(--b-accent)); margin-bottom:2mm; font-weight:400;}
+.small-heading .cont-tag, .recipe-band h2 .cont-tag{font-weight:400; opacity:.75;}
 
 /* Sub-headings within Ingredients/Method (round, 2026-12-12) — "Vir die
    vulsel:", "TOPPING" — a small bold accent-coloured heading of their own,
@@ -2159,8 +2166,9 @@ body.drawer-open .fab-save{display:none;}
   position:absolute; left:14mm; right:14mm; bottom:16mm;
   font-size:9pt; font-style:italic; opacity:.65; text-align:right;
 }
-/* "– CONTINUED" beside the recipe name on a continuation page's band. */
-.recipe-band h2 [data-continued-label]{font-weight:400; opacity:.85;}
+/* "(continues)"/"(vervolg)" beside the recipe name on a continuation
+   page's band — see .cont-tag's other rule, next to .sec-h, for the same
+   small/plain treatment on a continued ingredients-sidebar's own heading. */
 
 /* "Recipe in parts" (layout 3): each part gets its own small script heading,
    an optional small photo beside its ingredients (r.partPhotos[i]), and its
@@ -3444,7 +3452,7 @@ function freshState(){
       introEnabled:false,
       introPlacement:'middle-center',
       labelContents:'Contents', labelIngredients:'Ingredients', labelMethod:'Method',
-      labelServes:'Serves', labelWithLove:'with love',
+      labelServes:'Serves', labelWithLove:'with love', labelContinues:'continues',
       startPageNumber:1, showDividerPageNumbers:false,
       recipeBandHeight:30,
       contentsStripImages:[], // {image, position} per Contents page, in order — see contentsStripForPage()
@@ -3681,6 +3689,20 @@ function autoLayoutFor(r){
 function effectiveLayout(r){
   return (r && r.layout) || autoLayoutFor(r);
 }
+// Round, 23 Dec (v31 fixes, extra — "never hide a dish photo silently"):
+// true when this recipe HAS a dish photo uploaded but its current
+// (explicit-or-auto-resolved) layout is one of the three plain, no-photo
+// layouts (H1/H2/F6), which simply have no photo frame at all — so that
+// photo is quietly not appearing anywhere in the printed book. Scoped to
+// exactly these three layouts, matching Mash's own list, rather than every
+// layout lacking a main-photo frame (S2/S4 also have none, but for their
+// own different reasons — S2 shows per-part photos instead, S4 is a scan
+// of a handwritten card — neither is "silently hiding" a photo the same way).
+function recipePhotoHiddenByLayout(r){
+  if(!r || !r.recipeImage) return false;
+  const layoutId = effectiveLayout(r);
+  return layoutId==='H1' || layoutId==='H2' || layoutId==='F6';
+}
 // Item 5: "Deleting a recipe in hosted mode removes it from the book only.
 // The bridge marks it 'hidden' in the database, so the guest's original is
 // never lost." The builder-side action is identical either way (drop it
@@ -3890,6 +3912,7 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.labelMethod==null) loaded.settings.labelMethod = 'Method';
   if(loaded.settings.labelServes==null) loaded.settings.labelServes = 'Serves';
   if(loaded.settings.labelWithLove==null) loaded.settings.labelWithLove = 'with love';
+  if(loaded.settings.labelContinues==null) loaded.settings.labelContinues = 'continues';
   if(loaded.settings.coverBleedMM==null) loaded.settings.coverBleedMM = 20;
   if(loaded.settings.paperCaliperMM==null) loaded.settings.paperCaliperMM = 0.115;
   if(loaded.settings.coverSpineOverrideMM==null) loaded.settings.coverSpineOverrideMM = '';
@@ -4166,23 +4189,32 @@ function isSubheadingLine(text){
 // Shared by every Ingredients-rendering call site (there are 3 — the main
 // renderRecipePages path and the two half-page-sharing layouts) so a
 // sub-heading and the marker-stripping above only need implementing once.
+// data-flow-seq (round, 23 Dec, v31 fixes item 1): a globally increasing
+// index across the WHOLE list, never reset by a sub-heading (unlike
+// data-num, which is a per-group DISPLAY number and does reset). Lets
+// flowRecipePagesIn's moveUnits re-insert a line into its correct position
+// in a continuation page's list even when several separate rounds move
+// lines there out of document order (see moveUnits' own comment) — without
+// it, a line pulled back by the "message card never alone" rule could land
+// visually after lines that actually come later in the recipe.
 function ingredientListItemsHtml(ingredients){
   if(!ingredients.length) return '<li style="opacity:.4;">No ingredients listed</li>';
+  let seq = 0;
   return ingredients.map(raw=>{
-    if(isSubheadingLine(raw)) return `<li class="list-subheading">${escapeHtml(String(raw).trim())}</li>`;
-    return `<li>${escapeHtml(formatFractions(stripLeadingIngredientMarker(raw)))}</li>`;
+    if(isSubheadingLine(raw)) return `<li class="list-subheading" data-flow-seq="${seq++}">${escapeHtml(String(raw).trim())}</li>`;
+    return `<li data-flow-seq="${seq++}">${escapeHtml(formatFractions(stripLeadingIngredientMarker(raw)))}</li>`;
   }).join('');
 }
 // Same, for Method — a heading also resets the visible step count back to
 // 1 for whatever comes after it, per Mash's spec ("Vir die vulsel:" /
 // "FILLING" starts a fresh numbered sub-list of its own).
 function methodListItemsHtml(method){
-  if(!method.length) return '<li data-num="1" style="opacity:.4;">No method listed</li>';
-  let n = 0;
+  if(!method.length) return '<li data-num="1" data-flow-seq="0" style="opacity:.4;">No method listed</li>';
+  let n = 0, seq = 0;
   return method.map(raw=>{
-    if(isSubheadingLine(raw)){ n=0; return `<li class="list-subheading">${escapeHtml(String(raw).trim())}</li>`; }
+    if(isSubheadingLine(raw)){ n=0; return `<li class="list-subheading" data-flow-seq="${seq++}">${escapeHtml(String(raw).trim())}</li>`; }
     n++;
-    return `<li data-num="${n}">${escapeHtml(formatFractions(sentenceCase(stripLeadingMethodMarker(raw))))}</li>`;
+    return `<li data-num="${n}" data-flow-seq="${seq++}">${escapeHtml(formatFractions(sentenceCase(stripLeadingMethodMarker(raw))))}</li>`;
   }).join('');
 }
 
@@ -4520,6 +4552,12 @@ function labelIngredientsFor(r){ return escapeHtml(rawRecipeLabel(r, 'labelIngre
 function labelMethodFor(r){ return escapeHtml(rawRecipeLabel(r, 'labelMethod', 'Method')); }
 function labelServesFor(r){ return rawRecipeLabel(r, 'labelServes', 'Serves'); }
 function labelWithLoveFor(r){ return escapeHtml(rawRecipeLabel(r, 'labelWithLove', 'with love')); }
+// Round, 23 Dec (v31 fixes, item 2): the word shown in a continuation
+// page's band next to the recipe name ("Spanish Meatballs — continues" /
+// "... vervolg") — same book-wide-default-with-per-recipe-override pattern
+// as every other label above, so a book mixing English and Afrikaans
+// recipes can set this per recipe exactly like Ingredients/Method/Serves.
+function labelContinuesFor(r){ return escapeHtml(rawRecipeLabel(r, 'labelContinues', 'continues')); }
 function servesLineHtml(r, extraAttrs){
   const num = servesNumberPart(r.serves);
   if(!num) return '';
@@ -4663,7 +4701,7 @@ function recipesFromCSVRows(rows){
       _pendingGuestImgName: get('guestImageFilename') || (slug+'-guest.jpg'),
       layout: resolveCsvLayout(get('layout')),
       photoShape:null, photoSize:null, ingredientColumns:null,
-      labelIngredients: get('labelIngredients'), labelMethod: get('labelMethod'), labelServes: get('labelServes'), labelWithLove: get('labelWithLove')
+      labelIngredients: get('labelIngredients'), labelMethod: get('labelMethod'), labelServes: get('labelServes'), labelWithLove: get('labelWithLove'), labelContinues:''
     });
   }
   return out;
@@ -4934,7 +4972,7 @@ function migrateLayoutId(rec){
 function normalizeLoadedRecipe(r){
   const rec = Object.assign({
     ingredients:[], method:[], message:'', serves:'', recipeImage:null, guestImage:null,
-    labelIngredients:'', labelMethod:'', labelServes:'',
+    labelIngredients:'', labelMethod:'', labelServes:'', labelContinues:'',
     // layoutFlip starts out null (not false) so migrateLayoutId() above can
     // still tell "never set" apart from "explicitly false" and infer it from
     // an old right-side layout id (e.g. 'top-right') — normalized to a real
@@ -5120,10 +5158,60 @@ let _overflowMeasureCache = {key:null, result:null};
 function overflowMeasureSignature(recipes){
   const s = state.settings;
   return JSON.stringify({
-    recipes: recipes.map(r=>({id:r.id, layout:r.layout, flip:!!r.layoutFlip, photoShape:r.photoShape, ingCols:r.ingredientColumns, ing:r.ingredients, meth:r.method, serves:r.serves, message:r.message, contributor:r.contributor, recipeImage: !!r.recipeImage, guestImage: !!r.guestImage, partPhotos:(r.partPhotos||[]).map(p=>!!(p&&p.image)), handwrittenImage: !!r.handwrittenImage, handwrittenTitle:r.handwrittenTitle, labelIngredients:r.labelIngredients, labelMethod:r.labelMethod, labelServes:r.labelServes, labelWithLove:r.labelWithLove})),
+    recipes: recipes.map(r=>({id:r.id, layout:r.layout, flip:!!r.layoutFlip, photoShape:r.photoShape, photoSize:r.photoSize, ingCols:r.ingredientColumns, ing:r.ingredients, meth:r.method, serves:r.serves, message:r.message, contributor:r.contributor, recipeImage: !!r.recipeImage, guestImage: !!r.guestImage, partPhotos:(r.partPhotos||[]).map(p=>!!(p&&p.image)), handwrittenImage: !!r.handwrittenImage, handwrittenTitle:r.handwrittenTitle, labelIngredients:r.labelIngredients, labelMethod:r.labelMethod, labelServes:r.labelServes, labelWithLove:r.labelWithLove})),
     fonts: s.fonts, sizes: s.sizes, recipeBandHeight: s.recipeBandHeight,
     labelIngredients: s.labelIngredients, labelMethod: s.labelMethod, labelServes: s.labelServes, labelWithLove: s.labelWithLove
   });
+}
+// Round, 23 Dec (v31 fixes, item 1): a recipe must be able to continue onto
+// a third, fourth, ... page, not just one — a generous (but bounded) number
+// of placeholder continuation shells are rendered up front so
+// flowRecipePagesIn() has somewhere to chain overflow onto as many times as
+// it actually needs; countUsedContinuationPages() then counts how many of
+// those shells genuinely received anything (they fill in strict order, so
+// the first empty one means every later one is empty too). A recipe needing
+// more than this many continuation pages is not a realistic scenario this
+// needs to handle — see flowRecipePagesIn's own comment for what happens if
+// it's ever actually hit (the overflow simply stays flagged in place, same
+// "Content overflows page" badge as before this round, rather than being
+// silently lost).
+const MAX_CONTINUATION_PAGES = 6;
+function countUsedContinuationPages(root, recipeId){
+  const contPages = Array.from(root.querySelectorAll(`[data-continues-recipe-id="${CSS.escape(recipeId)}"]`))
+    .sort((a,b)=>(+a.dataset.continuesSeq||0)-(+b.dataset.continuesSeq||0));
+  let used = 0;
+  for(const p of contPages){
+    const contentEl = p.querySelector('[data-p2-content]');
+    const quoteSlot = p.querySelector('[data-p2-quote-slot]');
+    // An ingredients-sidebar layout (F4/F6) can need its first continuation
+    // page purely to hold an overflowing ingredients list, with method/
+    // quote never touching it at all — that still counts as "used" (see
+    // flowRecipePagesIn's own sidebar-ingredients pass).
+    const ingSlot = p.querySelector('[data-p2-ing-list]');
+    if((contentEl && contentEl.children.length) || (quoteSlot && quoteSlot.children.length) || (ingSlot && ingSlot.children.length)) used++;
+    else break;
+  }
+  return used;
+}
+// Round, 23 Dec (v31 fixes, item 4): the Edit-recipe drawer's own live
+// preview needs the exact same answer — how many continuation pages does
+// THIS recipe, right now, actually need — but for a single recipe at a
+// time rather than the whole book's candidates batched together (see
+// measureOverflowNeeds, used by compileBook). Shares the render+flow+count
+// pipeline so the drawer's own page-breaking is always identical to the
+// real book's (see updateDrawerPreview).
+function recipeContinuationCount(r, layoutId, c, bandText){
+  const def = layoutDef(layoutId);
+  if(def.group==='half') return 0;
+  const placeholderFolios = Array.from({length:MAX_CONTINUATION_PAGES}, ()=>1);
+  const holder = document.createElement('div');
+  holder.setAttribute('style', `position:fixed; left:-10000px; top:0; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}`);
+  holder.innerHTML = renderRecipePages(r, layoutId, 1, c, bandText, placeholderFolios);
+  document.body.appendChild(holder);
+  flowRecipePagesIn(holder);
+  const used = countUsedContinuationPages(holder, r.id);
+  document.body.removeChild(holder);
+  return used;
 }
 function measureOverflowNeeds(){
   const candidates = state.recipes.filter(r=>layoutDef(effectiveLayout(r)).group!=='half');
@@ -5135,21 +5223,20 @@ function measureOverflowNeeds(){
   const bandText = c.heading || contrastText(c.accentDeep || c.accent);
   const holder = document.createElement('div');
   holder.setAttribute('style', `position:fixed; left:-10000px; top:0; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}`);
-  // Always render WITH a (dummy-folio) continuation shell so there's
-  // somewhere for overflow to land if there is any — whether that shell
-  // actually gets used is exactly the question being measured.
-  holder.innerHTML = candidates.map(r=>renderRecipePages(r, effectiveLayout(r), 1, c, bandText, 1)).join('');
+  // Always render WITH a generous run of (dummy-folio) continuation
+  // shells so there's somewhere for overflow to land, however many pages
+  // of it there turns out to be — whether each shell actually gets used is
+  // exactly the question being measured.
+  const placeholderFolios = Array.from({length:MAX_CONTINUATION_PAGES}, ()=>1);
+  holder.innerHTML = candidates.map(r=>renderRecipePages(r, effectiveLayout(r), 1, c, bandText, placeholderFolios)).join('');
   document.body.appendChild(holder);
 
   flowRecipePagesIn(holder);
 
   const result = {};
   candidates.forEach(r=>{
-    const p2 = holder.querySelector(`[data-continues-recipe-id="${CSS.escape(r.id)}"]`);
-    if(!p2) return;
-    const contentEl = p2.querySelector('[data-p2-content]');
-    const quoteSlot = p2.querySelector('[data-p2-quote-slot]');
-    if((contentEl && contentEl.children.length) || (quoteSlot && quoteSlot.children.length)) result[r.id] = true;
+    const used = countUsedContinuationPages(holder, r.id);
+    if(used>0) result[r.id] = used;
   });
 
   document.body.removeChild(holder);
@@ -5451,7 +5538,7 @@ function compileBook(){
   const overflowNeeds = measureOverflowNeeds();
 
   let folio = state.settings.startPageNumber;
-  const flow = []; // {type, category?, recipe?, pages, startFolio, continuesFolio?, top?, bottom?}
+  const flow = []; // {type, category?, recipe?, pages, startFolio, continuesFolios?, top?, bottom?}
   const tocEntries = [];
   // Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): recipe ids whose
   // "two short recipes" page turned out to have no partner (renderTwoOnPage's
@@ -5525,18 +5612,20 @@ function compileBook(){
         return;
       }
 
-      // Round, 22 Dec: S1/S3 always get their second (continuation) page —
-      // they're the deliberate "I know this is long" choice — rather than
-      // only when content is measured to overflow; S2's own page count is
-      // dynamic (one page per detected part, see layoutPageCount). Every
-      // other layout keeps the original measured-overflow behaviour.
+      // S2's own page count is dynamic (one page per detected part, see
+      // layoutPageCount); every layout's measured overflow (see
+      // measureOverflowNeeds) can now need any number of continuation
+      // pages, not just one — see the v31-fixes comment there.
       const pages = layoutPageCount(r);
-      const continues = def.forceContinuation || !!overflowNeeds[r.id];
+      const contCount = overflowNeeds[r.id] || 0;
       const flowItem = {type:'recipe', recipe:r, layout:def.id, startFolio:folio, pages};
-      if(continues) flowItem.continuesFolio = folio + pages;
+      if(contCount>0){
+        flowItem.continuesFolios = [];
+        for(let i=0;i<contCount;i++) flowItem.continuesFolios.push(folio+pages+i);
+      }
       flow.push(flowItem);
       tocEntries.push({type:'recipe', label:titleCaseForContents(r.name), folio});
-      folio += pages + (continues ? 1 : 0);
+      folio += pages + contCount;
       pushInsertsAfter(r.id);
     });
   });
@@ -5958,9 +6047,9 @@ function checkMovedUpASize(){
   const compiled = compileBook();
   const matches = [];
   (compiled.flow||[]).forEach(item=>{
-    if(item.type!=='recipe' || !item.continuesFolio) return;
+    if(item.type!=='recipe' || !item.continuesFolios || !item.continuesFolios.length) return;
     const def = layoutDef(item.layout);
-    if(def.forceContinuation || def.dynamicPages) return; // chosen as 2 pages on purpose
+    if(def.dynamicPages) return; // chosen as a multi-page layout on purpose
     matches.push(item.recipe.id);
   });
   return matches;
@@ -6392,12 +6481,42 @@ function cover5Html(c){
   // -offsetY just below, since the same 180deg rotate flips it.
   const groupOffset = cfg.groupOffset||0;
   const nameGap = cfg.nameGap!=null?cfg.nameGap:6;
+  // Round, 23 Dec (v32 extra — side-strip cover centring): letter-spacing
+  // adds its gap AFTER each character, trailing one's own last letter too —
+  // so the name+subtitle group's own LAYOUT box is taller than its visible
+  // ink by one such gap at each outer edge (the name's own, at the top; the
+  // last visible line's own — the date's if shown, else the subtitle's —
+  // at the bottom), and those two gaps are different sizes whenever the
+  // two ends use different font sizes (here, almost always: the name is
+  // the big headline). A naive centre-the-box therefore visibly centres
+  // the WRONG thing, off by a chunk of that difference — Mash measured
+  // this directly (24px of visible space above vs 56px below on a 588px
+  // strip, Montserrat Light 74pt/0.3em — about 8mm too high once printed).
+  // Correct for it once, here, as a baseline UNDER her Position slider:
+  // groupOffset still moves the group up/down exactly as before, just
+  // measured from a centre that's already right at 0, instead of from the
+  // naive box-centre. The 0.75 factor below (rather than the 0.5 a simple
+  // "split the difference" model would suggest) is empirically calibrated
+  // against real renders — checked across three very different name/
+  // subtitle/date size-and-spacing combinations, each balanced the visible
+  // ink's own space above vs below to within a few px — rather than derived
+  // from pure CSS box-model theory, since the actual vertical-rl + 180deg-
+  // rotate rendering has more going on (per-glyph metrics, font hinting)
+  // than a simple model captures.
+  // measured from a centre that's already right at 0, instead of from the
+  // naive box-centre.
+  const PT_TO_MM = 0.352778;
+  const nameTrailingGapMM = (cfg.nameStyle.size||0) * PT_TO_MM * (cfg.nameStyle.letterSpacing||0);
+  const dateShown = !!(s.coverDateEnabled && s.coverDate);
+  const lastStyle = dateShown ? cfg.dateStyle : cfg.subtitleStyle;
+  const lastTrailingGapMM = (lastStyle.size||0) * PT_TO_MM * (lastStyle.letterSpacing||0);
+  const centerBaselineMM = (nameTrailingGapMM - lastTrailingGapMM) * 0.75;
   return `
     <div class="pg-cover5" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c5-strip" style="--c5-strip-bg:${hexToRgba(cfg.stripColor, cfg.stripOpacity)};">
         <div class="c5-strip-inner">
-          <div class="c5-name cover-fit-name" data-base-size="${cfg.nameStyle.size}" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0), offsetY: -groupOffset}))}; margin-block-end:${nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
-          <div class="c5-sub cover-fit-sub" data-base-size="${cfg.subtitleStyle.size}" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0), offsetY: -groupOffset}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
+          <div class="c5-name cover-fit-name" data-base-size="${cfg.nameStyle.size}" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0), offsetY: -(groupOffset - centerBaselineMM)}))}; margin-block-end:${nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
+          <div class="c5-sub cover-fit-sub" data-base-size="${cfg.subtitleStyle.size}" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0), offsetY: -(groupOffset - centerBaselineMM)}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
           ${coverDateHtml('c5-date', Object.assign({}, cfg.dateStyle, {offsetY: -(cfg.dateStyle.offsetY||0)}))}
         </div>
       </div>
@@ -9201,7 +9320,7 @@ function renderRecipes(body, actions){
         <td>${r.recipeImage ? `<img class="thumb" src="${r.recipeImage}">` : `<div class="thumb empty">no photo</div>`}</td>
         <td><b>${escapeHtml(r.name)}</b>${missing?` <span class="badge warn">check content</span>`:''}</td>
         <td>${escapeHtml(r.contributor||'—')}</td>
-        <td><span class="badge ${def.group==='two'?'spread':'standard'}">${def.short}</span></td>
+        <td><span class="badge ${def.group==='two'?'spread':'standard'}">${def.short}</span>${recipePhotoHiddenByLayout(r)?`<div class="note" style="margin-top:4px;">Photo not shown in this layout</div>`:''}</td>
         <td>${r.guestImage ? '<span class="badge ok">guest photo ✓</span>' : ''}</td>
         <td style="white-space:nowrap;">
           <button class="icon-btn" data-move="up" data-id="${r.id}" title="Move up within ${escapeHtml(cat)}" ${atTop?'disabled':''}>↑</button>
@@ -9354,7 +9473,7 @@ function openRecipeDrawer(id){
     id: isHosted() ? window.FT_HOST.newId() : uid(), category: state.settings.categories[0]||'Miscellaneous', name:'', contributor:'',
     ingredients:[], method:[], message:'', serves:'', recipeImage:null, guestImage:null, layout:DEFAULT_LAYOUT, layoutFlip:false,
     photoShape:null, photoSize:null, ingredientColumns:null,
-    labelIngredients:'', labelMethod:'', labelServes:'', labelWithLove:'',
+    labelIngredients:'', labelMethod:'', labelServes:'', labelWithLove:'', labelContinues:'',
     partPhotos:[], handwrittenImage:null, handwrittenImagePosition:null, handwrittenTitle:''
   } : (()=>{ const found = state.recipes.find(x=>x.id===id); if(found && !Array.isArray(found.partPhotos)) found.partPhotos=[]; return found; })();
 
@@ -9411,6 +9530,7 @@ function openRecipeDrawer(id){
                     <div class="field"><label>Word for "Method"</label><input type="text" id="dLabelMethod" value="${escapeHtml(r.labelMethod||'')}" placeholder="${escapeHtml(state.settings.labelMethod||'Method')}"></div>
                     <div class="field"><label>Word for "Serves"</label><input type="text" id="dLabelServes" value="${escapeHtml(r.labelServes||'')}" placeholder="${escapeHtml(state.settings.labelServes||'Serves')}"></div>
                     <div class="field"><label>Phrase for "with love"</label><input type="text" id="dLabelWithLove" value="${escapeHtml(r.labelWithLove||'')}" placeholder="${escapeHtml(state.settings.labelWithLove||'with love')}"></div>
+                    <div class="field"><label>Word for "continues"</label><input type="text" id="dLabelContinues" value="${escapeHtml(r.labelContinues||'')}" placeholder="${escapeHtml(state.settings.labelContinues||'continues')}"></div>
                   </div>
                 </div>
               </div>
@@ -9430,6 +9550,7 @@ function openRecipeDrawer(id){
                       <input type="file" accept="image/*" id="rImgInput">
                     </div>
                     <button type="button" class="link-btn" id="btnAiPrompt" style="display:block; margin-top:6px; font-size:12px;">No photo? Get an AI photo prompt</button>
+                    <div class="note" id="dPhotoHiddenNote" style="display:${recipePhotoHiddenByLayout(r)?'block':'none'}; margin-top:6px;">Photo not shown in this layout</div>
                   </div>
                   <div class="field"><label>Photo of the guest</label>
                     <div class="upload-tile" id="gImgTile">
@@ -9453,7 +9574,7 @@ function openRecipeDrawer(id){
                 </div>
 
                 <div class="field" id="dFlipField" style="display:none;">
-                  <label>Photo side</label>
+                  <label id="dFlipLabel">Photo side</label>
                   <input type="hidden" id="dLayoutFlip" value="${r.layoutFlip?'true':'false'}">
                   <div class="choice-btns" id="dFlipGroup">
                     <button type="button" class="choice-btn" data-flip="false">&#9664; Left</button>
@@ -9599,6 +9720,7 @@ function openRecipeDrawer(id){
     r.labelMethod = document.getElementById('dLabelMethod').value.trim();
     r.labelServes = document.getElementById('dLabelServes').value.trim();
     r.labelWithLove = document.getElementById('dLabelWithLove').value.trim();
+    r.labelContinues = document.getElementById('dLabelContinues').value.trim();
     r.message = document.getElementById('dMessage').value.trim();
     r.layout = document.getElementById('dLayout').value;
     r.layoutFlip = document.getElementById('dLayoutFlip').value==='true';
@@ -9666,6 +9788,7 @@ function openRecipeDrawer(id){
       labelMethod: document.getElementById('dLabelMethod').value.trim(),
       labelServes: document.getElementById('dLabelServes').value.trim(),
       labelWithLove: document.getElementById('dLabelWithLove').value.trim(),
+      labelContinues: document.getElementById('dLabelContinues').value.trim(),
       message: document.getElementById('dMessage').value.trim(),
       recipeImage: r.recipeImage,
       recipeImagePosition: r.recipeImagePosition,
@@ -9689,8 +9812,20 @@ function openRecipeDrawer(id){
     const draft = currentDraftRecipe();
     const c = activeColors();
     const bandText = c.heading || contrastText(c.accentDeep || c.accent);
-    const rawHtml = renderRecipePages(draft, draftLayoutId(), 1, c, bandText);
-    // Some layouts (the 2-page "spread") return two concatenated .sheet-wrap
+    const layoutId = draftLayoutId();
+    // Round, 23 Dec (v31 fixes, item 4): the live preview must break pages
+    // exactly the way the real book does. Previously this never rendered a
+    // continuation shell at all (continuesFolios was simply omitted), so an
+    // overflowing recipe just showed cut-off/overflowing content here with
+    // nowhere to go, even though the real Preview tab correctly split it
+    // onto a 2nd (or 3rd...) page — measure how many continuation pages
+    // this draft currently needs first (same helper/pipeline the book
+    // compiler itself uses), then render with that exact count.
+    const contCount = recipeContinuationCount(draft, layoutId, c, bandText);
+    const contFolios = Array.from({length:contCount}, (_,i)=>2+i);
+    const rawHtml = renderRecipePages(draft, layoutId, 1, c, bandText, contFolios);
+    // Some layouts (the 2-page "spread", or now any layout that needs one
+    // or more continuation pages) return several concatenated .sheet-wrap
     // chunks — split them apart so each page gets its own preview box instead
     // of being clipped by a single one-page-sized frame.
     const pageChunks = rawHtml.split(/(?=<div class="sheet-wrap">)/).filter(s=>s.trim());
@@ -10044,7 +10179,24 @@ function openRecipeDrawer(id){
   function wireGuestPhotoReposition(){
     wireRepositionButton('gImgTile', ()=>r.guestImage, ()=>r.guestImagePosition, ()=>'33/33', 'Reposition guest photo', pos=>{ r.guestImagePosition = pos; });
   }
-  wireUpload('rImgInput','rImgTile', v=>{ r.recipeImage=v; r.recipeImagePosition=null; }, wireRecipePhotoReposition, 'recipe');
+  // "Never hide a dish photo silently" (round, 23 Dec, v31 fixes extra):
+  // adding a photo to a recipe that's explicitly pinned to one of the
+  // three no-photo layouts (H1/H2/F6) would otherwise just sit there
+  // unused forever — so clear the override back to Auto, which already
+  // resolves to a photo-showing layout whenever r.recipeImage is set (see
+  // resolveAutoLayout's own hasPhoto branches above) — nothing further to
+  // special-case here. A recipe already left on Auto needs no help: Auto
+  // already picks a photo layout for it the instant hasPhoto flips true.
+  wireUpload('rImgInput','rImgTile', v=>{
+    r.recipeImage=v; r.recipeImagePosition=null;
+    const explicitLayout = document.getElementById('dLayout').value;
+    if(explicitLayout==='H1' || explicitLayout==='H2' || explicitLayout==='F6'){
+      document.getElementById('dLayout').value = '';
+      r.ftPhotoChecked = true; // same meta field the hosted bridge sets for its own equivalent one-time fix — keeping it true here too means it won't try to "fix" this recipe again later
+      refreshLayoutTrigger();
+      toast('Switched this recipe to Auto layout so its new photo shows.');
+    }
+  }, wireRecipePhotoReposition, 'recipe');
   wireUpload('gImgInput','gImgTile', v=>{ r.guestImage=v; r.guestImagePosition=null; }, wireGuestPhotoReposition, 'guest');
   wireRecipePhotoReposition();
   wireGuestPhotoReposition();
@@ -10115,6 +10267,25 @@ function openRecipeDrawer(id){
     const def = layoutDef(layoutId);
 
     document.getElementById('dFlipField').style.display = def.flippable ? '' : 'none';
+    // Round, 23 Dec (v31 fixes, item 5 — Mash's addendum): on a layout with
+    // an ingredients sidebar (photo on top), this same flip switch actually
+    // swaps the SIDEBAR's column — left or right — not a photo's side at
+    // all, since the photo there sits centred on top, not beside anything.
+    // The switch itself still does the right thing either way (same
+    // r.layoutFlip, same CSS); only its label was wrong. Call it "Photo
+    // side" only where it truly moves a photo (F2/F3/H3/H4 — photo beside
+    // or on the side); call it "Ingredients side" wherever it moves a
+    // sidebar instead (F4/F6 — see isSidebarLayout's own definition in
+    // flowRecipePagesIn/renderRecipePages for the same type check).
+    const flipMovesSidebar = (def.type==='f4-top-sidebar' || def.type==='f6-sidebar');
+    document.getElementById('dFlipLabel').textContent = flipMovesSidebar ? 'Ingredients side' : 'Photo side';
+    // "Never hide a dish photo silently" (round, 23 Dec, v31 fixes extra):
+    // reflects the same recipePhotoHiddenByLayout check the Recipes table
+    // uses, reading this draft's OWN live (possibly unsaved) layout/photo
+    // rather than r's last-saved values, so it reacts the instant either
+    // changes — same pattern as the dpi-warning note just below.
+    const hiddenNote = document.getElementById('dPhotoHiddenNote');
+    if(hiddenNote) hiddenNote.style.display = recipePhotoHiddenByLayout({recipeImage:r.recipeImage, layout:layoutId}) ? 'block' : 'none';
     const flipVal = document.getElementById('dLayoutFlip').value;
     document.querySelectorAll('#dFlipGroup .choice-btn').forEach(btn=>{
       btn.classList.toggle('active', btn.dataset.flip===flipVal);
@@ -11038,7 +11209,7 @@ function injectPreviewInsertAddLinks(book){
     } else if(item.type==='page-insert'){
       setAnchor(item.insert.category, item.insert.afterRecipeId, item.startFolio);
     } else {
-      const lastFolio = item.continuesFolio || (item.startFolio + item.pages - 1);
+      const lastFolio = (item.continuesFolios && item.continuesFolios.length ? item.continuesFolios[item.continuesFolios.length-1] : null) || (item.startFolio + item.pages - 1);
       setAnchor(item.recipe.category, item.recipe.id, lastFolio);
     }
   });
@@ -11125,7 +11296,7 @@ function buildAllPagesHtml(book, c, bandText){
     } else if(item.type==='page-insert'){
       out += pageWrap(pageInsertPageHtml(item.insert, c, item.startFolio), '', item.startFolio, '');
     } else {
-      out += renderRecipePages(item.recipe, item.layout, item.startFolio, c, bandText, item.continuesFolio);
+      out += renderRecipePages(item.recipe, item.layout, item.startFolio, c, bandText, item.continuesFolios);
     }
   });
 
@@ -11144,7 +11315,7 @@ function recipePhotoFrameHtml(cls, r, def, extraStyle){
   return `<span class="${cls}" style="width:${def.imgW}mm; height:${def.imgH}mm; ${extraStyle}"><img class="rc-photo-img" src="${r.recipeImage}" style="object-position:${imgPos(r.recipeImagePosition)}; ${imgZoomStyle(r.recipeImagePosition)}"></span>`;
 }
 
-function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio){
+function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios){
   const s = state.settings;
   const labelIngredients = labelIngredientsFor(r);
   const labelMethod = labelMethodFor(r);
@@ -11153,7 +11324,24 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
   const rbHeight = state.settings.recipeBandHeight!=null ? state.settings.recipeBandHeight : 30;
   const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText}; --rb-height:${rbHeight}mm;`;
   const bandScriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' class="script-face"' : '';
-  const ingList = (twoCol)=>`<ul class="ing-list ${twoCol?'two-col':''}" data-flow-list="ingredients">${ingredientListItemsHtml(r.ingredients)}</ul>`;
+  // Round, 23 Dec (v31 fixes, item 1): a 2-column ingredients list can't be
+  // safely split line-by-line the way a single-column list can. CSS
+  // multi-column layout balances items into two columns, which puts a
+  // LATER item (document order) physically higher on the page than an
+  // EARLIER one once it wraps into the 2nd column — breaking the "first
+  // element whose bottom exceeds the page" measurement every split in this
+  // file relies on (confirmed: an 18-item 2-column list was getting cut off
+  // after item 7 with most of the page still blank, simply because of
+  // where the browser happened to balance the column break, not genuine
+  // overflow). Treated as one atomic block instead when 2-column: if it
+  // doesn't fit, the whole list moves to the next page together rather
+  // than attempting to split mid-list. A 2-column list is compact enough
+  // in practice that this essentially never matters; a list long enough to
+  // need splitting across pages uses 1 column instead, which still splits
+  // normally (unaffected — see the else branch below).
+  const ingList = (twoCol)=> twoCol
+    ? `<ul class="ing-list two-col" data-flow-unit>${ingredientListItemsHtml(r.ingredients)}</ul>`
+    : `<ul class="ing-list" data-flow-list="ingredients">${ingredientListItemsHtml(r.ingredients)}</ul>`;
   // data-flow-list="method" is on every Method list now (not just the old
   // 2-page spread's) — see flowRecipePagesIn(): ANY one-page layout can now
   // overflow onto a generated continuation page, not only the dedicated
@@ -11186,22 +11374,51 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
   // against this footer's own top once it's revealed.
   const continuesFooterHtml = `<div class="continues-footer" data-continues-footer hidden>continues on next page</div>`;
   // The "continued" page generated for ANY layout that overflows its own
-  // page(s) — a lighter, quieter echo of page 1's banner rather than a
-  // second full-strength one (a 25%-opacity tint of the banner colour
-  // behind text set in that same solid colour), the recipe name shown
-  // smaller (75% of its usual size), and "– CONTINUED" beside it per
-  // Mash's spec. Generalized from the old 2-page spread's own page 2 to
-  // work for every layout — see flowRecipePagesIn().
-  function continuationPageHtml(folio){
-    const p2BandStyle = `background:${hexToRgba(c.accent, 25)}; color:${c.accent};`;
-    const p2NameSize = (sizeOf('recipeNames') * 0.75).toFixed(2);
+  // page(s) — may chain across several of these, one per continuation
+  // page actually needed (see flowRecipePagesIn/measureContinuationCount).
+  // Round, 23 Dec (v31 fixes, item 2): same band style as page 1 — same
+  // colour, same title font/colour/size — with the recipe name plus
+  // "(continues)"/"(vervolg)" per labelContinuesFor(r), matching Mash's own
+  // tester page 5. Previously a pale 25%-tint band with a shrunken name was
+  // nearly unreadable; that's gone.
+  const labelContinues = labelContinuesFor(r);
+  // Round, 23 Dec (v31 fixes, item 3): F4/F6 both split ingredients into a
+  // shaded sidebar beside the method (see their own render branches below,
+  // `.rc-split-ing`/`.rc-split-method`) — each continuation page for one of
+  // these two layouts gets the SAME two-column shape, so an ingredients
+  // list long enough to overflow page 1 continues as its own labeled
+  // sidebar column on page 2 (never as loose lines dumped above the
+  // method — see flowRecipePagesIn's own sidebar-specific pass). The
+  // sidebar slot stays hidden/empty (and the method column quietly takes
+  // the full width, via the shared `.rc-split`/flex layout) on every
+  // continuation page where ingredients themselves never needed to spill.
+  const isSidebarLayout = (def.type==='f4-top-sidebar' || def.type==='f6-sidebar');
+  function continuationPageHtml(folio, seq){
+    const bandHtml = `<div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)} <span class="cont-tag" data-continued-label>(${labelContinues})</span></h2></div></div>`;
+    const innerHtml = isSidebarLayout ? `
+      <div class="recipe-content">
+        <div class="rc-split ing-sidebar cont-split" data-p2-split>
+          <div class="rc-split-ing" data-p2-ing-continued hidden>
+            <div class="sec-h small-heading">${labelIngredients} <span class="cont-tag">(${labelContinues})</span></div>
+            <ul class="ing-list" data-p2-ing-list data-flow-list="ingredients"></ul>
+          </div>
+          <div class="rc-split-method" data-p2-content></div>
+        </div>
+      </div>` : `<div class="recipe-content" data-p2-content></div>`;
     return pageWrap(`
-      <div class="pg-recipe method-page" data-continues-recipe-id="${r.id}" style="${styleVars}">
-        <div class="band-slot"><div class="recipe-band" style="${p2BandStyle}"><h2${bandScriptClass} style="font-size:${p2NameSize}pt;">${escapeHtml(r.name)} <span data-continued-label>&ndash; CONTINUED</span></h2></div></div>
-        <div class="recipe-content" data-p2-content></div>
+      <div class="pg-recipe method-page" data-continues-recipe-id="${r.id}" data-continues-seq="${seq}" style="${styleVars}">
+        ${bandHtml}
+        ${innerHtml}
         <div data-p2-quote-slot></div>
+        ${continuesFooterHtml}
         <div class="pg-num">${folio}</div>
       </div>`, '', folio, '');
+  }
+  // Builds every continuation page this recipe currently needs — folios is
+  // an array (possibly empty/undefined), one entry per page, in order.
+  function contPagesHtml(folios){
+    if(!folios || !folios.length) return '';
+    return folios.map((folio,i)=>continuationPageHtml(folio, i+1)).join('');
   }
 
   const flipClass = r.layoutFlip ? ' flip' : '';
@@ -11240,7 +11457,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
         ${continuesFooterHtml}
         <div class="pg-num">${startFolio}</div>
       </div>`, '', startFolio, '');
-    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+    return p1 + contPagesHtml(continuesFolios);
   }
 
   /* ---- F2 — Photo beside ingredients (⇄ flip, shape switch): a photo
@@ -11271,7 +11488,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
         ${continuesFooterHtml}
         <div class="pg-num">${startFolio}</div>
       </div>`, '', startFolio, '');
-    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+    return p1 + contPagesHtml(continuesFolios);
   }
 
   /* ---- F3 — Tall photo column (⇄ flip): a tall photo down one side,
@@ -11297,7 +11514,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
         ${continuesFooterHtml}
         <div class="pg-num">${startFolio}</div>
       </div>`, '', startFolio, '');
-    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+    return p1 + contPagesHtml(continuesFolios);
   }
 
   /* ---- F4 — Ingredients sidebar (⇄ flip, mirrors the sidebar side, shape
@@ -11326,7 +11543,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
         ${continuesFooterHtml}
         <div class="pg-num">${startFolio}</div>
       </div>`, '', startFolio, '');
-    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+    return p1 + contPagesHtml(continuesFolios);
   }
 
   /* ---- F6 — No photo (⇄ flip, mirrors the sidebar side): an ingredients
@@ -11351,7 +11568,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
         ${continuesFooterHtml}
         <div class="pg-num">${startFolio}</div>
       </div>`, '', startFolio, '');
-    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+    return p1 + contPagesHtml(continuesFolios);
   }
 
   /* ---- F7 — Photo at the bottom: ingredients (1 or 2 columns), method, a
@@ -11372,7 +11589,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
         ${continuesFooterHtml}
         <div class="pg-num">${startFolio}</div>
       </div>`, '', startFolio, '');
-    return p1 + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+    return p1 + contPagesHtml(continuesFolios);
   }
 
   /* ---- S2 — Recipe in parts: splits at each detected sub-heading (see
@@ -11418,7 +11635,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
           <div class="pg-num">${folio}</div>
         </div>`, '', folio, '');
     }).join('');
-    return pagesHtml + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+    return pagesHtml + contPagesHtml(continuesFolios);
   }
 
   /* ---- S4 — Handwritten original: left page = the handwritten card photo
@@ -11461,7 +11678,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolio)
       ${continuesFooterHtml}
       <div class="pg-num">${recipeFolio}</div>
     </div>`, '', recipeFolio, '');
-  return cardPage + recipePage + (continuesFolio ? continuationPageHtml(continuesFolio) : '');
+  return cardPage + recipePage + contPagesHtml(continuesFolios);
 }
 
 /* "Two short recipes on a page" (layout 5): two short recipes share one
@@ -11598,73 +11815,32 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
 // picked up individually. Whichever of those doesn't fit above the page
 // number gets moved onto the matching continuation page — generalized from
 // the old 2-page "spread" layout's own page-1/page-2 flow (which only ever
-// worked for that one layout) to work for every layout, including the
-// dedicated 2-page ones (their own recipe-text page can overflow onto a 3rd
-// generated page too).
+// worked for that one layout) to work for every layout.
+//
+// Round, 23 Dec (v31 fixes, item 1): a recipe can now chain across as many
+// continuation pages as it genuinely needs, not just one. Each recipe gets
+// a (possibly empty) ordered chain of continuation-page shells (see
+// renderRecipePages/continuationPageHtml, tagged data-continues-seq); this
+// walks the chain page by page — page 1, then continuation 1, then
+// continuation 2, ... — re-measuring and re-applying the same break rules
+// at EVERY page boundary, not only the first, so "never orphan a heading"
+// and "the message card never sits alone" hold no matter how many pages a
+// recipe spans. If a recipe's content still doesn't all fit even after the
+// last available continuation shell (see MAX_CONTINUATION_PAGES), the
+// leftover simply stays in place, flagged by the existing generic "Content
+// overflows page" badge (flagOverflows) — the same honest fallback this
+// function always had, just now only reachable in a genuinely extreme case.
 function flowRecipePagesIn(root){
-  root.querySelectorAll('[data-recipe-page1]').forEach(p1=>{
-    const recipeId = p1.dataset.recipeId;
-    const p2 = root.querySelector(`[data-continues-recipe-id="${CSS.escape(recipeId)}"]`);
-    const pgNum1 = p1.querySelector(':scope > .pg-num');
-    const footer = p1.querySelector('[data-continues-footer]');
-    if(!p2 || !pgNum1) return;
-
-    const units = Array.from(p1.querySelectorAll('[data-flow-unit], [data-flow-list] > li'));
-    if(!units.length) return;
-
-    let limit = pgNum1.getBoundingClientRect().top - 6;
-    let splitIndex = units.findIndex(u=>u.getBoundingClientRect().bottom > limit);
-    if(splitIndex===-1){
-      if(footer) footer.hidden = true;
-      const label = p2.querySelector('[data-continued-label]');
-      if(label) label.remove();
-      return;
-    }
-
-    // Something overflows — reveal the "continues on next page" footer and
-    // re-measure against ITS top instead, since it now takes up real space
-    // of its own right above the page number.
-    if(footer){
-      footer.hidden = false;
-      limit = footer.getBoundingClientRect().top - 4;
-      const reSplit = units.findIndex(u=>u.getBoundingClientRect().bottom > limit);
-      splitIndex = reSplit===-1 ? units.length : reSplit;
-    }
-
-    // Round, 23 Dec (v31, item 1 break rules): two refinements to where the
-    // split actually falls, applied in order, each potentially moving MORE
-    // onto page 2 than the raw measurement above alone would.
-    //
-    // (a) "The message card never sits alone on a page." If literally
-    // everything moving is the quote (optionally with the small serves
-    // line right before it — those two always travel together), page 2
-    // would otherwise show just the lone card. Pull back up to 2 of the
-    // method's own last lines so it has real recipe content to sit under.
-    const quoteIdx = units.findIndex(u=>u.dataset && u.dataset.flow==='quote');
-    if(quoteIdx!==-1 && splitIndex<=quoteIdx){
-      const onlySmallTrailers = units.slice(splitIndex).every(u=>u.dataset && (u.dataset.flow==='quote' || u.dataset.flow==='serves'));
-      if(onlySmallTrailers){
-        // The serves line (if it's still sitting on page 1, right before
-        // the split) travels with the card too, so it stays directly under
-        // the method rather than being stranded above 2 lines that moved
-        // without it.
-        while(splitIndex>0 && units[splitIndex-1].dataset && units[splitIndex-1].dataset.flow==='serves'){ splitIndex--; }
-        let pulled = 0;
-        while(pulled<2 && splitIndex>0 && units[splitIndex-1].tagName==='LI' && !units[splitIndex-1].classList.contains('list-subheading')){
-          splitIndex--; pulled++;
-        }
-      }
-    }
-    // (b) "Never leave a heading at the bottom of a page without at least
-    // 2 lines under it." Covers both the top-level "Ingredients"/"Method"
-    // headings (data-flow-unit) and an ingredient/method group label like
-    // "Meatballs:" (a <li class="list-subheading"> living right in the
-    // same flow list) — walk back from the new split point over a run of
-    // plain list lines; if that run is under 2 and sits right under a
-    // heading, the heading (and its few lines) move to page 2 as well.
-    // Looped since pulling one heading back can just as easily orphan an
-    // earlier one above it (a very short Ingredients list, say).
-    const isHeadingUnit = u => u.tagName==='LI' ? u.classList.contains('list-subheading') : !!(u.dataset && (u.dataset.flow==='ingredients-h' || u.dataset.flow==='method-h'));
+  // Shared by both the main (method/serves/quote) flow below and the
+  // ingredients-sidebar flow (F4/F6 only, see further down): never leave a
+  // heading — "Ingredients"/"Method" itself, or a group sub-heading like
+  // "Meatballs:" (a <li class="list-subheading"> living in the same flow
+  // list) — at the bottom of a page with fewer than 2 lines under it; pull
+  // it (and its few lines) over the split point too. Looped since pulling
+  // one heading back can just as easily orphan an earlier one above it (a
+  // very short list, say).
+  const isHeadingUnit = u => u.tagName==='LI' ? u.classList.contains('list-subheading') : !!(u.dataset && (u.dataset.flow==='ingredients-h' || u.dataset.flow==='method-h'));
+  function applyHeadingOrphanRule(units, splitIndex){
     let guard = 0;
     while(guard++ < 10){
       let i = splitIndex - 1, lineCount = 0;
@@ -11672,29 +11848,239 @@ function flowRecipePagesIn(root){
       if(i>=0 && isHeadingUnit(units[i]) && lineCount<2){ splitIndex = i; continue; }
       break;
     }
-
-    const overflowing = units.slice(splitIndex);
-    const p2Content = p2.querySelector('[data-p2-content]');
-    const p2QuoteSlot = p2.querySelector('[data-p2-quote-slot]');
+    return splitIndex;
+  }
+  // Moves units[splitIndex:endIndex] (endIndex defaults to the end of the
+  // array) out of their current position and into destContent (appended
+  // directly, or re-grouped into a cloned list matching each unit's
+  // original list's tag/class so several <li>s from one list stay one
+  // list) — except the guest-quote unit, which goes into destQuoteSlot
+  // instead, when one is given.
+  function moveUnits(units, splitIndex, destContent, destQuoteSlot, endIndex){
+    const overflowing = units.slice(splitIndex, endIndex===undefined ? units.length : endIndex);
     const listMap = new Map();
+    // When destContent is ITSELF already a single list (an ingredients-
+    // sidebar continuation slot — see the sidebar-ingredients chain below,
+    // which passes its own <ul data-p2-ing-list> directly, since there's
+    // only ever the one list there), insert straight into it rather than
+    // nesting a further cloned list inside it.
+    const destIsList = destContent.tagName==='UL' || destContent.tagName==='OL';
     overflowing.forEach(node=>{
-      if(node.dataset && node.dataset.flow==='quote'){ p2QuoteSlot.appendChild(node); return; }
+      if(node.dataset && node.dataset.flow==='quote' && destQuoteSlot){ destQuoteSlot.appendChild(node); return; }
       if(node.tagName==='LI'){
+        let clone;
+        if(destIsList){
+          clone = destContent;
+        } else {
         const origParent = node.parentElement;
-        let clone = listMap.get(origParent);
+        const flowListName = origParent.dataset.flowList;
+        clone = listMap.get(origParent);
         if(!clone){
-          clone = document.createElement(origParent.tagName);
-          clone.className = origParent.className;
-          p2Content.appendChild(clone);
+          // Reuse a list this (or an earlier) round already created for the
+          // same original list — identified by its data-flow-list value,
+          // which this clone also carries forward (see below) — rather
+          // than starting a new, separately-margined fragment each round:
+          // this function is called once per settle-round (see
+          // flowRecipePagesIn's own comment), so without reuse a long run
+          // of single-line moves would otherwise produce a long run of
+          // visually-gapped single-item lists.
+          clone = flowListName ? Array.from(destContent.children).find(c=>c.dataset && c.dataset.flowList===flowListName) : null;
+          if(!clone){
+            clone = document.createElement(origParent.tagName);
+            clone.className = origParent.className;
+            // Carry data-flow-list forward so a page that receives content
+            // across several rounds — or that itself later overflows onto
+            // a further continuation page — can still find these lines via
+            // the same '[data-flow-list] > li' query flowRecipePagesIn
+            // uses everywhere else; without this, lines landing in a fresh
+            // clone were invisible to every later measurement, silently
+            // never flowing any further even when they plainly overflowed.
+            if(flowListName) clone.dataset.flowList = flowListName;
+            destContent.appendChild(clone);
+          }
           listMap.set(origParent, clone);
         }
-        clone.appendChild(node);
+        }
+        // Several rounds can each move a line here — not always in the
+        // recipe's own reading order (the message-card-never-alone rule
+        // can reach back for 2 earlier steps after many later ones already
+        // moved — see flowRecipePagesIn's own comment on groupEnd). Insert
+        // by data-flow-seq (a stable, never-reset index assigned once at
+        // render time — see ingredientListItemsHtml/methodListItemsHtml)
+        // rather than always appending, so the continuation page always
+        // reads in the recipe's true order regardless of move order.
+        const seq = +node.dataset.flowSeq;
+        const after = Array.from(clone.children).find(c=>+c.dataset.flowSeq > seq);
+        if(after) clone.insertBefore(node, after); else clone.appendChild(node);
       } else {
-        p2Content.appendChild(node);
+        destContent.appendChild(node);
       }
     });
-    // Drop any now-empty original Method list left behind on page 1.
-    p1.querySelectorAll('[data-flow-list]').forEach(list=>{ if(!list.querySelector('li')) list.remove(); });
+  }
+
+  root.querySelectorAll('[data-recipe-page1]').forEach(p1=>{
+    const recipeId = p1.dataset.recipeId;
+    const contPages = Array.from(root.querySelectorAll(`[data-continues-recipe-id="${CSS.escape(recipeId)}"]`))
+      .sort((a,b)=>(+a.dataset.continuesSeq||0)-(+b.dataset.continuesSeq||0));
+    if(!contPages.length) return;
+
+    // --- Ingredients sidebar (F4/F6 only): its own independent column,
+    // chained across as many continuation pages as it genuinely needs —
+    // same idea as the main flow below, but simpler (a plain sequential
+    // list, no headings-mixed-with-atomic-blocks, no quote), so one
+    // overflow-then-move-then-reloop pass per page is enough, no groupEnd
+    // bookkeeping required. Kept entirely separate from the main flow
+    // since the sidebar never shares a page with the method/quote
+    // sequence — each continuation page offers its OWN matching sidebar
+    // slot, labeled "Ingredients (continued)". Never left as loose lines
+    // dumped above the method (the historical bug this fixes).
+    const sidebarIng = p1.querySelector('.rc-split-ing');
+    if(sidebarIng){
+      let curIngPage = p1;
+      let curIngSource = sidebarIng;
+      let ingPageIndex = 0;
+      let guardIng = 0;
+      while(guardIng++ < 50){
+        const pgNumX = curIngPage.querySelector(':scope > .pg-num');
+        if(!pgNumX) break;
+        const ingUnits = Array.from(curIngSource.querySelectorAll('[data-flow-unit], [data-flow-list] > li'));
+        if(!ingUnits.length) break;
+        const limit = pgNumX.getBoundingClientRect().top - 6;
+        let splitIdx = ingUnits.findIndex(u=>u.getBoundingClientRect().bottom > limit);
+        if(splitIdx===-1) break; // this sidebar's own remaining content now fits fully — settled
+        const nextPage = contPages[ingPageIndex];
+        if(!nextPage) break; // out of continuation shells — leave the overflow flagged in place
+        const ingSlot = nextPage.querySelector('[data-p2-ing-list]');
+        const ingWrap = nextPage.querySelector('[data-p2-ing-continued]');
+        if(!ingSlot || !ingWrap) break; // not a sidebar-shaped continuation shell — shouldn't happen for a sidebar layout, but defensive
+        splitIdx = applyHeadingOrphanRule(ingUnits, splitIdx);
+        ingWrap.hidden = false;
+        moveUnits(ingUnits, splitIdx, ingSlot, null);
+        curIngSource.querySelectorAll('[data-flow-list]').forEach(list=>{ if(!list.querySelector('li')) list.remove(); });
+        curIngPage = nextPage;
+        curIngSource = ingSlot; // if THIS slot also overflows, its own remainder chains onward the same way
+        ingPageIndex++;
+      }
+    }
+
+    // --- Main flow: method, serves, quote — chained across as many
+    // continuation pages as actually needed. Ingredients-sidebar units
+    // (handled above, if any) are explicitly excluded here so they're
+    // never part of this single linear sequence. ---
+    //
+    // Each page is settled by repeatedly measuring it and moving only the
+    // MINIMAL group that must leave (the genuinely-overflowing trigger
+    // unit, plus whatever the card-pullback/heading-orphan rules pull back
+    // alongside it) and then re-measuring the SAME page again before ever
+    // advancing to the next one. This matters whenever a bulky indivisible
+    // block sits ahead of other content — the 2-column ingredients list is
+    // the main case (see ingList's own comment) — because evicting it can
+    // free real room for what comes after to rise into the gap and fit
+    // after all; a single one-shot "move everything from here to the end"
+    // pass can't see that, and was dumping the entire rest of the recipe
+    // onto one continuation page even when most of it had plenty of room.
+    // For an ordinary run of same-sized list items this converges to the
+    // exact same split point as a one-shot pass would, just via a few more
+    // (cheap) measurement rounds, so nothing regresses for the common case.
+    let currentPage = p1;
+    let pageIndex = 0;
+    let anyMovedThisPage = false;
+    let guardTotal = 0;
+    while(guardTotal++ < 1000){ // generous safety valve; never hit in practice
+      const pgNum = currentPage.querySelector(':scope > .pg-num');
+      const footer = currentPage.querySelector('[data-continues-footer]');
+      if(!pgNum) break;
+
+      const units = Array.from(currentPage.querySelectorAll('[data-flow-unit], [data-flow-list] > li')).filter(u=>!u.closest('.rc-split-ing'));
+      const limit0 = pgNum.getBoundingClientRect().top - 6;
+      const rawSplit0 = units.length ? units.findIndex(u=>u.getBoundingClientRect().bottom > limit0) : -1;
+
+      if(rawSplit0===-1){
+        // Nothing left on this page overflows its own limit — settled.
+        // Hide its "continues on next page" footer, but only if nothing
+        // has actually moved off it yet this page: once real content has
+        // moved (revealing the footer was correct then), it stays visible
+        // even once later rounds find no further overflow.
+        if(footer && !anyMovedThisPage) footer.hidden = true;
+        const nextPage = contPages[pageIndex];
+        if(!nextPage) break; // nothing fed onward, or no further shell — fully done
+        // This page is settled; move on to check whether the page it fed
+        // needs any further continuation of its own.
+        currentPage = nextPage; pageIndex++; anyMovedThisPage = false;
+        continue;
+      }
+
+      const nextPage = contPages[pageIndex];
+      if(!nextPage) break; // out of continuation shells — leave the overflow flagged in place (see this function's own comment above)
+
+      let limit = limit0;
+      let rawSplit = rawSplit0;
+      // Something overflows — reveal this page's own "continues on next
+      // page" footer (once revealed it stays revealed, and every round
+      // from here on — not just the first — must measure against ITS top
+      // instead of the page's raw bottom, since it now permanently takes
+      // up real space of its own right above the page number).
+      if(footer){
+        footer.hidden = false;
+        limit = footer.getBoundingClientRect().top - 4;
+        const reSplit = units.findIndex(u=>u.getBoundingClientRect().bottom > limit);
+        rawSplit = reSplit===-1 ? units.length-1 : reSplit;
+      }
+
+      let splitIndex = rawSplit;
+      // The end of THIS round's move group — normally rawSplit itself
+      // (inclusive), but see the quote-pullback block just below, which
+      // extends it through the true end of units[] whenever quote/serves
+      // are involved, since those always travel together with whatever
+      // gets pulled back, however far that is from rawSplit.
+      let groupEnd = rawSplit;
+
+      // "The message card never sits alone on a page." If literally
+      // everything moving onto the next page is the quote (optionally
+      // with the small serves line right before it — those two always
+      // travel together), that page would otherwise show just the lone
+      // card. Pull back up to 2 of the method's own last real steps so it
+      // has recipe content to sit under. A group sub-heading caught in
+      // between (e.g. "To serve:") rides along for free rather than
+      // blocking the count — it belongs with whichever of its own lines
+      // comes along; anything else (the Method heading itself, ...) stops
+      // the pull.
+      const quoteIdx = units.findIndex(u=>u.dataset && u.dataset.flow==='quote');
+      if(quoteIdx!==-1 && splitIndex<=quoteIdx){
+        const onlySmallTrailers = units.slice(splitIndex).every(u=>u.dataset && (u.dataset.flow==='quote' || u.dataset.flow==='serves'));
+        if(onlySmallTrailers){
+          // rawSplit may only have pointed at "serves" (or even just
+          // fallen short of the quote entirely, if quote's own position —
+          // pinned near the page bottom by its flex layout — happened to
+          // still read as within-limit on this round): quote itself must
+          // still move along with it, so the group's end extends all the
+          // way to the real end of units[], never just rawSplit.
+          groupEnd = units.length - 1;
+          while(splitIndex>0 && units[splitIndex-1].dataset && units[splitIndex-1].dataset.flow==='serves'){ splitIndex--; }
+          let pulled = 0;
+          while(pulled<2 && splitIndex>0){
+            const prev = units[splitIndex-1];
+            if(prev.tagName==='LI' && !prev.classList.contains('list-subheading')){ splitIndex--; pulled++; }
+            else if(prev.tagName==='LI' && prev.classList.contains('list-subheading')){ splitIndex--; }
+            else break;
+          }
+        }
+      }
+      splitIndex = applyHeadingOrphanRule(units, splitIndex);
+
+      const destContent = nextPage.querySelector('[data-p2-content]');
+      const destQuoteSlot = nextPage.querySelector('[data-p2-quote-slot]');
+      // Move only through groupEnd (inclusive) — the genuinely-overflowing
+      // trigger unit plus anything pulled back or pulled forward alongside
+      // it — never the untested remainder beyond it; the next loop round
+      // re-measures that remainder fresh, now that this group's own space
+      // has been freed.
+      moveUnits(units, splitIndex, destContent, destQuoteSlot, groupEnd+1);
+      currentPage.querySelectorAll('[data-flow-list]').forEach(list=>{ if(!list.querySelector('li')) list.remove(); });
+      anyMovedThisPage = true;
+      // Loop again on this SAME currentPage/nextPage pair rather than
+      // advancing — see the big comment above this loop.
+    }
   });
 }
 
