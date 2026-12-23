@@ -2745,7 +2745,7 @@ async function openBank(){
     const have = new Set(live.map(r => (r.name || '').trim().toLowerCase()));
     const list = bankCache.filter(b => !sec || b.category === sec);
     ov.querySelector('#bkList').innerHTML = list.length ? list.map(b => {
-      const inBook = have.has(T(b).trim().toLowerCase());
+      const inBook = [b.title_en, b.title_af].some(x => x && have.has(String(x).trim().toLowerCase()));   // either language counts
       const first = (((lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af)) || '').split('\n').filter(l => l.trim() && !/:\s*$/.test(l)).slice(0, 4).join(', ');
       return '<div class="bank-row"><div class="bank-main"><div class="bank-t">' + esc(T(b)) + '</div>' +
         '<div class="bank-s">' + esc(b.category) + (b.serves ? ' · serves ' + esc(b.serves) : '') + '</div>' +

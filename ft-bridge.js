@@ -101,7 +101,7 @@ async function openBankFt(){
       const ing = ((lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af)) || '';
       const first = ing.split('\n').filter(l => l.trim() && !/:\s*$/.test(l)).slice(0, 4).join(', ');
       return '<div class="row"><div class="m"><div class="t">' + esc(T(b)) + '</div><div class="s">' + esc(label(b.category)) + (b.serves ? ' · ' + (lang === 'af' ? 'genoeg vir ' : 'serves ') + esc(b.serves) : '') + '</div><div class="i">' + esc(first) + '…</div></div>' +
-        (b.needs_work ? '<span class="tag">Not finished yet</span>' : have.has(T(b).trim().toLowerCase()) ? '<span class="tag ok">In your book ✓</span>' : '<button class="add" data-add="' + esc(b.id) + '">Add</button>') + '</div>';
+        (b.needs_work ? '<span class="tag">Not finished yet</span>' : [b.title_en, b.title_af].some(x => x && have.has(String(x).trim().toLowerCase())) ? '<span class="tag ok">In your book ✓</span>' : '<button class="add" data-add="' + esc(b.id) + '">Add</button>') + '</div>';
     }).join('') : '<p style="color:#7a7068;padding:14px 2px">No bank recipes for this section yet.</p>';
     ov.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => {
       const b = bankRows.find(x => String(x.id) === btn.dataset.add); if(!b) return;
