@@ -2747,7 +2747,7 @@ async function openBank(){
     ov.querySelector('#bkList').innerHTML = list.length ? list.map(b => {
       const inBook = [b.title_en, b.title_af].some(x => x && have.has(String(x).trim().toLowerCase()));   // either language counts
       const first = (((lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af)) || '').split('\n').filter(l => l.trim() && !/:\s*$/.test(l)).slice(0, 4).join(', ');
-      return '<div class="bank-row"><div class="bank-main"><div class="bank-t">' + esc(T(b)) + '</div>' +
+      return '<div class="bank-row">' + (b.photo ? '<img src="' + esc(sb.storage.from('bank-photos').getPublicUrl(b.photo).data.publicUrl) + '" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:8px;flex:none;margin-right:10px">' : '') + '<div class="bank-main"><div class="bank-t">' + esc(T(b)) + '</div>' +
         '<div class="bank-s">' + esc(b.category) + (b.serves ? ' · serves ' + esc(b.serves) : '') + '</div>' +
         '<div class="bank-i">' + esc(first) + '…</div></div>' +
         (b.needs_work ? '<span class="bank-tag">Not finished yet</span>'
@@ -2758,9 +2758,17 @@ async function openBank(){
       const b = bankCache.find(x => x.id === btn.dataset.add);
       btn.disabled = true; btn.textContent = 'Adding…';
       const cat = cats.some(c => c.en === b.category) ? b.category : (cats.find(c => c.en === 'Miscellaneous') || cats[cats.length - 1]).en;
-      const row = { book_id: book.id, status: 'in', name: T(b), category: cat, contributor: '', message: '',
+      const row = { id: crypto.randomUUID(), book_id: book.id, status: 'in', name: T(b), category: cat, contributor: '', message: '',
         ingredients: (lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af), method: (lang === 'af' && b.method_af) ? b.method_af : (b.method_en || b.method_af),
         serves: b.serves || '', lang: lang, edited: false };
+      if(b.photo){   // copy the bank photo into this book's own (private) photo folder
+        try{
+          const blob = await (await fetch(sb.storage.from('bank-photos').getPublicUrl(b.photo).data.publicUrl)).blob();
+          const path = book.id + '/' + row.id + '-dish-' + Date.now().toString(36) + '.jpg';
+          const up = await sb.storage.from('recipe-photos').upload(path, blob, {contentType:'image/jpeg', upsert:false});
+          if(!up.error) row.dish_photo = path;
+        }catch(e){ console.warn('bank photo not copied', e); }
+      }
       const { error } = await sb.from('recipes').insert(row);
       if(error){ console.error(error); btn.disabled = false; btn.textContent = 'Add'; toast('Couldn\'t add it. Please try again.'); return; }
       live.push({name: row.name, category: cat, status: 'in'}); counts[cat] = (counts[cat] || 0) + 1;

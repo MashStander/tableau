@@ -100,17 +100,28 @@ async function openBankFt(){
     ov.querySelector('#ftBankList').innerHTML = list.length ? list.map(b => {
       const ing = ((lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af)) || '';
       const first = ing.split('\n').filter(l => l.trim() && !/:\s*$/.test(l)).slice(0, 4).join(', ');
-      return '<div class="row"><div class="m"><div class="t">' + esc(T(b)) + '</div><div class="s">' + esc(label(b.category)) + (b.serves ? ' · ' + (lang === 'af' ? 'genoeg vir ' : 'serves ') + esc(b.serves) : '') + '</div><div class="i">' + esc(first) + '…</div></div>' +
+      const pu = b.photo ? sb.storage.from('bank-photos').getPublicUrl(b.photo).data.publicUrl : '';
+      return '<div class="row">' + (pu ? '<img src="' + esc(pu) + '" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:8px;flex:none">' : '') + '<div class="m"><div class="t">' + esc(T(b)) + '</div><div class="s">' + esc(label(b.category)) + (b.serves ? ' · ' + (lang === 'af' ? 'genoeg vir ' : 'serves ') + esc(b.serves) : '') + '</div><div class="i">' + esc(first) + '…</div></div>' +
         (b.needs_work ? '<span class="tag">Not finished yet</span>' : [b.title_en, b.title_af].some(x => x && have.has(String(x).trim().toLowerCase())) ? '<span class="tag ok">In your book ✓</span>' : '<button class="add" data-add="' + esc(b.id) + '">Add</button>') + '</div>';
     }).join('') : '<p style="color:#7a7068;padding:14px 2px">No bank recipes for this section yet.</p>';
-    ov.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => {
+    ov.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', async () => {
       const b = bankRows.find(x => String(x.id) === btn.dataset.add); if(!b) return;
+      // the bank photo comes along: read it as a data URL, and the normal save uploads it into this book's own folder
+      let photo = null;
+      if(b.photo){
+        btn.disabled = true; btn.textContent = 'Adding…';
+        try{
+          const blob = await (await fetch(sb.storage.from('bank-photos').getPublicUrl(b.photo).data.publicUrl)).blob();
+          photo = await new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = bad; fr.readAsDataURL(blob); });
+        }catch(e){ console.warn('[Family Table] bank photo not copied', e); }
+      }
       const key = cats.indexOf(b.category) !== -1 ? b.category : (cats.indexOf('Miscellaneous') !== -1 ? 'Miscellaneous' : cats[cats.length - 1]);
       const pick = (a, e) => (lang === 'af' && b[a]) ? b[a] : (b[e] || b[a] || '');
       const id = uuid();
       let r = { id, name: T(b), category: label(key), contributor: '', message: '', serves: b.serves || '',
         ingredients: lines(pick('ingredients_af', 'ingredients_en')), method: lines(pick('method_af', 'method_en')), layout: null,
         labelIngredients: '', labelMethod: '', labelServes: '', labelWithLove: '' };
+      if(photo) r.recipeImage = photo;
       if(book.lang === 'both' && lang !== bookLang()){
         ['labelIngredients','labelMethod','labelServes','labelWithLove'].forEach(k => r[k] = DEFAULT_LABELS[lang][k]);
         r.autoWords = lang;

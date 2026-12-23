@@ -39,6 +39,9 @@
   .hint{font-size:12.5px; color:var(--soft); margin-top:4px;}
   .acts{display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; align-items:center;}
   .msg{font-size:13.5px; color:var(--sage-dark);} .msg.err{color:var(--red);}
+  .ph{display:flex; gap:14px; align-items:center; flex-wrap:wrap;} .ph img{width:150px; height:150px; object-fit:cover; border-radius:10px; border:1px solid var(--line);}
+  .ph .none{width:150px; height:150px; border-radius:10px; border:1px dashed var(--line); display:flex; align-items:center; justify-content:center; color:var(--soft); font-size:13px; text-align:center; padding:10px;}
+  .tag.ph{background:#eef2ec; color:var(--sage-dark);}
   .gate{max-width:520px; margin:60px auto; text-align:center; color:var(--soft);}
   @media (max-width:860px){ .grid, .row2{grid-template-columns:1fr;} .list{max-height:300px;} }
 </style>
@@ -53,6 +56,20 @@ const CATS = ['Entrées & Savoury','Breads & Soups','Salads','Main Courses: Chic
 const main = document.getElementById('main');
 let bank = [], cur = null, q = '', sec = '';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const photoUrl = p => p ? sb.storage.from('bank-photos').getPublicUrl(p).data.publicUrl : '';
+// shrink a photo to max 2400 px on its long side, as JPEG
+function shrink(file){
+  return new Promise((ok, bad) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? ok({blob: b, w: c.width, h: c.height}) : bad(new Error('photo')), 'image/jpeg', 0.88);
+    };
+    img.onerror = () => bad(new Error('photo')); img.src = u;
+  });
+}
 const keyOf = t => String(t || 'recipe').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 40) || 'recipe';
 
 async function start(){
@@ -83,7 +100,7 @@ function drawList(){
   const s = q.trim().toLowerCase();
   const rows = bank.filter(b => (!sec || b.category === sec) && (!s || (b.title_en + ' ' + b.title_af + ' ' + b.ingredients_en).toLowerCase().includes(s)));
   document.getElementById('list').innerHTML = rows.map(b => '<div class="item' + (cur && cur.id === b.id ? ' on' : '') + '" data-id="' + b.id + '"><div class="t">' + esc(b.title_en || b.title_af) +
-    (b.needs_work ? '<span class="tag work">not finished</span>' : '') + (!b.active ? '<span class="tag off">hidden</span>' : '') + '</div><div class="s">' + esc(b.category) + ' · ' + esc(b.title_af) + '</div></div>').join('') || '<div class="item">Nothing found.</div>';
+    (b.needs_work ? '<span class="tag work">not finished</span>' : '') + (!b.active ? '<span class="tag off">hidden</span>' : '') + (b.photo ? '<span class="tag ph">photo</span>' : '') + '</div><div class="s">' + esc(b.category) + ' · ' + esc(b.title_af) + '</div></div>').join('') || '<div class="item">Nothing found.</div>';
   document.querySelectorAll('.item[data-id]').forEach(el => el.addEventListener('click', () => { cur = Object.assign({}, bank.find(b => b.id === el.dataset.id)); drawList(); drawEdit(); }));
 }
 function field(id, label, val, ta, hint){
@@ -100,6 +117,12 @@ function drawEdit(){
       field('fIa', 'INGREDIENTS (AFRIKAANS)', cur.ingredients_af, true, 'Een per reël. "Sous:" word \'n opskrif.') + '</div>' +
     '<div class="row2">' + field('fMe', 'METHOD (ENGLISH)', cur.method_en, true, 'One step per line, no numbers (the book numbers them). Tips at the end: "Tip: …"') +
       field('fMa', 'METHOD (AFRIKAANS)', cur.method_af, true, 'Een stap per reël, sonder nommers. Wenke aan die einde: "Wenk: …"') + '</div>' +
+    '<label>PHOTO (OPTIONAL)</label>' + (cur.id
+      ? '<div class="ph">' + (cur.photo ? '<img src="' + esc(photoUrl(cur.photo)) + '" alt="">' : '<div class="none">No photo yet</div>') +
+        '<div><label class="btn" style="margin:0;letter-spacing:0;color:var(--ink);font-size:14px">' + (cur.photo ? 'Replace photo' : 'Add a photo') + '<input type="file" id="fPh" accept="image/*" hidden></label>' +
+        (cur.photo ? ' <button class="btn" id="phDel" type="button">Remove photo</button>' : '') +
+        '<div class="hint" style="max-width:420px">Only your own photos (not from websites or cookbooks). Best: at least 1500 pixels wide, good daylight. A bride who adds this recipe gets the photo too.</div><div class="msg" id="phMsg"></div></div></div>'
+      : '<div class="hint">Save the recipe first, then you can add a photo.</div>') +
     '<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:600;letter-spacing:0"><input type="checkbox" id="fNw"' + (cur.needs_work ? ' checked' : '') + '> Not finished yet (organisers see it, but can\'t add it)</label>' +
     '<div class="acts"><button class="btn sage" id="save">' + (cur.id ? 'Save changes' : 'Add to the bank') + '</button>' +
       (cur.id ? '<button class="btn" id="vis">' + (cur.active ? 'Hide from organisers' : 'Show to organisers again') + '</button>' : '') +
@@ -108,6 +131,26 @@ function drawEdit(){
     '</div>';
   document.getElementById('save').addEventListener('click', save);
   const vis = document.getElementById('vis'); if(vis) vis.addEventListener('click', toggleVis);
+  const fp = document.getElementById('fPh'); if(fp) fp.addEventListener('change', () => fp.files[0] && setPhoto(fp.files[0]));
+  const pd = document.getElementById('phDel'); if(pd) pd.addEventListener('click', () => setPhoto(null));
+}
+async function setPhoto(file){
+  const m = document.getElementById('phMsg'); m.className = 'msg'; m.textContent = file ? 'Uploading…' : 'Removing…';
+  try{
+    const old = cur.photo; let path = null, small = false;
+    if(file){
+      const s = await shrink(file); small = Math.min(s.w, s.h) < 1000;
+      path = cur.key + '-' + Date.now().toString(36) + '.jpg';
+      const { error } = await sb.storage.from('bank-photos').upload(path, s.blob, {contentType:'image/jpeg', upsert:false});
+      if(error) throw error;
+    }
+    const { data, error } = await sb.from('recipe_bank').update({photo: path, updated_at: new Date().toISOString()}).eq('id', cur.id).select().single();
+    if(error) throw error;
+    if(old) sb.storage.from('bank-photos').remove([old]);
+    await load(); cur = Object.assign({}, data); drawList(); drawEdit();
+    const m2 = document.getElementById('phMsg');
+    m2.className = 'msg' + (small ? ' err' : ''); m2.textContent = small ? 'Saved, but this photo is quite small and may print blurry in a big layout.' : (file ? 'Photo saved ✓' : 'Photo removed ✓');
+  }catch(e){ console.error(e); m.className = 'msg err'; m.textContent = 'Couldn\'t save the photo. Please try again.'; }
 }
 function read(){
   const v = id => document.getElementById(id).value.replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n').trim();
