@@ -6268,14 +6268,24 @@ function cover5Html(c){
   const s = state.settings;
   const cfg = s.cover5 || freshCover5();
   const img = s.coverImage; // shared photo (see activeCoverPhotoCfg(), item 2)
+  // Round, 22 Dec (v29 follow-up, side-strip cover item 3): the shared
+  // Position slider (groupOffset) is meant to move name+subtitle together
+  // UP/DOWN the strip, same as it does on covers 1 and 4 — but it used to
+  // get folded into offsetX, which is the per-field horizontal nudge here
+  // (see the nudgeX-only style fields below). offsetX's own CSS translate
+  // runs in the strip-inner's local axes BEFORE that box's 180deg rotate,
+  // and a 180deg turn doesn't swap X and Y, so adding it to offsetX moved
+  // the text sideways rather than along the strip. offsetY is the right
+  // axis for "along the strip" — negated, matching the date line's own
+  // -offsetY just below, since the same 180deg rotate flips it.
   const groupOffset = cfg.groupOffset||0;
   const nameGap = cfg.nameGap!=null?cfg.nameGap:6;
   return `
     <div class="pg-cover5" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c5-strip" style="--c5-strip-bg:${hexToRgba(cfg.stripColor, cfg.stripOpacity)};">
         <div class="c5-strip-inner">
-          <div class="c5-name cover-fit-name" data-base-size="${cfg.nameStyle.size}" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0)+groupOffset}))}; margin-block-end:${nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
-          <div class="c5-sub cover-fit-sub" data-base-size="${cfg.subtitleStyle.size}" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0)+groupOffset}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
+          <div class="c5-name cover-fit-name" data-base-size="${cfg.nameStyle.size}" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0), offsetY: -groupOffset}))}; margin-block-end:${nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
+          <div class="c5-sub cover-fit-sub" data-base-size="${cfg.subtitleStyle.size}" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0), offsetY: -groupOffset}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
           ${coverDateHtml('c5-date', Object.assign({}, cfg.dateStyle, {offsetY: -(cfg.dateStyle.offsetY||0)}))}
         </div>
       </div>
@@ -6679,11 +6689,22 @@ function fitCoverText(root){
     // growing past what she chose.
     const baseSizePt = parseFloat(el.dataset.baseSize);
     el.style.fontSize = baseSizePt ? (baseSizePt + 'pt') : '';
-    const available = parent.clientWidth;
+    // Round, 22 Dec (v29 follow-up, side-strip cover item 2): cover 5's name
+    // and subtitle sit in a vertical-rl strip (see .c5-strip-inner), so the
+    // text runs top-to-bottom on screen and what can overflow is its
+    // physical HEIGHT against the strip's available height — not its width,
+    // which is just the thickness of one line of rotated glyphs. writingMode
+    // is inherited from .c5-strip-inner, so reading it straight off the
+    // element (rather than keying off a class name) covers any future
+    // vertical template the same way. Using scrollHeight/clientHeight here
+    // also folds letter-spacing in for free, since that's already part of
+    // what the browser lays the box out to.
+    const vertical = getComputedStyle(el).writingMode.indexOf('vertical')===0;
+    const available = vertical ? parent.clientHeight : parent.clientWidth;
     if(!available) return; // hidden/not laid out yet — nothing to measure against
     const baseSize = parseFloat(getComputedStyle(el).fontSize) || 0;
     if(!baseSize) return;
-    const needed = el.scrollWidth;
+    const needed = vertical ? el.scrollHeight : el.scrollWidth;
     const safeAvailable = available * 0.98; // small margin so it never kisses the edge
     if(needed > safeAvailable){
       const ratio = safeAvailable / needed;
@@ -6911,8 +6932,37 @@ window.addEventListener('resize', ()=>{
     positionCover3NameSub(); equalizeCover3Heights();
     positionCover4NameSub(); equalizeCover4Heights();
     positionCover5NameSub(); equalizeCover5Heights();
+    fitCoverEditorPreviewHeight();
   }, 120);
 });
+// Round, 22 Dec (v29 follow-up, side-strip cover item 5): the live preview
+// column is pinned at top:20px (see .cover-editor-preview-col), but it used
+// to render at a fixed --mp-scale (the root default, 0.525) regardless of
+// how tall the actual browser window is — on a shorter window the page's
+// bottom ended up hidden behind the sticky Back/Next bar below it. Shrinks
+// (never grows past the normal default) this one preview's own --mp-scale
+// so the full A4 page plus its "Live preview" caption always fits between
+// the sticky offset and that bar. Assumes the sticky offset is the CSS
+// top:20px itself rather than measuring the column's live
+// getBoundingClientRect() — that top can read taller than 20px before the
+// column has actually stuck (e.g. right after mount, before any scroll),
+// which would under-shrink it; the bar's own height is measured live since
+// that one doesn't depend on scroll position.
+function fitCoverEditorPreviewHeight(){
+  const outer = document.getElementById('coverMiniPreview');
+  if(!outer) return;
+  const bar = document.querySelector('.design-step-next-row');
+  const barH = bar ? bar.getBoundingClientRect().height : 0;
+  const stickyTop = 20;
+  const captionAndMargin = 34; // "Live preview" label + a little breathing room
+  const available = window.innerHeight - stickyTop - barH - captionAndMargin;
+  const mmToPx = 96/25.4;
+  const pageHpx = 297*mmToPx;
+  const rootScale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mp-scale')) || 0.525;
+  const fitScale = available / pageHpx;
+  const scale = Math.max(0.18, Math.min(rootScale, fitScale));
+  outer.style.setProperty('--mp-scale', scale);
+}
 
 // Design tab: hovering any styling card (or a plain field that carries its
 // own data-flash-scope/data-flash-target, for sections like Intro/Contents/
@@ -7542,17 +7592,24 @@ function coverEditorSectionSummaries(){
   const nameFontName = (FONT_OPTIONS.find(x=>x.id===f.nameFont)||{}).name || f.nameFont;
   const subFontName = (FONT_OPTIONS.find(x=>x.id===f.subFont)||{}).name || f.subFont;
   const posV = f.position||0;
+  // Round, 22 Dec (v29 follow-up, side-strip cover item 4): Position moved
+  // into this same section (see coverAdjustPanelHtml below), so its summary
+  // folds in here too instead of a separate "position" section summary.
+  const posSummary = posV===0 ? 'Centred' : `${posV>0?'Moved down':'Moved up'} ${Math.abs(posV)}mm`;
   return {
     photo: img ? 'Photo ✓' : 'No photo yet',
-    namesub: `${nameFontName} ${Math.round(f.nameSize)}pt / ${subFontName} ${Math.round(f.subSize)}pt`,
+    namesub: `${nameFontName} ${Math.round(f.nameSize)}pt / ${subFontName} ${Math.round(f.subSize)}pt · ${posSummary}`,
     banner: b ? `${b.style==='text'?'Text only':'Band + text'} · ${b.textColorMode==='auto'?'Automatic text colour':'Custom text colour'}` : '',
-    position: posV===0 ? 'Centred' : `${posV>0?'Moved down':'Moved up'} ${Math.abs(posV)}mm`,
   };
 }
 // Round, 22 Dec (v27 fixes item 1): the cover editor's controls column —
-// 4 collapsible sections (Photo / Name and subtitle / Banner and colours /
-// Position) instead of everything sitting below the live preview in one
-// long scroll. Merges in the photo-upload tile and the name/subtitle/date
+// collapsible sections (Photo / Name and subtitle / Banner and colours)
+// instead of everything sitting below the live preview in one long scroll.
+// Round, 22 Dec (v29 follow-up, side-strip cover item 4): Position used to
+// be its own 4th section, which Mash didn't find tucked away at the bottom
+// — it's now the last field inside "Name and subtitle" instead, right under
+// "Space between name and subtitle" where the other name/subtitle controls
+// already live. Merges in the photo-upload tile and the name/subtitle/date
 // text fields, which used to live in a separate 3-column row above this
 // panel — same element ids throughout, so wireCoverAdjustPanel() (and the
 // cover-step wiring in renderDesign() that handles the photo slot and the
@@ -7611,6 +7668,10 @@ function coverAdjustPanelHtml(){
             <input type="range" id="cftNameGap" min="-30" max="50" step="1" value="${f.nameGap}">
             <span class="note" style="display:block; max-width:none;">Lower, or below zero, lets the name sit close to — or overlap — the subtitle.</span>
           </div>` : ''}
+          <div class="field" style="margin-top:12px; margin-bottom:0;"><label>Position <span class="note" id="cftPositionLabel">${f.position}mm</span></label>
+            <input type="range" id="cftPosition" min="-60" max="60" step="1" value="${f.position}">
+            <span class="note" style="display:block; max-width:none;">Moves the name and subtitle up or down together.</span>
+          </div>
           <div class="field" style="margin-top:12px;">
             <label><input type="checkbox" id="cftGapEnabled" ${state.settings.subtitleGapEnabled?'checked':''}> Gap in the subtitle</label>
             <input type="range" id="cftGapWidth" min="0" max="3" step="0.1" value="${state.settings.subtitleGapWidth!=null?state.settings.subtitleGapWidth:1.3}" ${state.settings.subtitleGapEnabled?'':'hidden'}>
@@ -7653,20 +7714,6 @@ function coverAdjustPanelHtml(){
           </div>
         </div>
       </section>` : ''}
-
-      <section class="edit-section" data-csec="position">
-        <button type="button" class="edit-section-head" data-csec-toggle="position">
-          <span class="edit-section-title">Position</span>
-          <span class="edit-section-summary" data-csec-summary="position">${sum.position}</span>
-          <span class="edit-section-chevron">&rsaquo;</span>
-        </button>
-        <div class="edit-section-body" data-csec-body="position">
-          <div class="field" style="margin-bottom:0;"><label>Position <span class="note" id="cftPositionLabel">${f.position}mm</span></label>
-            <input type="range" id="cftPosition" min="-60" max="60" step="1" value="${f.position}">
-            <span class="note" style="display:block; max-width:none;">Moves the name and subtitle up or down together.</span>
-          </div>
-        </div>
-      </section>
     </div>
     <button type="button" class="link-btn" id="cftReset" style="margin-top:12px;">Reset to this cover's defaults</button>
   `;
@@ -8212,6 +8259,7 @@ function renderDesign(body, actions){
     wireCoverPhotoSlot('coverFlatUploadTile', 'coverFlatImgInput', activeCoverPhotoCfg(), COVER_PHOTO_RATIOS[coverTemplateId()]||'210/297', refreshDesignPreviews);
   }
   if(document.getElementById('cftNameFont')) wireCoverAdjustPanel(body, actions);
+  if(document.getElementById('coverMiniPreview')) fitCoverEditorPreviewHeight();
 
   // --- Opening pages step ---
   const introImgInputEl = document.getElementById('introImgInput');
@@ -9766,7 +9814,13 @@ function openRecipeDrawer(id){
       });
     }
     document.body.appendChild(host);
-    const close = ()=> host.remove();
+    // Round, 22 Dec (v29 follow-up, side-strip cover item 6): same
+    // Escape-closes idiom as the recipe-preview enlarge modal just below —
+    // add the listener once the backdrop exists, remove it in close() so it
+    // never leaks onto the next modal or the main document.
+    function close(){ host.remove(); document.removeEventListener('keydown', onKeydown); }
+    function onKeydown(e){ if(e.key==='Escape') close(); }
+    document.addEventListener('keydown', onKeydown);
     host.onclick = e=>{ if(e.target===host) close(); };
     renderPicker();
   }
