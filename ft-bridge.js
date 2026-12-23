@@ -137,19 +137,29 @@ async function openBankFt(){
   draw();
 }
 
-/* ---------- Recipes step: chapters open and close (remembered per book on this device) ---------- */
-const closedCats = (() => { try { return new Set(JSON.parse(localStorage.getItem('ft-closed-' + BOOK_ID) || '[]')); } catch(e){ return new Set(); } })();
-const saveClosed = () => { try { localStorage.setItem('ft-closed-' + BOOK_ID, JSON.stringify([...closedCats])); } catch(e){} };
+/* ---------- Recipes step: chapters open and close (all closed at first; the ones she opens are remembered per book on this device) ---------- */
+const openCats = (() => { try { return new Set(JSON.parse(localStorage.getItem('ft-open-' + BOOK_ID) || '[]')); } catch(e){ return new Set(); } })();
+const saveOpen = () => { try { localStorage.setItem('ft-open-' + BOOK_ID, JSON.stringify([...openCats])); } catch(e){} };
+let seenRecipeIds = null;   // a recipe added after the book opened shows its chapter, so she sees where it went
 function applyCatFolding(){
   const tb = document.getElementById('recipeRows'); if(!tb) return;
   const heads = [...tb.querySelectorAll('tr.cat-group-row')];
+  const ids = [...tb.querySelectorAll('tr.clickable[data-id]')].map(el => el.dataset.id);
+  if(seenRecipeIds === null) seenRecipeIds = new Set(ids);
+  const fresh = new Set(ids.filter(id => !seenRecipeIds.has(id))); ids.forEach(id => seenRecipeIds.add(id));
+  let changed = false;
   heads.forEach(h => {
     const td = h.firstElementChild; if(!td) return;
     const name = (td.dataset.ftCat || td.textContent).trim();
     td.dataset.ftCat = name;
     if(td.colSpan < 7) td.colSpan = 7;   // the chapter bar spans the full table width
-    let n = 0, el = h.nextElementSibling;
-    const closed = closedCats.has(name);
+    let el = h.nextElementSibling;
+    while(el && !el.classList.contains('cat-group-row')){
+      if(fresh.has(el.dataset.id) && !openCats.has(name)){ openCats.add(name); changed = true; }
+      el = el.nextElementSibling;
+    }
+    let n = 0; el = h.nextElementSibling;
+    const closed = !openCats.has(name);
     while(el && !el.classList.contains('cat-group-row')){
       if(el.classList.contains('clickable')) n++;
       el.style.display = closed ? 'none' : '';
@@ -160,10 +170,11 @@ function applyCatFolding(){
     h.style.cursor = 'pointer'; h.title = closed ? 'Show this chapter' : 'Hide this chapter';
     if(!h.dataset.ftFold){
       h.dataset.ftFold = '1';
-      h.addEventListener('click', () => { const k = td.dataset.ftCat; closedCats.has(k) ? closedCats.delete(k) : closedCats.add(k); saveClosed(); applyCatFolding(); });
+      h.addEventListener('click', () => { const k = td.dataset.ftCat; openCats.has(k) ? openCats.delete(k) : openCats.add(k); saveOpen(); applyCatFolding(); });
     }
   });
-  // one link in the sticky header: collapse / expand all chapters
+  if(changed) saveOpen();
+  // one button in the sticky header: open / close all chapters
   const add = document.getElementById('btnAddRecipe');
   if(add && heads.length){
     let t = document.getElementById('ftFoldAll');
@@ -171,14 +182,14 @@ function applyCatFolding(){
       t = document.createElement('button'); t.type = 'button'; t.id = 'ftFoldAll'; t.className = 'btn secondary'; t.style.marginRight = '8px';
       t.addEventListener('click', () => {
         const names = [...document.querySelectorAll('#recipeRows tr.cat-group-row td')].map(td => td.dataset.ftCat);
-        const allClosed = names.every(n => closedCats.has(n));
-        names.forEach(n => allClosed ? closedCats.delete(n) : closedCats.add(n)); saveClosed(); applyCatFolding();
+        const allOpen = names.every(n => openCats.has(n));
+        names.forEach(n => allOpen ? openCats.delete(n) : openCats.add(n)); saveOpen(); applyCatFolding();
       });
       const bank = document.getElementById('ftBankBtn');
       (bank || add).parentNode.insertBefore(t, bank || add);
     }
     const names = heads.map(h => h.firstElementChild.dataset.ftCat);
-    const label = names.every(n => closedCats.has(n)) ? 'Open all chapters' : 'Close all chapters';
+    const label = names.every(n => openCats.has(n)) ? 'Close all chapters' : 'Open all chapters';
     if(t.textContent !== label) t.textContent = label;
   }
 }
@@ -405,6 +416,9 @@ function switchLanguage(settings, from, to){
   return settings;
 }
 
+const NO_PHOTO_LAYOUTS = ['H1','H2','F6','no-photo','two-on-page','full-plain','half-plain','half-split','half-left','half-right',
+  'half-left-square','half-right-square','half-top-landscape','half-top-split','half-square-split'];
+
 /* ---------- load ---------- */
 async function load(){
   css();
@@ -440,6 +454,12 @@ async function load(){
     lastDb[r.id] = { name:r.name, category:r.category, contributor:r.contributor, ingredients:r.ingredients, method:r.method,
       message:r.message, serves:r.serves, dish_photo:r.dish_photo, guest_photo:r.guest_photo, original:r.original, lang:r.lang };
     const m = meta[r.id] ? walk(meta[r.id], fromRef) : {};
+    // a recipe that has a dish photo must not stay on a layout that hides it (older versions fixed
+    // 'no photo' layouts before the photo arrived). Checked once per recipe; after that her own choice stands.
+    if(r.dish_photo && !m.ftPhotoChecked){
+      if(NO_PHOTO_LAYOUTS.indexOf(m.layout) !== -1) m.layout = null;   // back to Auto, which picks a photo layout
+      m.ftPhotoChecked = true;
+    }
     // two-language books: a recipe a guest wrote in the other language gets that language's words
     // (only empty fields, or words we filled in automatically before; she can still change them)
     if(book.lang === 'both'){
