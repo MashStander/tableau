@@ -516,6 +516,8 @@ async function load(){
   let settings = design && design.settings ? walk(design.settings, fromRef) : null;
   const newLang = bookLang(), oldLang = (design && design.lang) || newLang;
   if(settings && oldLang !== newLang) settings = switchLanguage(settings, oldLang, newLang);
+  // covers 2-5 no longer have a photo-transparency slider, but a value saved earlier still faded the photo
+  if(settings) ['cover2','cover3','cover4','cover5'].forEach(k => { if(settings[k] && settings[k].imageOpacity != null && settings[k].imageOpacity < 100) settings[k].imageOpacity = 100; });
   // her own category order from the designer wins; categories added on the dashboard later go at the end
   const bookCats = (book.categories || []).map(c => label(c.en));
   const categories = settings && Array.isArray(settings.categories) && settings.categories.length
