@@ -2049,6 +2049,33 @@ body.drawer-open .fab-save{display:none;}
 }
 .hpc-empty-invite:hover{opacity:1;}
 .hpc-empty-title{font-size:11px; letter-spacing:.02em;}
+/* Round, 24 Dec ("put a short recipe in an empty half page", item 1): the
+   blank half's two-choice state — a slim "+ Add a short recipe here" row
+   (or, when nothing in the chapter fits, a plain one-line hint instead) on
+   top, the usual photo-collage invite filling the rest. Same overall
+   182x121mm footprint as a decided collage alone, so .half-slot.blank's own
+   centering is unaffected either way. */
+.hpc-empty-options{width:182mm; height:121mm; display:flex; flex-direction:column; gap:3mm;}
+.hpc-empty-options .hpc-slot{width:100%; height:auto; flex:1; min-height:0;}
+.hpc-add-recipe-opt{
+  flex:none; width:100%; display:block; text-align:center; font:inherit; background:none;
+  padding:3mm 4mm; border:1px dashed var(--line, #cfc6ad); border-radius:3px; cursor:pointer;
+  color:var(--muted); opacity:.65; transition:opacity .12s;
+}
+.hpc-add-recipe-opt:hover{opacity:1;}
+.hpc-no-recipe-hint{flex:none; width:100%; text-align:center; font-size:11px; letter-spacing:.02em; color:var(--muted); opacity:.55; padding:2mm 4mm;}
+/* The "+ Add a short recipe here" picker modal itself (openHalfPageRecipePicker). */
+.half-recipe-picker-modal .hrp-list{display:flex; flex-direction:column; gap:6px; max-height:360px; overflow-y:auto; margin-top:8px;}
+.hrp-row{
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left; font:inherit;
+  background:none; border:1px solid var(--line, #e0d6bd); border-radius:6px; padding:7px 10px; cursor:pointer;
+}
+.hrp-row:hover{background:var(--panel-hover, #f6f1e4);}
+.hrp-row .thumb{width:40px; height:40px; border-radius:4px; object-fit:cover; flex:none;}
+.hrp-row .thumb.empty{display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--muted); background:var(--panel, #f3efe3); text-align:center;}
+.hrp-row-text{display:flex; flex-direction:column; gap:1px; min-width:0;}
+.hrp-row-name{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.hrp-row-lines{font-size:12px; color:var(--muted);}
 /* "Two short recipes on a page" (layout 5): a small photo beside that half's
    own ingredients, same idea as the full-page "Photo beside" layout just
    scaled down — half-top-right flips it to the other side, per that
@@ -3651,31 +3678,104 @@ function messageLineEstimate(message, contributor){
   return msgLines + (contributor ? 1 : 0);
 }
 // Round, 22 Dec ("layouts v2"): rewritten for the new 15-template set.
-// Stays deliberately DOM-free (pure, rough line-count heuristics only) so
-// it's still safe to call at load time, before the page/colours exist — see
-// normalizeLoadedRecipe above, which is its only caller outside the drawer.
-// The drawer's own "Auto" tile uses the richer, DOM-aware resolveAutoLayout()
-// instead (see openRecipeDrawer), which can actually measure overflow and
-// print-dpi against the live draft. Cascade, per Mash's spec: a handwritten
-// card always wins; detected recipe parts next; then by rough length — short
-// enough for a half page, short enough for one full page, or neither (falls
-// back to a photo/no-photo full page that can still grow its own
-// continuation page automatically if it turns out to be too long — see
-// measureOverflowNeeds).
+// Originally a deliberately DOM-free (pure, rough line-count heuristic)
+// function, since it used to also run at load time via normalizeLoadedRecipe
+// — that caller was removed in the v28 follow-up (r.layout just stays null
+// on Auto now, see its own comment below), so by this round its only caller
+// is effectiveLayout(), always from a real render/compile context with the
+// page and colours already available. Cascade, per Mash's spec: a
+// handwritten card always wins; detected recipe parts next; then — see the
+// round below — short enough for a half page, or not, falling back to a
+// photo/no-photo full page that can still grow its own continuation page
+// automatically if it turns out to be too long (see measureOverflowNeeds).
 // Round, 23 Dec (v31): used to pick 'S3' for a long recipe with a photo —
 // S3 is retired now that F2 flows onto its own generated continuation page
 // whenever it doesn't fit (see flowRecipePagesIn/measureOverflowNeeds), so
-// a plain 'F2' already does what S3 used to. The lineCount<=24 tier and the
-// one above it now resolve to the same thing, but are kept as separate
-// checks rather than merged, so a future round can still tell them apart.
+// a plain 'F2' already does what S3 used to.
+// Round, 24 Dec ("put a short recipe in an empty half page", item 2): the
+// half-vs-full decision used to be a flat "10 lines or fewer" rule — but a
+// line is a rough, undifferentiated unit (a short ingredient and a long
+// method step count the same), so an 11-line cocktail/dressing/sauce (common
+// — most of them land just over 10) could use well under half a page's
+// worth of actual room and still get sent to a full page with a lot of
+// empty space below it. Now measures the SAME way the real page-break engine
+// does — actually rendering this recipe into its candidate half-page slot
+// off-screen and checking whether it overflows that slot (recipeFitsHalfPage,
+// below) — rather than guessing from a word count. Auto is still stored as
+// null and resolved fresh every time (see effectiveLayout), so a book's
+// existing Auto recipes simply re-pair themselves against this better check
+// the next time anything renders — no migration needed.
 function autoLayoutFor(r){
   if(r.handwrittenImage) return 'S4';
   if(splitRecipeIntoParts(r).length > 1) return 'S2';
   const hasPhoto = !!r.recipeImage;
-  const lineCount = (r.ingredients?r.ingredients.length:0) + (r.method?r.method.length:0) + messageLineEstimate(r.message, r.contributor);
-  if(lineCount <= 10) return hasPhoto ? 'H3' : 'H1';
-  if(lineCount <= 24) return hasPhoto ? 'F2' : 'F6';
+  const halfCandidate = hasPhoto ? 'H3' : 'H1';
+  if(recipeFitsHalfPage(r, halfCandidate)) return halfCandidate;
   return hasPhoto ? 'F2' : 'F6';
+}
+// Round, 24 Dec: does `r` fit, without overflowing, in a half page rendered
+// as `layoutId` (one of H1-H4)? Built on the exact same render-off-screen-
+// and-measure approach measureOverflowNeeds()/recipeContinuationCount() use
+// for full-page overflow, just checking a half-page's own content box
+// (.half-content, inside renderTwoOnPage's lone-recipe "calm single half
+// page" shape — a half-slot's rendered height is always exactly half the
+// physical page regardless of whether its other half is blank or has a real
+// partner, so measuring it alone like this gives the same answer either way)
+// instead of a whole sheet. Cached per recipe id + candidate layout, since
+// effectiveLayout()/autoLayoutFor() can be called many times across one
+// render (the Recipes table, compileBook's pairing pass, this very function
+// being asked about the same recipe from two different contexts in one
+// frame) and re-rendering+measuring a detached page on every single call
+// would be wasteful; the cache key covers everything that could change the
+// answer, so editing an unrelated recipe or field never serves a stale fit.
+const _halfFitCache = new Map(); // "id|layoutId" -> {sig, fits}
+function halfFitCacheKey(r, layoutId){
+  const s = state.settings;
+  return JSON.stringify([
+    layoutId, r.ingredients, r.method, r.message, r.contributor, r.serves,
+    !!r.recipeImage, !!r.guestImage, r.photoShape, r.photoSize, r.ingredientColumns, !!r.layoutFlip,
+    r.labelIngredients, r.labelMethod, r.labelServes, r.labelWithLove,
+    s.fonts, s.sizes
+  ]);
+}
+function recipeFitsHalfPage(r, layoutId){
+  if(!r || !document.body) return false;
+  const cacheId = `${r.id}|${layoutId}`;
+  const sig = halfFitCacheKey(r, layoutId);
+  const cached = _halfFitCache.get(cacheId);
+  if(cached && cached.sig===sig) return cached.fits;
+  const fits = measureHalfPageFit(r, layoutId);
+  _halfFitCache.set(cacheId, {sig, fits});
+  return fits;
+}
+// Guards against a nasty bit of recursion: renderTwoOnPage's blank-half
+// renderer (emptyHalfSlotHtml, for the "+ Add a short recipe here" option)
+// itself calls recipesThatCouldJoinHalfPage() — which calls straight back
+// into this same fit-measurement for every OTHER candidate recipe in the
+// category. That's the right thing to do for a REAL blank half rendered on
+// a real page, but it's wasted, needlessly-recursive work when the "blank
+// half" here is just a throwaway bottom slot inside a measurement holder
+// nobody will ever see — this flag tells emptyHalfSlotHtml to render its
+// cheap, non-recursive fallback (plain halfPageCollageHtml) instead whenever
+// a fit check is what's actually in progress.
+let _measuringHalfFit = false;
+function measureHalfPageFit(r, layoutId){
+  const c = activeColors();
+  const bandText = c.heading || contrastText(c.accentDeep || c.accent);
+  const candidate = Object.assign({}, r, {layout: layoutId});
+  const holder = document.createElement('div');
+  holder.setAttribute('style', `position:fixed; left:-10000px; top:0; --b-bg:#fff; --b-text:${c.text}; ${fontVarsStyle()} ${sizeVarsStyle()}`);
+  _measuringHalfFit = true;
+  try{
+    holder.innerHTML = renderTwoOnPage(candidate, null, 1, c, bandText);
+  } finally {
+    _measuringHalfFit = false;
+  }
+  document.body.appendChild(holder);
+  const slot = holder.querySelector(`.half-slot[data-recipe-id="${CSS.escape(String(r.id))}"] .half-content`);
+  const fits = !slot || slot.scrollHeight <= slot.clientHeight + 2;
+  document.body.removeChild(holder);
+  return fits;
 }
 // Round, 22 Dec (v28 follow-up item 1): r.layout is null/unset for as long
 // as a recipe is left on Auto — it no longer gets permanently baked into a
@@ -3702,6 +3802,43 @@ function recipePhotoHiddenByLayout(r){
   if(!r || !r.recipeImage) return false;
   const layoutId = effectiveLayout(r);
   return layoutId==='H1' || layoutId==='H2' || layoutId==='F6';
+}
+// Round, 24 Dec ("put a short recipe in an empty half page", item 1): the
+// candidate half-layout code a given recipe would use if placed in a half
+// page right now — its own code if it's already one of H1-H4 (so a recipe
+// she's deliberately set to, say, H4 keeps that shape rather than being
+// silently reshaped to H3/H1), otherwise H3 (dish photo) or H1 (no photo),
+// same rule autoLayoutFor() itself uses. Shared by autoLayoutFor's own
+// candidate pick and by recipesThatCouldJoinHalfPage() below, so "what code
+// would this become" and "would that code actually fit" always agree.
+function halfLayoutCandidateFor(r){
+  if(r.layout && layoutDef(r.layout).group==='half') return r.layout;
+  return r.recipeImage ? 'H3' : 'H1';
+}
+// Round, 24 Dec: every OTHER recipe in the same chapter that would fit in a
+// half page, for the empty-half-page "+ Add a short recipe here" picker
+// (both the Preview tab's blank half-slot and Edit recipe's own "Shares its
+// page with" line — see emptyHalfSlotHtml()/openHalfPageRecipePicker() and
+// renderHalfPartnerField()). Excludes anything that can never be a half
+// page at all (a handwritten scan, or a recipe split into parts) — those
+// have no half-page shape to test in the first place. Deliberately does NOT
+// exclude a recipe that's already paired with someone else on this very
+// chapter's auto-pairing pass — picking one here is a deliberate manual
+// override, and compileBook()'s own forward-search pairing re-derives
+// everything fresh from the new order on the next compile, so whichever
+// recipe it "steals" from simply gets its own fresh partner search (or its
+// own empty-half choice, same as this one had) rather than being left in a
+// broken state.
+function recipesThatCouldJoinHalfPage(topRecipeId){
+  const top = state.recipes.find(x=>x.id===topRecipeId);
+  if(!top) return [];
+  return state.recipes.filter(r=>{
+    if(r.id===top.id) return false;
+    if(r.category!==top.category) return false;
+    if(r.handwrittenImage) return false;
+    if(splitRecipeIntoParts(r).length > 1) return false;
+    return recipeFitsHalfPage(r, halfLayoutCandidateFor(r));
+  });
 }
 // Item 5: "Deleting a recipe in hosted mode removes it from the book only.
 // The bridge marks it 'hidden' in the database, so the guest's original is
@@ -5517,6 +5654,35 @@ function halfPageCollageHtml(recipeId){
   </div>`;
 }
 
+// Round, 24 Dec ("put a short recipe in an empty half page", item 1): the
+// blank half of a lone "two short recipes" page now offers two choices
+// instead of only a photo collage — a short recipe from the same chapter
+// (first, since Mash's own preference), or the collage invite exactly as
+// before. Once a collage has actually been decided (filled or explicitly
+// dismissed) for this slot, this collapses back to just halfPageCollageHtml
+// unchanged — the "offer two choices" moment is specifically the UNDECIDED
+// state; a collage already chosen IS the decision.
+function emptyHalfSlotHtml(top){
+  // See _measuringHalfFit's own comment (near measureHalfPageFit): a blank
+  // half rendered purely to measure some OTHER recipe's fit is never
+  // actually looked at, so skip straight to the cheap, non-recursive form.
+  if(_measuringHalfFit) return halfPageCollageHtml(top.id);
+  const entry = halfPageCollageFor(top.id);
+  const decided = entry && entry.mode && entry.mode!=='dismissed';
+  if(decided) return halfPageCollageHtml(top.id);
+
+  const candidates = recipesThatCouldJoinHalfPage(top.id);
+  const recipeOptionHtml = candidates.length
+    ? `<button type="button" class="hpc-empty-invite app-only hpc-add-recipe-opt" data-hsr-recipe-id="${top.id}">
+         <div class="hpc-empty-title">+ Add a short recipe here</div>
+       </button>`
+    : `<div class="hpc-no-recipe-hint app-only">No other recipe in this chapter is short enough for half a page.</div>`;
+  return `<div class="hpc-empty-options">
+    ${recipeOptionHtml}
+    ${halfPageCollageHtml(top.id)}
+  </div>`;
+}
+
 // The Contents list always shows a recipe's name in "Capitalize Each Word"
 // style, regardless of how it's capitalized everywhere else in the book —
 // recipe headers on their own pages intentionally stay in full caps (that's
@@ -5632,6 +5798,25 @@ function compileBook(){
 
   attachHalfPageCollages(soloTwoOnPageIds);
   return {orderedCats, flow, tocEntries, finalFolio: folio-1};
+}
+
+// Round, 24 Dec ("put a short recipe in an empty half page"): who (if
+// anyone) a given recipe currently shares its "two short recipes" page
+// with, straight from a real compile — rather than re-deriving compileBook's
+// own forward-search pairing by hand a second time, which would risk
+// drifting out of sync with it. Used by Edit recipe's own "Shares its page
+// with" line (renderHalfPartnerField()). Returns null when this recipe
+// isn't on a half layout at all (section C hides the line in that case);
+// otherwise {partner} where partner is the other recipe object, or null
+// when it's a "calm single half page" with no partner.
+function halfPagePartnerInfo(recipeId){
+  const r = state.recipes.find(x=>x.id===recipeId);
+  if(!r || layoutDef(effectiveLayout(r)).group!=='half') return null;
+  const book = compileBook();
+  const item = book.flow.find(f=>f.type==='two-on-page' && (f.top.id===recipeId || (f.bottom && f.bottom.id===recipeId)));
+  if(!item) return null;
+  const partner = item.top.id===recipeId ? item.bottom : item.top;
+  return {partner: partner || null};
 }
 
 // Paginates the Contents list by rendering the REAL page markup off-screen
@@ -9441,6 +9626,24 @@ function moveRecipeInCategory(id, direction){
   state.recipes[i1] = neighbour;
   state.recipes[i2] = r;
 }
+// Round, 24 Dec ("put a short recipe in an empty half page", item 1):
+// relocates a recipe to sit directly after another one in the book's own
+// order — used when picking a recipe from the "+ Add a short recipe here"
+// list, so it lands in print order right where it was chosen to go (the
+// lone recipe's own page, sharing it as the bottom half) rather than staying
+// wherever it happened to sit before. A plain splice — compileBook()'s own
+// pairing pass re-derives everything else (who pairs with whom, folio
+// numbers, Contents) fresh from this new order every time it runs, so
+// nothing else needs updating by hand.
+function moveRecipeDirectlyAfter(recipeId, afterId){
+  if(recipeId===afterId) return;
+  const arr = state.recipes;
+  const idx = arr.findIndex(x=>x.id===recipeId);
+  if(idx<0) return;
+  const [rec] = arr.splice(idx, 1);
+  const afterIdx = arr.findIndex(x=>x.id===afterId);
+  arr.splice(afterIdx+1, 0, rec);
+}
 
 // Builds the <option>s for a recipe's own Category picker: this book's own
 // category list (state.settings.categories — still what controls section
@@ -9508,6 +9711,23 @@ function openRecipeDrawer(id){
                 <div class="field"><label>Serves</label>
                   <select id="dServes" required>
                     <option value="" disabled ${!r.serves?'selected':''}>Choose one&hellip;</option>
+                    ${(()=>{
+                      // Round, 24 Dec: a recipe from Mash's recipe bank often carries
+                      // a serves value that isn't one of the 7 fixed ranges below
+                      // (a bare count like "4"/"12", or "12 koekies") — guest-form
+                      // recipes always pick from this same list, so they're never
+                      // affected. Previously, with no <option> matching, the browser
+                      // fell back to showing (and, on Save, silently WRITING) the
+                      // first real option — "2-4" — even though nothing was chosen.
+                      // Add the recipe's own value as an extra, already-selected
+                      // option at the top whenever it doesn't match one of the
+                      // fixed ranges, so it displays and saves back unchanged
+                      // unless she deliberately picks a different one herself. The
+                      // empty/"Choose one…" placeholder above is untouched.
+                      const num = servesNumberPart(r.serves);
+                      if(!num || SERVES_OPTIONS.includes(num)) return '';
+                      return `<option value="${escapeHtml(num)}" selected>${escapeHtml(num)}</option>`;
+                    })()}
                     ${SERVES_OPTIONS.map(v=>`<option value="${v}" ${servesNumberPart(r.serves)===v?'selected':''}>${v}</option>`).join('')}
                   </select>
                 </div>
@@ -9571,6 +9791,10 @@ function openRecipeDrawer(id){
                     </span>
                   </button>
                   <span class="note">Auto picks the best fit. Choose one yourself to override it.</span>
+                </div>
+
+                <div class="field" id="dHalfPartnerField" style="display:none; margin-top:6px;">
+                  <span class="note" id="dHalfPartnerNote"></span>
                 </div>
 
                 <div class="field" id="dFlipField" style="display:none;">
@@ -10474,6 +10698,34 @@ function openRecipeDrawer(id){
     if(doSaveRecipe()){ close(); render(); }
   };
 
+  // Round, 24 Dec ("put a short recipe in an empty half page", item 1):
+  // "Shares its page with: ..." — reflects the recipe's current SAVED
+  // position/layout (via halfPagePartnerInfo(), a real compileBook() pairing
+  // lookup), not the drawer's own live-but-unsaved edits — same tradeoff as
+  // the rest of this field: computed once here at open, and again right
+  // after picking a partner below, rather than wired to refresh on every
+  // keystroke (pairing is a book-wide question, not something any one field
+  // in THIS recipe alone decides, so there's little value in recomputing it
+  // reactively while she's still typing). Hidden entirely for a brand-new,
+  // not-yet-saved recipe (isNew) and for anything not currently on a half
+  // layout at all.
+  function renderHalfPartnerField(){
+    const field = document.getElementById('dHalfPartnerField');
+    const note = document.getElementById('dHalfPartnerNote');
+    if(!field || !note) return;
+    if(isNew){ field.style.display = 'none'; return; }
+    const info = halfPagePartnerInfo(r.id);
+    if(!info){ field.style.display = 'none'; return; }
+    field.style.display = '';
+    if(info.partner){
+      note.innerHTML = `Shares its page with: <strong>${escapeHtml(info.partner.name || 'Untitled recipe')}</strong>`;
+    } else {
+      note.innerHTML = `Shares its page with: nothing yet. <button type="button" class="link-btn" id="btnAddHalfPartner">Add a short recipe &rsaquo;</button>`;
+      const btn = document.getElementById('btnAddHalfPartner');
+      if(btn) btn.onclick = ()=> openHalfPageRecipePicker(r.id, renderHalfPartnerField);
+    }
+  }
+
   // Round, 22 Dec (v28 follow-up item 2): refreshLayoutTrigger() was never
   // called on initial drawer open — only from later input handlers — so
   // the trigger's thumbnail started out an empty grey box (the label still
@@ -10483,6 +10735,7 @@ function openRecipeDrawer(id){
   refreshAuxLayoutFields();
   updateDrawerPreview();
   refreshSectionSummaries();
+  renderHalfPartnerField();
 }
 
 /* ======================= PREVIEW TAB ======================= */
@@ -10993,6 +11246,63 @@ function openHalfPageCollageEditor(recipeId){
   renderEditor();
 }
 
+// Round, 24 Dec ("put a short recipe in an empty half page", item 1): picks
+// another recipe from the same chapter to share this lone half-page
+// recipe's page, instead of a photo collage. Opened both from the Preview
+// tab's blank half-slot ("+ Add a short recipe here") and from Edit
+// recipe's own "Shares its page with" line in section C — onDone() lets
+// each caller do its own appropriate refresh afterwards (a full preview
+// re-render vs. just updating that one line in an open drawer) without this
+// function needing to know which context it was opened from.
+function openHalfPageRecipePicker(topRecipeId, onDone){
+  const top = state.recipes.find(x=>x.id===topRecipeId);
+  if(!top) return;
+  const candidates = recipesThatCouldJoinHalfPage(topRecipeId);
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'reposition-backdrop half-recipe-picker-backdrop';
+  document.body.appendChild(backdrop);
+  function close(){ backdrop.remove(); }
+
+  function rowHtml(r){
+    const lineCount = (r.ingredients?r.ingredients.length:0) + (r.method?r.method.length:0);
+    return `<button type="button" class="hrp-row" data-id="${r.id}">
+      ${r.recipeImage ? `<img class="thumb" src="${r.recipeImage}">` : `<div class="thumb empty">no photo</div>`}
+      <span class="hrp-row-text">
+        <span class="hrp-row-name">${escapeHtml(r.name)}</span>
+        <span class="hrp-row-lines">${lineCount} line${lineCount===1?'':'s'}</span>
+      </span>
+    </button>`;
+  }
+
+  backdrop.innerHTML = `
+    <div class="reposition-modal half-recipe-picker-modal">
+      <h3>Add a short recipe to this page</h3>
+      ${candidates.length
+        ? `<p class="hint">These recipes from "${escapeHtml(top.category)}" are short enough to share this page with ${escapeHtml(top.name||'this recipe')}.</p>
+           <div class="hrp-list">${candidates.map(rowHtml).join('')}</div>`
+        : `<p class="hint">No other recipe in "${escapeHtml(top.category)}" is short enough for half a page.</p>`}
+      <div class="row" style="margin-top:14px;">
+        <button type="button" class="btn secondary small" id="hrpCancel">Cancel</button>
+      </div>
+    </div>`;
+
+  backdrop.querySelectorAll('.hrp-row').forEach(btn=>{
+    btn.onclick = ()=>{
+      const chosenId = btn.dataset.id;
+      const chosen = state.recipes.find(x=>x.id===chosenId);
+      if(!chosen) return;
+      chosen.layout = halfLayoutCandidateFor(chosen);
+      moveRecipeDirectlyAfter(chosenId, topRecipeId);
+      close();
+      undoCaptureStep();
+      if(onDone) onDone();
+    };
+  });
+  backdrop.querySelector('#hrpCancel').onclick = close;
+  backdrop.onclick = e=>{ if(e.target===backdrop) close(); };
+}
+
 // Round, 20 Dec (v25 follow-up, item 5): a standalone, prominent place to
 // bulk-upload memory photos ahead of time, so the half-page collage system
 // (attachHalfPageCollages(), called from compileBook()) can auto-fill every
@@ -11169,6 +11479,14 @@ function renderPreview(body, actions){
     const hpcEl = e.target.closest('[data-hpc-recipe-id]');
     if(hpcEl){
       openHalfPageCollageEditor(hpcEl.dataset.hpcRecipeId);
+      return;
+    }
+    // Round, 24 Dec ("put a short recipe in an empty half page", item 1):
+    // click "+ Add a short recipe here" to open the picker — see
+    // emptyHalfSlotHtml()/openHalfPageRecipePicker().
+    const hsrEl = e.target.closest('[data-hsr-recipe-id]');
+    if(hsrEl){
+      openHalfPageRecipePicker(hsrEl.dataset.hsrRecipeId, refreshPreviewInPlace);
       return;
     }
     const target = e.target.closest('[data-recipe-id]');
@@ -11724,7 +12042,7 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
     // decided (auto-filled, customized, or dismissed) whether this one has
     // a collage, keyed to the recipe it shares its page with (top.id, the
     // only recipe this half-slot can be "attached to" when it's blank).
-    if(!r) return `<div class="half-slot blank">${halfPageCollageHtml(top.id)}</div>`;
+    if(!r) return `<div class="half-slot blank">${emptyHalfSlotHtml(top)}</div>`;
     const labelIngredients = labelIngredientsFor(r);
     const labelMethod = labelMethodFor(r);
     const def = layoutDef(effectiveLayout(r));
