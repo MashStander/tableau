@@ -2704,6 +2704,24 @@ async function copyBook(src, name){
 }
 
 /* ---------- the recipe bank: Mash's own recipes, added without a name or message ---------- */
+// recipe-bank sections that aren't one of the standard chapters: their Afrikaans names
+const BANK_SECTION_AF = { 'Cocktails':'Skemerkelkies', 'Entrées & Savoury':'Voorgeregte & Soutgoed', 'Breads & Soups':'Brode & Sop', 'Salads':'Slaaie',
+  'Main Courses: Chicken':'Hoofgeregte: Hoender', 'Main Courses: Red Meat':'Hoofgeregte: Rooivleis', 'Main Courses: Pork':'Hoofgeregte: Vark',
+  'Main Courses: Seafood':'Hoofgeregte: Seekos', 'Pasta':'Pasta', 'Side Dishes':'Bykosse', 'Desserts & Baked Goods':'Nageregte & Gebak', 'Miscellaneous':'Allerlei' };
+// a bank recipe from a section the book doesn't have yet: add that chapter to the book (and so to the guest form).
+// If she already made a chapter with that name in the designer, its name is used.
+async function ensureBankSection(en){
+  const cats = bookCatList();
+  if(cats.some(c => c.en === en)) return true;
+  const af = BANK_SECTION_AF[en] || en;
+  const dl = book.lang === 'af' || (book.lang === 'both' && book.book_lang === 'af') ? 'af' : 'en';
+  const mine = ((book.design && book.design.settings && book.design.settings.categories) || []).find(c => [en, af].some(n => String(c).trim().toLowerCase() === n.toLowerCase()));
+  const entry = { en, af }; if(mine && dl === 'af') entry.af = mine;
+  const next = cats.concat([entry]);
+  const { error } = await sb.from('recipe_books').update({ categories: next }).eq('id', book.id);
+  if(error){ console.error(error); return false; }
+  book.categories = next; return true;
+}
 function bookCatList(){ return (book.categories && book.categories.length ? book.categories : DEFAULT_CATS).map(c => typeof c === 'string' ? {en:c, af:c} : c); }
 function thinText(){
   const live = recipes.filter(r => r.status !== 'hidden');
@@ -2719,6 +2737,7 @@ async function openBank(){
     bankCache = data || [];
   }
   const cats = bookCatList(), live = recipes.filter(r => r.status !== 'hidden');
+  [...new Set(bankCache.map(b => b.category))].forEach(k => { if(!cats.some(c => c.en === k)) cats.push({en:k, af:BANK_SECTION_AF[k] || k, extra:true}); });
   let lang = book.lang === 'af' ? 'af' : 'en';
   const counts = {}; cats.forEach(c => counts[c.en] = live.filter(r => r.category === c.en).length);
   const firstThin = cats.find(c => counts[c.en] < 2 && bankCache.some(b => b.category === c.en));
@@ -2757,7 +2776,8 @@ async function openBank(){
     ov.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', async () => {
       const b = bankCache.find(x => x.id === btn.dataset.add);
       btn.disabled = true; btn.textContent = 'Adding…';
-      const cat = cats.some(c => c.en === b.category) ? b.category : (cats.find(c => c.en === 'Miscellaneous') || cats[cats.length - 1]).en;
+      const cat = b.category;
+      if(!(await ensureBankSection(cat))){ btn.disabled = false; btn.textContent = 'Add'; toast('Couldn\'t add it. Please try again.'); return; }
       const row = { id: crypto.randomUUID(), book_id: book.id, status: 'in', name: T(b), category: cat, contributor: '', message: '',
         ingredients: (lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af), method: (lang === 'af' && b.method_af) ? b.method_af : (b.method_en || b.method_af),
         serves: b.serves || '', lang: lang, edited: false };

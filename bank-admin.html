@@ -52,7 +52,7 @@
 <script>
 (function(){
 const sb = supabase.createClient('https://aalpoaixingjehgnbfop.supabase.co', 'sb_publishable_ubTdSPCyUwus8voOcwY3kA_SGWO8edE', {auth:{persistSession:true, autoRefreshToken:true}});
-const CATS = ['Entrées & Savoury','Breads & Soups','Salads','Main Courses: Chicken','Main Courses: Red Meat','Main Courses: Pork','Main Courses: Seafood','Pasta','Side Dishes','Desserts & Baked Goods','Miscellaneous'];
+const CATS = ['Entrées & Savoury','Breads & Soups','Salads','Main Courses: Chicken','Main Courses: Red Meat','Main Courses: Pork','Main Courses: Seafood','Pasta','Side Dishes','Desserts & Baked Goods','Cocktails','Miscellaneous'];
 const main = document.getElementById('main');
 let bank = [], cur = null, q = '', sec = '';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -72,6 +72,7 @@ async function openBankFt(){
   const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const cats = (book.categories || []).map(c => c.en);
   const live = () => window.ftGetBook().recipes;
+  const allSecs = () => cats.concat([...new Set(bankRows.map(b => b.category))].filter(k => cats.indexOf(k) === -1));
   const countIn = k => live().filter(r => keyOf(r.category) === k).length;
   let lang = bookLang();
   let sec = cats.find(k => countIn(k) < 2 && bankRows.some(b => b.category === k)) || '';
@@ -88,7 +89,7 @@ async function openBankFt(){
   ov.querySelector('.x').addEventListener('click', close);
   ov.addEventListener('click', e => { if(e.target === ov) close(); });
   const selEl = ov.querySelector('#ftBankSec');
-  const fillSel = () => { selEl.innerHTML = '<option value="">All sections</option>' + cats.map(k => '<option value="' + esc(k) + '">' + esc(label(k)) + ' (' + countIn(k) + ' in your book)</option>').join(''); selEl.value = sec; };
+  const fillSel = () => { selEl.innerHTML = '<option value="">All sections</option>' + allSecs().map(k => '<option value="' + esc(k) + '">' + esc(secName(k)) + ' (' + countIn(k) + ' in your book)</option>').join(''); selEl.value = sec; };
   selEl.addEventListener('change', () => { sec = selEl.value; draw(); });
   ov.querySelectorAll('.lg button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.l; draw(); }));
   function draw(){
@@ -101,7 +102,7 @@ async function openBankFt(){
       const ing = ((lang === 'af' && b.ingredients_af) ? b.ingredients_af : (b.ingredients_en || b.ingredients_af)) || '';
       const first = ing.split('\n').filter(l => l.trim() && !/:\s*$/.test(l)).slice(0, 4).join(', ');
       const pu = b.photo ? sb.storage.from('bank-photos').getPublicUrl(b.photo).data.publicUrl : '';
-      return '<div class="row">' + (pu ? '<img src="' + esc(pu) + '" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:8px;flex:none">' : '') + '<div class="m"><div class="t">' + esc(T(b)) + '</div><div class="s">' + esc(label(b.category)) + (b.serves ? ' · ' + (lang === 'af' ? 'genoeg vir ' : 'serves ') + esc(b.serves) : '') + '</div><div class="i">' + esc(first) + '…</div></div>' +
+      return '<div class="row">' + (pu ? '<img src="' + esc(pu) + '" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:8px;flex:none">' : '') + '<div class="m"><div class="t">' + esc(T(b)) + '</div><div class="s">' + esc(secName(b.category)) + (b.serves ? ' · ' + (lang === 'af' ? 'genoeg vir ' : 'serves ') + esc(b.serves) : '') + '</div><div class="i">' + esc(first) + '…</div></div>' +
         (b.needs_work ? '<span class="tag">Not finished yet</span>' : [b.title_en, b.title_af].some(x => x && have.has(String(x).trim().toLowerCase())) ? '<span class="tag ok">In your book ✓</span>' : '<button class="add" data-add="' + esc(b.id) + '">Add</button>') + '</div>';
     }).join('') : '<p style="color:#7a7068;padding:14px 2px">No bank recipes for this section yet.</p>';
     ov.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', async () => {
@@ -115,7 +116,8 @@ async function openBankFt(){
           photo = await new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = bad; fr.readAsDataURL(blob); });
         }catch(e){ console.warn('[Family Table] bank photo not copied', e); }
       }
-      const key = cats.indexOf(b.category) !== -1 ? b.category : (cats.indexOf('Miscellaneous') !== -1 ? 'Miscellaneous' : cats[cats.length - 1]);
+      const key = cats.indexOf(b.category) !== -1 ? b.category : await ensureBankSection(b.category);
+      if(cats.indexOf(key) === -1) cats.push(key);
       const pick = (a, e) => (lang === 'af' && b[a]) ? b[a] : (b[e] || b[a] || '');
       const id = uuid();
       let r = { id, name: T(b), category: label(key), contributor: '', message: '', serves: b.serves || '',
@@ -396,6 +398,34 @@ function setupCategories(){
 }
 const label = key => catToLabel[key] || key || '';
 const keyOf = lab => labelToCat[lab] || lab || '';
+// recipe-bank sections that aren't one of the standard chapters: their Afrikaans names
+const BANK_SECTION_AF = { 'Cocktails':'Skemerkelkies', 'Entrées & Savoury':'Voorgeregte & Soutgoed', 'Breads & Soups':'Brode & Sop', 'Salads':'Slaaie',
+  'Main Courses: Chicken':'Hoofgeregte: Hoender', 'Main Courses: Red Meat':'Hoofgeregte: Rooivleis', 'Main Courses: Pork':'Hoofgeregte: Vark',
+  'Main Courses: Seafood':'Hoofgeregte: Seekos', 'Pasta':'Pasta', 'Side Dishes':'Bykosse', 'Desserts & Baked Goods':'Nageregte & Gebak', 'Miscellaneous':'Allerlei' };
+const secName = k => (book.categories || []).some(c => c.en === k) ? label(k) : (bookLang() === 'af' ? (BANK_SECTION_AF[k] || k) : k);
+// a bank recipe from a section the book doesn't have yet: add that chapter to the book (and the guest form).
+// If she already made a chapter with that name (English or Afrikaans) in the designer, that one is used.
+async function ensureBankSection(en){
+  if((book.categories || []).some(c => c.en === en)) return en;
+  const af = BANK_SECTION_AF[en] || en;
+  const st = window.ftGetBook().settings || {};
+  const mine = (st.categories || []).find(c => [en, af].some(n => String(c).trim().toLowerCase() === n.toLowerCase()));
+  const entry = { en, af };
+  if(mine && bookLang() === 'af') entry.af = mine;          // Afrikaans book: keep her own chapter name
+  book.categories = (book.categories || []).concat([entry]);
+  setupCategories();
+  const lab = label(en);
+  if(mine && mine !== lab){                                  // English book with e.g. "cocktails": use the standard name for that chapter
+    const b = window.ftGetBook();
+    st.categories = st.categories.map(c => c === mine ? lab : c);
+    b.recipes.forEach(r => { if(r.category === mine) r.category = lab; });
+    ['categoryImages','categoryImagePositions','categoryImageColors','categoryImageAvgColors'].forEach(k => { const o = st[k]; if(o && o[mine] !== undefined){ o[lab] = o[mine]; delete o[mine]; } });
+  }
+  if(Array.isArray(st.categories) && st.categories.indexOf(lab) === -1) st.categories.push(lab);
+  const { error } = await sb.from('recipe_books').update({ categories: book.categories }).eq('id', book.id);
+  if(error) console.warn('[Family Table] new chapter not saved to the book', error);
+  return en;
+}
 
 
 /* ---------- the organiser switched the book's language after she started designing ---------- */
