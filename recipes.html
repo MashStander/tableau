@@ -2462,10 +2462,10 @@ const SB_KEY = 'sb_publishable_ubTdSPCyUwus8voOcwY3kA_SGWO8edE';
 const FORM_BASE = location.origin.indexOf('tableauevents.co.za') > -1 ? location.origin + '/recipe' : 'https://tableauevents.co.za/recipe';
 const PHOTO_MAX_DIM = 2400, PHOTO_QUALITY = 0.85;
 const DEFAULT_CATS = [
-  {en:'Entrées & Savoury', af:'Voorgeregte & Soutgoed'}, {en:'Breads & Soups', af:'Brode & Sop'}, {en:'Salads', af:'Slaaie'},
+  {en:'Entrées & Savoury', af:'Voorgeregte & Soutigheid'}, {en:'Breads & Soups', af:'Brode & Sop'}, {en:'Salads', af:'Slaaie'},
   {en:'Main Courses: Chicken', af:'Hoofgeregte: Hoender'}, {en:'Main Courses: Red Meat', af:'Hoofgeregte: Rooivleis'},
   {en:'Main Courses: Pork', af:'Hoofgeregte: Vark'}, {en:'Main Courses: Seafood', af:'Hoofgeregte: Seekos'}, {en:'Pasta', af:'Pasta'},
-  {en:'Side Dishes', af:'Bykosse'}, {en:'Desserts & Baked Goods', af:'Nageregte & Gebak'}, {en:'Miscellaneous', af:'Allerlei'}
+  {en:'Side Dishes', af:'Bygeregte'}, {en:'Desserts & Baked Goods', af:'Nageregte & Gebak'}, {en:'Miscellaneous', af:'Allerlei'}
 ];
 const OCC = {bridal_shower:'Bridal shower', wedding:'Wedding', other:'Something else'};
 const LANGS = {en:'English', af:'Afrikaans', both:'Both (guests choose)'};
@@ -2705,9 +2705,9 @@ async function copyBook(src, name){
 
 /* ---------- the recipe bank: Mash's own recipes, added without a name or message ---------- */
 // recipe-bank sections that aren't one of the standard chapters: their Afrikaans names
-const BANK_SECTION_AF = { 'Cocktails':'Skemerkelkies', 'Entrées & Savoury':'Voorgeregte & Soutgoed', 'Breads & Soups':'Brode & Sop', 'Salads':'Slaaie',
+const BANK_SECTION_AF = { 'Cocktails':'Skemerkelkies', 'Entrées & Savoury':'Voorgeregte & Soutigheid', 'Breads & Soups':'Brode & Sop', 'Salads':'Slaaie',
   'Main Courses: Chicken':'Hoofgeregte: Hoender', 'Main Courses: Red Meat':'Hoofgeregte: Rooivleis', 'Main Courses: Pork':'Hoofgeregte: Vark',
-  'Main Courses: Seafood':'Hoofgeregte: Seekos', 'Pasta':'Pasta', 'Side Dishes':'Bykosse', 'Desserts & Baked Goods':'Nageregte & Gebak', 'Miscellaneous':'Allerlei' };
+  'Main Courses: Seafood':'Hoofgeregte: Seekos', 'Pasta':'Pasta', 'Side Dishes':'Bygeregte', 'Desserts & Baked Goods':'Nageregte & Gebak', 'Miscellaneous':'Allerlei' };
 // a bank recipe from a section the book doesn't have yet: add that chapter to the book (and so to the guest form).
 // If she already made a chapter with that name in the designer, its name is used.
 async function ensureBankSection(en){

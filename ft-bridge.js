@@ -421,9 +421,9 @@ async function syncChapterNames(b){
   book.categories = cats; setupCategories();
 }
 // recipe-bank sections that aren't one of the standard chapters: their Afrikaans names
-const BANK_SECTION_AF = { 'Cocktails':'Skemerkelkies', 'Entrées & Savoury':'Voorgeregte & Soutgoed', 'Breads & Soups':'Brode & Sop', 'Salads':'Slaaie',
+const BANK_SECTION_AF = { 'Cocktails':'Skemerkelkies', 'Entrées & Savoury':'Voorgeregte & Soutigheid', 'Breads & Soups':'Brode & Sop', 'Salads':'Slaaie',
   'Main Courses: Chicken':'Hoofgeregte: Hoender', 'Main Courses: Red Meat':'Hoofgeregte: Rooivleis', 'Main Courses: Pork':'Hoofgeregte: Vark',
-  'Main Courses: Seafood':'Hoofgeregte: Seekos', 'Pasta':'Pasta', 'Side Dishes':'Bykosse', 'Desserts & Baked Goods':'Nageregte & Gebak', 'Miscellaneous':'Allerlei' };
+  'Main Courses: Seafood':'Hoofgeregte: Seekos', 'Pasta':'Pasta', 'Side Dishes':'Bygeregte', 'Desserts & Baked Goods':'Nageregte & Gebak', 'Miscellaneous':'Allerlei' };
 const secName = k => (book.categories || []).some(c => c.en === k) ? label(k) : (bookLang() === 'af' ? (BANK_SECTION_AF[k] || k) : k);
 // a bank recipe from a section the book doesn't have yet: add that chapter to the book (and the guest form).
 // If she already made a chapter with that name (English or Afrikaans) in the designer, that one is used.
