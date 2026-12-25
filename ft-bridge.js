@@ -63,6 +63,46 @@ function watchBankButton(){
   put();
   new MutationObserver(put).observe(document.body, {childList:true, subtree:true});
 }
+/* ---------- Design step 1: the book's language (two-language books only) ---------- */
+function watchBookLang(){
+  const put = () => {
+    if(book.lang !== 'both') return;
+    const pal = document.querySelector('.design-section[data-sec="palette"]');
+    let card = document.getElementById('ftBookLang');
+    if(!pal || pal.hidden){ if(card) card.remove(); return; }
+    if(card && card.nextElementSibling === pal) return;
+    if(card) card.remove();
+    const L = bookLang();
+    card = document.createElement('div');
+    card.id = 'ftBookLang'; card.className = 'card';
+    card.innerHTML = '<h3 style="margin:0 0 4px">The book\'s language</h3>' +
+      '<p class="hint" style="margin:0 0 12px">Chapter names, headings (Ingredients / Bestanddele) and the contents page follow this. Guests can still send recipes in either language, and each recipe stays in the language it was written in.</p>' +
+      '<div class="row" style="gap:8px">' +
+      ['af','en'].map(k => '<button type="button" class="btn secondary" data-ftlang="' + k + '" aria-pressed="' + (k === L) + '"' + (k === L ? ' style="background:#343834;color:#fff;border-color:#343834"' : '') + '>' + (k === L ? '✓ ' : '') + (k === 'af' ? 'Afrikaans' : 'English') + '</button>').join('') +
+      '</div><p class="hint" id="ftBookLangMsg" style="margin:10px 0 0" hidden></p>';
+    pal.parentNode.insertBefore(card, pal);
+    card.querySelectorAll('[data-ftlang]').forEach(btn => btn.addEventListener('click', () => setBookLang(btn.dataset.ftlang)));
+  };
+  put();
+  new MutationObserver(put).observe(document.body, {childList:true, subtree:true});
+}
+async function setBookLang(L){
+  if(L === bookLang()) return;
+  const msg = document.getElementById('ftBookLangMsg');
+  const say = t => { if(msg){ msg.hidden = false; msg.textContent = t; } };
+  say(L === 'af' ? 'Besig om oor te skakel…' : 'Switching…');
+  document.querySelectorAll('#ftBookLang [data-ftlang]').forEach(b => b.disabled = true);
+  try{
+    await save();                                   // keep every change made so far
+    const { error } = await sb.from('recipe_books').update({ book_lang: L }).eq('id', book.id);
+    if(error) throw error;
+    leaving = true; location.reload();              // loading again switches the standard names and headings
+  }catch(e){
+    console.error(e); say('That didn\'t work. Please try again.');
+    document.querySelectorAll('#ftBookLang [data-ftlang]').forEach(b => b.disabled = false);
+  }
+}
+
 async function openBankFt(){
   if(!bankRows){
     const { data, error } = await sb.from('recipe_bank').select('*').order('category').order('title_en');
@@ -462,10 +502,16 @@ function switchLanguage(settings, from, to){
     if(a && b) map[a] = b;
   });
   const rename = x => map[x] || x;
-  if(Array.isArray(settings.categories)) settings.categories = settings.categories.map(rename);
-  ['categoryImages','categoryImagePositions','categoryDivider'].forEach(k => {
+  // if she already has a chapter under the new name, the two merge (the one higher up keeps its place and photo)
+  if(Array.isArray(settings.categories)) settings.categories = settings.categories.map(rename).filter((c, i, a) => a.indexOf(c) === i);
+  ['categoryImages','categoryImagePositions','categoryDivider','categoryImageColors','categoryImageAvgColors'].forEach(k => {
     const o = settings[k];
-    if(o && typeof o === 'object' && !Array.isArray(o)){ const n = {}; Object.keys(o).forEach(key => n[rename(key)] = o[key]); settings[k] = n; }
+    if(o && typeof o === 'object' && !Array.isArray(o)){
+      const n = {};
+      Object.keys(o).forEach(key => { if(map[key] === undefined || o[map[key]] === undefined) n[key] = o[key]; });   // names that stay, or whose new name has nothing yet
+      Object.keys(n).forEach(key => { const r = rename(key); if(r !== key){ if(n[r] === undefined) n[r] = n[key]; delete n[key]; } });
+      settings[k] = n;
+    }
   });
   // only swap words she never changed herself
   Object.keys(DEFAULT_LABELS[from]).forEach(k => { if(settings[k] === DEFAULT_LABELS[from][k]) settings[k] = DEFAULT_LABELS[to][k]; });
@@ -570,6 +616,7 @@ async function load(){
   ready = true;
   addBackLink();
   watchBankButton();
+  watchBookLang();
   watchCatFolding();
   uncover();
   if(!design) save();                       // store the starting design straight away
