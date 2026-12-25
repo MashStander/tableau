@@ -395,9 +395,31 @@ function setupCategories(){
     const label = af ? (c.af || c.en) : c.en;
     catToLabel[c.en] = label; labelToCat[label] = c.en;
   });
+  // also recognise a chapter by its other-language name, in any capitals
+  (book.categories || []).forEach(c => [c.en, c.af].forEach(n => { if(n && !labelToCat[String(n).trim().toLowerCase()]) labelToCat[String(n).trim().toLowerCase()] = c.en; }));
 }
 const label = key => catToLabel[key] || key || '';
-const keyOf = lab => labelToCat[lab] || lab || '';
+const keyOf = lab => labelToCat[lab] || labelToCat[String(lab || '').trim().toLowerCase()] || lab || '';
+// Chapters renamed or added in the designer must also change in the book itself, or the guest
+// form's "recipes so far" list (and the dashboard) lose track of those recipes.
+async function syncChapterNames(b){
+  const known = new Set((book.categories || []).map(c => c.en));
+  const unknown = {};
+  b.recipes.forEach(r => { const L = String(r.category || '').trim(); if(L && !known.has(keyOf(L))) (unknown[L] = unknown[L] || []).push(r); });
+  const labels = Object.keys(unknown); if(!labels.length) return;
+  const L = bookLang(); let cats = (book.categories || []).map(c => Object.assign({}, c));
+  labels.forEach(lab => {
+    const oldKeys = new Set(unknown[lab].map(r => lastDb[r.id] && lastDb[r.id].category).filter(Boolean));
+    const k = oldKeys.size === 1 ? [...oldKeys][0] : null;
+    const stillUsed = k && b.recipes.some(r => keyOf(r.category) === k && unknown[lab].indexOf(r) === -1);
+    const entry = k && !stillUsed ? cats.find(c => c.en === k) : null;
+    if(entry){ entry[L] = lab; if(L === 'en' && !entry.af) entry.af = lab; }     // a rename: same chapter, new name
+    else cats.push({ en: lab, af: lab });                                          // a chapter she added in the designer
+  });
+  const { error } = await sb.from('recipe_books').update({ categories: cats }).eq('id', book.id);
+  if(error){ console.warn('[Family Table] chapter names not saved to the book', error); return; }
+  book.categories = cats; setupCategories();
+}
 // recipe-bank sections that aren't one of the standard chapters: their Afrikaans names
 const BANK_SECTION_AF = { 'Cocktails':'Skemerkelkies', 'Entrées & Savoury':'Voorgeregte & Soutgoed', 'Breads & Soups':'Brode & Sop', 'Salads':'Slaaie',
   'Main Courses: Chicken':'Hoofgeregte: Hoender', 'Main Courses: Red Meat':'Hoofgeregte: Rooivleis', 'Main Courses: Pork':'Hoofgeregte: Vark',
@@ -608,6 +630,7 @@ async function save(){
   saving = true; setStatus('saving');
   try{
     const b = window.ftGetBook();
+    await syncChapterNames(b);
     const seen = new Set();
     for(const r of b.recipes){
       seen.add(r.id);

@@ -3141,7 +3141,7 @@ function renderSettings(){
       '<div class="row"><button class="btn btn-sage" id="sSave">Save changes</button></div>' +
     '</div>' +
     '<div class="card"><div class="sec-label">Delete this book</div><p class="muted" style="margin:0 0 12px">Moves the book to Recently deleted, where you can restore it for ' + BIN_DAYS + ' days. The guest link stops working straight away.</p><button class="btn btn-danger" id="sDel">Delete this recipe book</button></div>';
-  let list = cats.slice();
+  let list = cats.map(c => Object.assign({orig: c.en}, c));   // orig = the chapter's key, so renaming moves its recipes along
   const langNow = () => document.querySelector('[name=sLang]:checked').value;
   function drawCats(){
     const two = langNow() === 'both' || langNow() === 'af';
@@ -3164,6 +3164,8 @@ function renderSettings(){
   document.getElementById('sSave').addEventListener('click', async () => {
     const lang = langNow();
     const clean = list.map(c => ({en:(c.en || c.af || '').trim(), af:(c.af || c.en || '').trim()})).filter(c => c.en);
+    const renames = list.map(c => ({from: c.orig, to: (c.en || c.af || '').trim()})).filter(x => x.from && x.to && x.from !== x.to);
+    if(new Set(clean.map(c => c.en.toLowerCase())).size !== clean.length) return toast('Two categories have the same name. Please change one.');
     if(!clean.length) return toast('Keep at least one category.');
     const upd = { honoree: v('sHon') || b.honoree, occasion: document.querySelector('[name=sOcc]:checked').value, lang,
       book_lang: lang === 'both' ? document.querySelector('[name=sBookLang]:checked').value : null,
@@ -3171,6 +3173,12 @@ function renderSettings(){
       status: document.querySelector('[name=sStatus]:checked').value, updated_at: new Date().toISOString() };
     const { error } = await sb.from('recipe_books').update(upd).eq('id', b.id);
     if(error) return toast('Couldn\'t save. Please try again.');
+    // a renamed category keeps its recipes (recipes store the category's English name)
+    for(const x of renames){
+      const r = await sb.from('recipes').update({ category: x.to }).eq('book_id', b.id).eq('category', x.from);
+      if(r.error) console.error('rename', x, r.error);
+    }
+    if(renames.length) recipes.forEach(r => { const x = renames.find(y => y.from === r.category); if(x) r.category = x.to; });
     Object.assign(book, upd); toast('Saved.'); go('#book/' + b.id);
   });
   document.getElementById('sDel').addEventListener('click', async () => { if(await softDelete(b)) go(''); });
