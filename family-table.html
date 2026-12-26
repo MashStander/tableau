@@ -2096,7 +2096,7 @@ body.drawer-open .fab-save{display:none;}
 .half-top .half-ing{flex:1; min-width:0;}
 .rc-photo-small{width:34mm; height:48mm; display:block; overflow:hidden; border-radius:2px; flex:none;}
 .sec-h{
-  font-family:var(--f-heading, 'Mrs Saint Delafield', cursive); font-size:var(--sz-sectionHeadings, 24pt); color:var(--b-accent-deep, var(--b-accent)); margin-bottom:3mm; font-weight:400;
+  font-family:var(--f-heading, 'Mrs Saint Delafield', cursive); font-size:var(--sz-sectionHeadings, 24pt); line-height:var(--lh-heading, normal); color:var(--b-accent-deep, var(--b-accent)); margin-bottom:3mm; font-weight:400;
 }
 .ing-list{list-style:none; margin:0; padding:0; font-size:var(--sz-ingredientsList, 10.5pt); line-height:1.85; columns:1; text-transform:lowercase;}
 .ing-list.two-col{columns:2; column-gap:8mm;}
@@ -2264,7 +2264,15 @@ body.drawer-open .fab-save{display:none;}
      transparency in the exported PDF. */
   *{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; color-adjust:exact !important; }
   body{background:#fff;}
-  .sidebar, .main-header, .app-only, .preview-toolbar, .issues-panel, .toast, .fab-save{display:none !important;}
+  .sidebar, .main-header, .app-only, .preview-toolbar, .issues-panel, .toast, .fab-save, .memory-photos-card{display:none !important;}
+  /* Round, 26 Dec: the "Memory photos" card was added to the Preview tab
+     without being listed above, so it printed on page 1 of the PDF and
+     pushed the cover onto two pages. These two rules turn it round: on the
+     Preview tab ONLY the book's own pages print, and outside the app itself
+     only the cover-spread root does — so a panel, toast or window added
+     later (here or by ft-bridge.js) can't end up in a printed book. */
+  .main-body:has(> .book-pages) > :not(.book-pages){display:none !important;}
+  body > :not(.app-shell):not(#coverPrintRoot){display:none !important;}
   /* .app-shell's grid reserves a 300px column for the sidebar; hiding the sidebar
      doesn't remove that track, so .main gets auto-placed into the narrow 300px
      column instead of spanning the full page width — everything below renders
@@ -2857,12 +2865,15 @@ const FONT_PAIRINGS = {
     // cover name "Margot" 29.0mm (all pairings 28.9-29.5mm), "Contents"
     // 12.4mm (the other scripts 11.9-12.6mm), "Ingredients" 12.8mm (WindSong
     // 12.6mm, Hurricane 12.8mm). Were 68 / 44 / 30 for WindSong.
+    // Same day, Mash's follow-up: section headings then raised from that
+    // matched 36pt to 40pt (+11%) — Corinthia is narrower and lighter than
+    // WindSong, so equal height still read too quiet beside the ingredients.
     label:'Romantic', blurb:'Corinthia + Jost', isDefault:true,
     fonts:{ coverName:'corinthia', coverSubtitle:'jost', contentsTitle:'corinthia',
       sectionHeadings:'corinthia', categoryDivider:'jost', recipeNames:'jost',
       signature:'cormorant', proseText:'cormorant', listText:'jost' },
     sizes:{ coverName:85, coverSubtitle:28, contentsTitle:60, categoryDivider:36, recipeNames:24,
-      sectionHeadings:36, signature:15, guestNote:15, tocEntries:11.5, ingredientsList:13,
+      sectionHeadings:40, signature:15, guestNote:15, tocEntries:11.5, ingredientsList:13,
       methodList:13, servesLine:12, introBody:22 },
   },
   relaxed: {
@@ -2912,7 +2923,12 @@ const PRE_CORINTHIA_FONTS = { coverName:'windsong', contentsTitle:'windsong', se
 const PRE_CORINTHIA_SIZES = { coverName:68, contentsTitle:44, sectionHeadings:30 };
 function fontVarsStyle(){
   const f = Object.assign({}, DEFAULT_FONTS, state.settings.fonts||{});
-  return `--f-cover-name:${fontFamilyOf(f.coverName)}; --f-cover-sub:${fontFamilyOf(f.coverSubtitle)}; `+
+  // Round, 26 Dec: Corinthia's headings are set at 40pt but keep the 15.1mm
+  // line they had as WindSong 30pt / Corinthia 36pt. With the font's own
+  // looser line, every heading grew taller and tipped nearly-full recipes
+  // onto an extra page (82-recipe test book at 42pt: 127 pages became 182).
+  const headingLine = f.sectionHeadings==='corinthia' ? '1.07' : 'normal';
+  return `--lh-heading:${headingLine}; --f-cover-name:${fontFamilyOf(f.coverName)}; --f-cover-sub:${fontFamilyOf(f.coverSubtitle)}; `+
          `--f-contents-title:${fontFamilyOf(f.contentsTitle)}; --f-heading:${fontFamilyOf(f.sectionHeadings)}; `+
          `--f-category-divider:${fontFamilyOf(f.categoryDivider)}; --f-recipe-name:${fontFamilyOf(f.recipeNames)}; `+
          `--f-signature:${fontFamilyOf(f.signature)}; --f-prose:${fontFamilyOf(f.proseText)}; --f-list:${fontFamilyOf(f.listText)};`;
@@ -4252,6 +4268,13 @@ window.ftSetPaid = function(paid){
 // elsewhere in this file, so it needs no extra JS wiring.
 function infoIconHtml(text){
   return `<span class="info-icon" tabindex="0" aria-label="More information">ⓘ<span class="info-tip">${escapeHtml(text)}</span></span>`;
+}
+// Round, 26 Dec: the gap belongs only to covers 1 and 4, where the name can
+// overlap the subtitle. Covers 2, 3 and 5 use this instead: no gap, and a
+// typed run of spaces shows as one. The saved gap settings are left alone,
+// so going back to cover 1 or 4 brings the gap back exactly as it was.
+function renderSubtitlePlain(text){
+  return escapeHtml(String(text==null?'':text).replace(/\s{2,}/g, ' '));
 }
 function renderSubtitleWithGaps(text){
   const raw = String(text==null?'':text);
@@ -6618,7 +6641,7 @@ function cover2Html(c){
         </div>
       </div>
       <div class="c2-foot">
-        <div class="c2-sub cover-fit-sub" data-base-size="${subStyle.size}" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
+        <div class="c2-sub cover-fit-sub" data-base-size="${subStyle.size}" style="${textStyleCss(subStyle)}">${renderSubtitlePlain(s.subtitle)}</div>
         ${coverDateHtml('c2-date', cfg.dateStyle)}
       </div>
     </div>`;
@@ -6641,7 +6664,7 @@ function cover3Html(c){
         ${img?`<img src="${img}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
       </div>
       <div class="c3-band c3-band-bottom" style="--c3-band-bg:${hexToRgba(cfg.bandColor||c.accent, cfg.bandOpacity)};">
-        <div class="c3-sub cover-fit-sub" data-base-size="${subStyle.size}" style="${textStyleCss(subStyle)}">${renderSubtitleWithGaps(s.subtitle)}</div>
+        <div class="c3-sub cover-fit-sub" data-base-size="${subStyle.size}" style="${textStyleCss(subStyle)}">${renderSubtitlePlain(s.subtitle)}</div>
         ${coverDateHtml('c3-date', cfg.dateStyle)}
       </div>
     </div>`;
@@ -6740,7 +6763,7 @@ function cover5Html(c){
       <div class="c5-strip" style="--c5-strip-bg:${hexToRgba(cfg.stripColor, cfg.stripOpacity)};">
         <div class="c5-strip-inner">
           <div class="c5-name cover-fit-name" data-base-size="${cfg.nameStyle.size}" style="${textStyleCss(Object.assign({}, cfg.nameStyle, {offsetX: -(cfg.nameStyle.offsetX||0), offsetY: -(groupOffset - centerBaselineMM)}))}; margin-block-end:${nameGap}mm;">${escapeHtml(s.brideName||'Your Names')}</div>
-          <div class="c5-sub cover-fit-sub" data-base-size="${cfg.subtitleStyle.size}" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0), offsetY: -(groupOffset - centerBaselineMM)}))}">${renderSubtitleWithGaps(s.subtitle)}</div>
+          <div class="c5-sub cover-fit-sub" data-base-size="${cfg.subtitleStyle.size}" style="${textStyleCss(Object.assign({}, cfg.subtitleStyle, {offsetX: -(cfg.subtitleStyle.offsetX||0), offsetY: -(groupOffset - centerBaselineMM)}))}">${renderSubtitlePlain(s.subtitle)}</div>
           ${coverDateHtml('c5-date', Object.assign({}, cfg.dateStyle, {offsetY: -(cfg.dateStyle.offsetY||0)}))}
         </div>
       </div>
@@ -8242,13 +8265,13 @@ function coverAdjustPanelHtml(){
             <input type="range" id="cftPosition" min="-60" max="60" step="1" value="${f.position}">
             <span class="note" style="display:block; max-width:none;">Moves the name and subtitle up or down together.</span>
           </div>
+          ${coverHasNameShift() ? `
           <div class="field" style="margin-top:12px;">
             <label><input type="checkbox" id="cftGapEnabled" ${state.settings.subtitleGapEnabled?'checked':''}> Gap in the subtitle</label>
             <input type="range" id="cftGapWidth" min="0" max="3" step="0.1" value="${state.settings.subtitleGapWidth!=null?state.settings.subtitleGapWidth:1.3}" ${state.settings.subtitleGapEnabled?'':'hidden'}>
             <div id="cftGapPicker" ${state.settings.subtitleGapEnabled?'':'hidden'}>${subtitleGapPickerHtml()}</div>
             <span class="note" style="display:block; margin-top:4px; max-width:none;">Opens a space between two words, for a letter of the name to dip into.</span>
           </div>
-          ${coverHasNameShift() ? `
           <div class="field" style="margin-top:12px;"><label>Name: left &harr; right <span class="note" id="cftNameXLabel">${nameShiftLabel(s.nameOffsetX)}</span></label>
             <div style="display:flex; align-items:center; gap:12px;"><input type="range" id="cftNameX" min="-40" max="40" step="0.5" value="${s.nameOffsetX||0}" aria-label="Move the name left or right" style="flex:0 0 auto;">
             <button type="button" class="link-btn" id="cftNameXCentre" style="font-size:12px; flex:none;">Centre</button></div>
@@ -8298,11 +8321,12 @@ function coverAdjustPanelHtml(){
 }
 /* Round, 26 Dec: choose where the subtitle gap goes, and move the name to it. */
 const NAME_SHIFT_HINT = 'Moves only the name. The subtitle stays where it is.';
+// Also decides where the subtitle-gap controls appear (same two covers).
 // Only where the name sits directly on the subtitle — covers 2 and 3 have the
 // photo between them, and cover 5's runs along the strip.
 function coverHasNameShift(){ const id = coverTemplateId(); return id==='cover1' || id==='cover4'; }
 function nameShiftLabel(v){ v = v||0; return v===0 ? 'Centred' : `${Math.abs(v)}mm ${v<0?'left':'right'}`; }
-function subtitleHasGap(){ return renderSubtitleWithGaps(state.settings.subtitle).includes('class="gap"'); }
+function subtitleHasGap(){ return coverHasNameShift() && renderSubtitleWithGaps(state.settings.subtitle).includes('class="gap"'); }
 function subtitleGapPickerHtml(){
   const s = state.settings, raw = String(s.subtitle==null?'':s.subtitle);
   if(/\s{2,}/.test(raw)) return `<span class="note" style="display:block; margin-top:8px; max-width:none;">You typed two spaces in the subtitle, so the gap sits there. Take the extra space out to choose the spot here.</span>`;
@@ -9616,9 +9640,10 @@ function openFontPairingPreview(key){
   const { html, varsStyle } = renderSampleRecipeForPairing(key, c, bandText);
   // Round, 26 Dec: a book saved on the earlier (WindSong) Romantic still has
   // that pairing marked as chosen, so "already using" also checks the fonts
-  // themselves — otherwise this button would block her from switching.
+  // and sizes themselves — otherwise this button would block her from switching.
   const bookFonts = state.settings.fonts || {};
-  const isActive = state.settings.fontPairing === key && Object.keys(p.fonts).every(role=>bookFonts[role]===p.fonts[role]);
+  const isActive = state.settings.fontPairing === key && Object.keys(p.fonts).every(role=>bookFonts[role]===p.fonts[role])
+    && Object.keys(p.sizes).every(role=>(state.settings.sizes||{})[role]===p.sizes[role]);
 
   const backdrop = document.createElement('div');
   backdrop.className = 'reposition-backdrop font-pairing-preview-backdrop';
