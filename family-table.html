@@ -1652,7 +1652,8 @@ body.drawer-open .fab-save{display:none;}
 .pg-cover .cover-img.placeholder{background:linear-gradient(180deg, #f2efea, #d6cfbe); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12); border-radius:3px;}
 .pg-cover .band{
   position:relative; z-index:1;
-  background:var(--band-bg, rgba(30,28,20,0.38));
+  /* Round, 26 Dec: .band only places the text now. The visible banner is
+     .band-bg, fitted around the text by fitCoverBanner(). */
   padding:var(--band-vpad, 16mm) 14mm;
   text-align:center;
   width:var(--band-width, 100%);
@@ -1661,6 +1662,7 @@ body.drawer-open .fab-save{display:none;}
   flex:none;
   transform:translateY(var(--band-offset, 0mm));
 }
+.pg-cover .band-bg{position:absolute; left:0; right:0; top:0; bottom:0; z-index:-1; background:var(--band-bg, rgba(30,28,20,0.38));}
 .pg-cover .bride-name{
   font-family:var(--f-cover-name, 'Mrs Saint Delafield', cursive);
   font-size:var(--sz-coverName, 68pt); color:var(--name-color, var(--b-heading,#fff)); line-height:1;
@@ -3249,6 +3251,8 @@ function freshCover3(){
 // THE default space between name and subtitle on the Photo card, in mm. Used
 // by a new book and by "Reset to this cover's defaults"; change it here only.
 const COVER4_NAME_GAP_MM = 6;
+// THE default space above and below the text in cover 1's banner, in mm (same rule).
+const COVER_BANNER_PADDING_MM = 8;
 function freshCover4(){
   return {
     bgColor:'#f4f1ea', boxColor:'#ffffff', boxOpacity:100,
@@ -3616,6 +3620,8 @@ function freshState(){
       coverBandWidth:100,
       coverBandHeight:26,
       coverBandOffset:0,
+      // Space above and below the text inside cover 1's banner, in mm.
+      coverBannerPadding:COVER_BANNER_PADDING_MM,
       coverNameGap:-6,
       coverNameOffset:-18,
       coverSubtitleOffset:0,
@@ -4140,6 +4146,7 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.dividerBandColorAuto==null) loaded.settings.dividerBandColorAuto = true;
   if(loaded.settings.dividerTextColorMode==null) loaded.settings.dividerTextColorMode = 'auto';
   if(loaded.settings.coverBandStyle==null) loaded.settings.coverBandStyle = 'band';
+  if(loaded.settings.coverBannerPadding==null) loaded.settings.coverBannerPadding = 8; // what every older book starts with, NOT the current default
   if(loaded.settings.coverBandColorAuto==null) loaded.settings.coverBandColorAuto = !loaded.settings.coverBandColor;
   if(loaded.settings.coverTextColorMode==null) loaded.settings.coverTextColorMode = 'auto';
   if(!Array.isArray(loaded.settings.coverPhotoColors)) loaded.settings.coverPhotoColors = [];
@@ -6683,7 +6690,8 @@ function cover1Html(c){
   return `
     <div class="pg-cover pos-${s.coverTextPosition||'middle'}" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-heading:${c.heading}; --band-bg:${hexToRgba(s.coverBandColor || c.accentDeep, s.coverBandOpacity!=null?s.coverBandOpacity:45)}; --band-width:${s.coverBandWidth!=null?s.coverBandWidth:100}%; --band-vpad:${s.coverBandHeight!=null?s.coverBandHeight:16}mm; --band-offset:${s.coverBandOffset!=null?s.coverBandOffset:0}mm; --name-gap:${s.coverNameGap!=null?s.coverNameGap:-6}mm; --name-offset:${s.coverNameOffset!=null?s.coverNameOffset:0}mm; --subtitle-offset:${s.coverSubtitleOffset!=null?s.coverSubtitleOffset:0}mm; --name-offset-x:${s.coverNameOffsetX!=null?s.coverNameOffsetX:0}mm; --subtitle-offset-x:${s.coverSubtitleOffsetX!=null?s.coverSubtitleOffsetX:0}mm; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em; --name-color:${s.coverNameColor||'#faf6ed'}; --subtitle-color:${s.coverSubtitleColor||'#faf6ed'}; --cover-img-opacity:${(s.coverImageOpacity!=null?s.coverImageOpacity:100)/100}; --name-transform:${nameTransform}; --name-letterspacing:${s.coverNameLetterSpacing||0}em; --name-align:${s.coverNameAlign||'center'}; --subtitle-transform:${subTransform}; --subtitle-letterspacing:${s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.35}em; --subtitle-align:${s.coverSubtitleAlign||'center'};">
       ${s.coverImage ? `<img class="cover-img" src="${s.coverImage}" style="object-position:${imgPos(s.coverImagePosition)}; ${imgZoomStyle(s.coverImagePosition)}">` : `<div class="cover-img placeholder"></div>`}
-      <div class="band">
+      <div class="band" data-banner-offset="${s.coverBandOffset||0}" data-banner-pad="${s.coverBannerPadding!=null?s.coverBannerPadding:COVER_BANNER_PADDING_MM}">
+        ${s.coverBandStyle==='text' ? '' : '<div class="band-bg"></div>'}
         <div class="bride-name cover-fit-name" data-base-size="${s.coverNameSize||48}" data-name-shift="${s.nameOffsetX||0}" style="font-family:${fontFamilyOf(s.coverNameFont||'corinthia')}; font-weight:${fontWeightOf(s.coverNameFont||'corinthia', s.coverNameWeight)}; font-size:${s.coverNameSize||48}pt;">${escapeHtml(s.brideName||'Your Name')}</div>
         <div class="subtitle cover-fit-sub${isScriptFont(s.coverSubtitleFont||'montserrat')?' script-face':''}" data-base-size="${s.coverSubtitleSize||40}" style="font-family:${fontFamilyOf(s.coverSubtitleFont||'montserrat')}; font-weight:${fontWeightOf(s.coverSubtitleFont||'montserrat', s.coverSubtitleWeight)}; font-size:${s.coverSubtitleSize||40}pt;">${renderSubtitleWithGaps(s.subtitle)}</div>
         ${coverDateHtml('cover-date', dateTs)}
@@ -7273,6 +7281,39 @@ function fitCoverText(root){
     }
   });
   (root||document).querySelectorAll('.cover-fit-name[data-name-shift]').forEach(applyCoverNameShift);
+  (root||document).querySelectorAll('.pg-cover .band[data-banner-pad]').forEach(fitCoverBanner);
+}
+/* ---- Round, 26 Dec: cover 1's floating banner ----
+   Wraps the visible name + subtitle (+ date) with the same padding above and
+   below. "Visible" is the letters' own ink after the auto-fit, not the font
+   size or line height, which for a script font like Corinthia are far from
+   what you see. If the name overlaps the subtitle, the block is both together.
+   Like the name shift, everything is in the page's true-size millimetres, so
+   preview, Preview tab and PDF come out the same. */
+const COVER_BANNER_EDGE_MM = 8;    // closest the banner comes to the page's top/bottom: standard 3mm bleed + 5mm
+function fitCoverBanner(band){
+  const page = band.closest('.pg-cover');
+  band.style.removeProperty('--band-offset');
+  if(!page || !page.offsetHeight) return; // not laid out yet
+  const inks = [...band.querySelectorAll('.bride-name, .subtitle, .cover-date')].map(el=>coverTextInk(el, page)).filter(Boolean);
+  if(!inks.length) return;
+  const pad = parseFloat(band.dataset.bannerPad)*PX_PER_MM, wanted = parseFloat(band.dataset.bannerOffset)||0;
+  const top = Math.min(...inks.map(i=>i.top)) - pad, bottom = Math.max(...inks.map(i=>i.bottom)) + pad;
+  const edge = COVER_BANNER_EDGE_MM*PX_PER_MM;
+  let lo = wanted + (edge-top)/PX_PER_MM, hi = wanted + (page.offsetHeight-edge-bottom)/PX_PER_MM;
+  if(lo>hi) lo = hi = (lo+hi)/2; // taller than the page allows: centre it
+  // How far "Position" can go, for the slider (see syncCoverPositionSlider).
+  band.dataset.offsetMin = lo; band.dataset.offsetMax = hi;
+  const bg = band.querySelector('.band-bg');
+  if(!bg) return; // "Text only": the text is placed as before, nothing to keep on the page
+  const applied = Math.max(lo, Math.min(hi, wanted));
+  band.dataset.offsetApplied = applied;
+  const bandRect = band.getBoundingClientRect(), pageRect = page.getBoundingClientRect();
+  const bandTop = (bandRect.top-pageRect.top)/(pageRect.width/page.offsetWidth);
+  bg.style.top = (top-bandTop)/PX_PER_MM + 'mm';
+  bg.style.bottom = 'auto';
+  bg.style.height = (bottom-top)/PX_PER_MM + 'mm';
+  if(applied!==wanted) band.style.setProperty('--band-offset', applied+'mm');
 }
 /* ---- Round, 26 Dec: the name's own left/right shift (settings.nameOffsetX) ----
    Covers 1 and 4 only — the two where the name sits directly on top of the
@@ -7392,7 +7433,7 @@ function refitCoverTextWhenFontsReady(){
   if(!(document.fonts && document.fonts.ready)) return;
   document.fonts.ready.then(()=>{
     fitCoverText(document);
-    const cov = document.getElementById('coverMiniPreview'); if(cov) fitCoverText(cov);
+    const cov = document.getElementById('coverMiniPreview'); if(cov){ fitCoverText(cov); syncCoverPositionSlider(); }
     const grid = document.getElementById('coverTemplateGrid'); if(grid) fitCoverText(grid);
     const spread = document.getElementById('coverSpreadMiniPreview'); if(spread) fitCoverText(spread);
   });
@@ -7401,7 +7442,7 @@ function refreshDesignPreviews(){
   const c = activeColors();
   const bandText = c.heading || contrastText(c.accentDeep || c.accent);
   const cov = document.getElementById('coverMiniPreview');
-  if(cov){ cov.innerHTML = miniPreviewWrap(coverPageHtml(c), c); fitCoverText(cov); }
+  if(cov){ cov.innerHTML = miniPreviewWrap(coverPageHtml(c), c); fitCoverText(cov); syncCoverPositionSlider(); }
   const intro = document.getElementById('introMiniPreview');
   if(intro) intro.innerHTML = miniPreviewWrap(introPageHtml(c, {preview:true}), c);
   const cont = document.getElementById('contentsMiniPreview');
@@ -8072,7 +8113,7 @@ const COVER_PHOTO_RATIOS = {cover1:'210/297', cover2:'3/4', cover3:'210/160', co
 // settings fields, or covers 2-5's nameStyle/subtitleStyle sub-objects —
 // so the Fine-tune markup/wiring is written once, not five times.
 const COVER1_RESET_KEYS = ['coverTextPosition','coverBandColor','coverBandOpacity','coverBandStyle','coverBandColorAuto','coverTextColorMode',
-  'coverBandWidth','coverBandHeight','coverBandOffset','coverNameGap','coverNameOffset','coverSubtitleOffset','coverNameOffsetX','coverSubtitleOffsetX',
+  'coverBandWidth','coverBandHeight','coverBandOffset','coverBannerPadding','coverNameGap','coverNameOffset','coverSubtitleOffset','coverNameOffsetX','coverSubtitleOffsetX',
   'coverNameColor','coverSubtitleColor','coverNameFont','coverSubtitleFont','coverNameWeight','coverSubtitleWeight','coverNameSize','coverSubtitleSize',
   'coverImageOpacity','coverImagePosition','coverNameCase','coverNameLetterSpacing','coverNameAlign','coverSubtitleCase','coverSubtitleLetterSpacing','coverSubtitleAlign',
   'coverDateFont','coverDateCase','coverDateLetterSpacing','coverDateSize','coverDateAlign','coverDateColor','coverDateOffsetY'];
@@ -8411,6 +8452,11 @@ function coverAdjustPanelHtml(){
               <div class="field"><label>${escapeHtml(b.label)} transparency <span class="note" id="cbfOpacityLabel">${b.opacity}%</span></label>
                 <input type="range" id="cbfOpacity" min="0" max="100" step="1" value="${b.opacity}">
               </div>
+              ${coverTemplateId()==='cover1' ? `
+              <div class="field"><label>Banner padding <span class="note" id="cbfPaddingLabel">${s.coverBannerPadding}mm</span></label>
+                <input type="range" id="cbfPadding" min="3" max="25" step="0.5" value="${s.coverBannerPadding}">
+                <span class="note" style="display:block; max-width:none;">The same space above and below the text.</span>
+              </div>` : ''}
             </div>
             <div class="field">
               <label>Text colour</label>
@@ -8464,6 +8510,24 @@ function refreshCoverSectionSummaries(){
     if(el) el.textContent = sum[key];
   });
 }
+// Cover 1: "Position" reaches exactly as far as the banner can go, from the top
+// of the page to the bottom, however big the text is. The old fixed -60..60mm
+// couldn't reach the top. If the banner is held back at an edge, the number
+// shows where it really is.
+function syncCoverPositionSlider(){
+  const el = document.getElementById('cftPosition');
+  const band = document.querySelector('#coverMiniPreview .band[data-offset-min]');
+  if(!el || !band || coverTemplateId()!=='cover1') return;
+  const lo = parseFloat(band.dataset.offsetMin), hi = parseFloat(band.dataset.offsetMax);
+  const v = state.settings.coverBandOffset||0;
+  if(band.dataset.offsetApplied==null){ // "Text only": reachable, but not limited
+    el.min = Math.min(-60, Math.floor(lo), v); el.max = Math.max(60, Math.ceil(hi), v); el.value = v;
+    return;
+  }
+  el.min = Math.ceil(lo); el.max = Math.max(Math.ceil(lo), Math.floor(hi));
+  el.value = Math.round(parseFloat(band.dataset.offsetApplied));
+  document.getElementById('cftPositionLabel').textContent = el.value+'mm';
+}
 function wireCoverAdjustPanel(body, actions){
   const f = activeCoverTextFields();
   const b = activeCoverBannerFields();
@@ -8507,6 +8571,8 @@ function wireCoverAdjustPanel(body, actions){
   if(subLsEl) subLsEl.oninput = e=>{ const v=parseFloat(e.target.value); f.setSubLetterSpacing(v); document.getElementById('cftSubLsLabel').textContent=v+'em'; refresh(); };
   const posEl = document.getElementById('cftPosition');
   if(posEl) posEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setPosition(v); document.getElementById('cftPositionLabel').textContent=v+'mm'; refresh(); };
+  const paddingEl = document.getElementById('cbfPadding');
+  if(paddingEl) paddingEl.oninput = e=>{ const v=parseFloat(e.target.value); state.settings.coverBannerPadding=v; document.getElementById('cbfPaddingLabel').textContent=v+'mm'; refresh(); };
   const nameGapEl = document.getElementById('cftNameGap');
   if(nameGapEl) nameGapEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setNameGap(v); document.getElementById('cftNameGapLabel').textContent=v+'mm'; refresh(); };
   const gapEnabledEl = document.getElementById('cftGapEnabled');
