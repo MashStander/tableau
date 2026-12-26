@@ -13,8 +13,10 @@
      so it's named first in the CSS stack purely as a graceful upgrade path
      and falls back to Plus Jakarta Sans everywhere below. -->
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,500&family=Work+Sans:wght@400;500;600;700&family=Jost:wght@300;400;500;600&family=Mrs+Saint+Delafield&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Montserrat:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600&family=Englebert&family=Ephesis&family=Dynalight&family=Hurricane&family=WindSong&family=Mouse+Memoirs&family=Google+Sans+Flex:wght@400;500;600&family=Elms+Sans:wght@400;500;600&family=Alata&family=Bodoni+Moda:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Italiana&family=Abril+Fatface&family=Hanken+Grotesk:wght@400;500;600;700&family=Kranky&family=Purple+Purse&family=Aguafina+Script&family=Bilbo&family=Rouge+Script&family=Corinthia:wght@400;700&family=Dancing+Script:wght@400;500;600;700&family=Sue+Ellen+Francisco&family=Kalam:wght@300;400;700&family=Google+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Roboto:wght@400;500;600&family=Inter:wght@400;500;600&family=Lato:wght@400;700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,500&family=Work+Sans:wght@400;500;600;700&family=Mrs+Saint+Delafield&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Parisienne&family=Oswald:wght@400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600&family=Englebert&family=Ephesis&family=Dynalight&family=Hurricane&family=WindSong&family=Mouse+Memoirs&family=Google+Sans+Flex:wght@400;500;600&family=Elms+Sans:wght@400;500;600&family=Alata&family=Bodoni+Moda:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Italiana&family=Abril+Fatface&family=Hanken+Grotesk:wght@400;500;600;700&family=Kranky&family=Purple+Purse&family=Aguafina+Script&family=Bilbo&family=Rouge+Script&family=Corinthia:wght@400;700&family=Dancing+Script:wght@400;500;600;700&family=Sue+Ellen+Francisco&family=Kalam:wght@300;400;700&family=Google+Sans:wght@400;500;600&family=Poppins:wght@400;500;600&family=Roboto:wght@400;500;600&family=Inter:wght@400;500;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<!-- Round, 26 Dec: the four fonts whose weight can be chosen on the cover, as
+     variable ranges so Light/Regular/Medium are real weights, never faked. -->
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@200..700&family=Montserrat:wght@200..700&family=Jost:wght@200..600&family=Cormorant+Garamond:ital,wght@0,300..600;1,400..500&display=swap" rel="stylesheet">
 <style>
 /* Several elements toggled via the `hidden` attribute (cover template
    panels, conditional fields) also carry a class that sets its own
@@ -508,6 +510,10 @@ a{color:inherit;}
    state look as .align-btns' icon buttons, but sized to fit a word rather
    than a single glyph. */
 .choice-btns{display:flex; gap:6px; flex-wrap:wrap;}
+.weight-row{display:flex; align-items:center; gap:12px; margin:-2px 0 16px;}
+.weight-row[hidden]{display:none;}
+.weight-row .weight-label{font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--sage-deep);}
+.weight-row .choice-btns button{font-family:'Montserrat',sans-serif; padding:6px 12px;}
 .choice-btns button{padding:7px 14px; border:1px solid var(--line); border-radius:5px; background:#fff; cursor:pointer; font-size:13px;}
 .choice-btns button.active{border-color:var(--sage-deep); background:var(--panel,#f3efe4); font-weight:600;}
 
@@ -1785,11 +1791,14 @@ body.drawer-open .fab-save{display:none;}
    construction, the same fix as the font-pairing cards. */
 .cover-template-layout{display:flex; align-items:flex-start; gap:20px; flex-wrap:wrap; margin-bottom:28px;}
 .cover-template-layout .cover-template-grid{flex:1 1 420px; margin-bottom:0;}
-.cover-template-grid{display:flex; flex-wrap:wrap; gap:1cm;}
-.cover-template-opt{position:relative; flex:0 0 174px; width:174px; box-sizing:border-box; border:2px solid transparent; border-radius:8px; padding:6px; background:var(--panel,#f3efe4); cursor:pointer; text-align:center; transition:border-color .15s;}
+/* Round, 26 Dec: six tiles in one row — narrower gaps, and on a smaller
+   window fitCoverTileRow() scales the row down a little (labels keep their
+   size) instead of leaving the last tile on a row of its own. */
+.cover-template-grid{display:flex; flex-wrap:wrap; gap:20px 14px; margin-bottom:18px; zoom:var(--tile-zoom, 1);}
+.cover-template-opt{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; flex:0 0 174px; width:174px; box-sizing:border-box; border:2px solid transparent; border-radius:8px; padding:6px; background:var(--panel,#f3efe4); cursor:pointer; text-align:center; transition:border-color .15s;}
 .cover-template-opt:hover{border-color:var(--line,#d8cfb8);}
 .cover-template-opt.active{border-color:var(--sage-deep);}
-.cover-template-opt .ctt-label{display:block; font-size:10.5px; margin-top:6px; line-height:1.3;}
+.cover-template-opt .ctt-label{display:block; font-size:calc(10.5px / var(--tile-zoom, 1)); margin-top:6px; line-height:1.3;}
 .ctt-img{display:block; width:100%; aspect-ratio:210/297; object-fit:cover; border-radius:4px; background:#e4ded0;}
 .cover-template-preview-panel{
   flex:0 0 220px; display:flex; flex-direction:column; align-items:center; gap:8px;
@@ -2744,15 +2753,13 @@ const FONT_OPTIONS = [
   {id:'delafield',  name:'Mrs Saint Delafield', family:"'Mrs Saint Delafield', cursive",       script:true},
   {id:'parisienne', name:'Parisienne',          family:"'Parisienne', cursive",                script:true},
   {id:'playfair',   name:'Playfair Display',    family:"'Playfair Display', Georgia, serif",   script:false},
-  {id:'cormorant',  name:'Cormorant Garamond',  family:"'Cormorant Garamond', Georgia, serif",  script:false},
+  {id:'cormorant',  name:'Cormorant Garamond',  family:"'Cormorant Garamond', Georgia, serif",  script:false, weights:true},
   {id:'fraunces',   name:'Fraunces',            family:"'Fraunces', Georgia, serif",            script:false},
-  {id:'jost',       name:'Jost',                family:"'Jost', sans-serif",                    script:false},
+  {id:'jost',       name:'Jost',                family:"'Jost', sans-serif",                    script:false, weights:true},
   {id:'worksans',   name:'Work Sans',           family:"'Work Sans', sans-serif",                script:false},
-  {id:'montserrat', name:'Montserrat',          family:"'Montserrat', sans-serif",               script:false},
-  {id:'montserratlight', name:'Montserrat Light', family:"'Montserrat', sans-serif",             script:false, weight:300},
-  {id:'schibsted',  name:'Schibsted Grotesk',    family:"'Schibsted Grotesk', sans-serif",        script:false},
+  {id:'montserrat', name:'Montserrat',          family:"'Montserrat', sans-serif",               script:false, weights:true},
   {id:'oswald',     name:'Oswald',              family:"'Oswald', sans-serif",                   script:false},
-  {id:'raleway',    name:'Raleway',             family:"'Raleway', sans-serif",                  script:false},
+  {id:'raleway',    name:'Raleway',             family:"'Raleway', sans-serif",                  script:false, weights:true},
   {id:'barlowcond', name:'Barlow Condensed',    family:"'Barlow Condensed', sans-serif",         script:false},
   {id:'josefin',    name:'Josefin Sans',        family:"'Josefin Sans', sans-serif",             script:false},
   {id:'englebert',  name:'Englebert',           family:"'Englebert', cursive",                  script:true},
@@ -2797,17 +2804,43 @@ function isScriptFont(id){
   const f = FONT_OPTIONS.find(x=>x.id===id);
   return f ? !!f.script : false;
 }
-function fontWeightOf(id){
+// Round, 26 Dec: the weight choice for the cover's name and subtitle. Change
+// the three numbers here and nowhere else.
+const COVER_WEIGHTS = [ {value:300, label:'Light'}, {value:400, label:'Regular'}, {value:500, label:'Medium'} ];
+const DEFAULT_COVER_WEIGHT = 400;
+// Only fonts loaded with real weight ranges (weights:true in FONT_OPTIONS).
+// Script and display fonts have one weight, so they get no buttons.
+function fontHasWeights(id){
   const f = FONT_OPTIONS.find(x=>x.id===id);
-  return (f && f.weight) || 400;
+  return !!(f && f.weights);
+}
+function fontWeightOf(id, weight){
+  return fontHasWeights(id) && weight ? weight : DEFAULT_COVER_WEIGHT;
+}
+// Older books: Schibsted Grotesk was replaced by Raleway, and "Montserrat
+// Light" is now Montserrat with weight 300. Walks every saved text style
+// ({font:...}) and every flat "...Font" field, so no removed font id is left
+// behind to fall back to something else.
+function migrateRemovedFonts(node){
+  if(!node || typeof node!=='object') return;
+  Object.keys(node).forEach(k=>{
+    const v = node[k];
+    if(v && typeof v==='object'){ migrateRemovedFonts(v); return; }
+    if(v==='schibsted') node[k] = 'raleway';
+    else if(v==='montserratlight'){
+      node[k] = 'montserrat';
+      if(k==='font') node.weight = 300;
+      else if(/Font$/.test(k)) node[k.replace(/Font$/,'Weight')] = 300;
+    }
+  });
 }
 // Round, 19 Dec: the 3 cover-only fonts Mash's "redo the Design flow" round
 // restricts the Cover step's own name/subtitle picker to (point 5 of her
-// spec) — Corinthia for a flowing/script name, Schibsted Grotesk or
-// Montserrat Light for a cleaner classic look. A short, deliberately tiny
+// spec) — Corinthia for a flowing/script name, Raleway or Montserrat for a
+// cleaner classic look (26 Dec: Raleway replaced Schibsted Grotesk). A short, deliberately tiny
 // list (not the full COVER_TITLE_FONTS pool) so the Cover step's Fine-tune
 // stays to "a handful of fields", per her "few decisions" goal.
-const COVER_FINE_TUNE_FONTS = ['corinthia','schibsted','montserratlight'];
+const COVER_FINE_TUNE_FONTS = ['corinthia','raleway','montserrat'];
 // The curated font list for cover titles (name/subtitle/date, across all 5
 // cover templates) — a "flowing & cursive" group followed by a "classic"
 // group, per Mash's spec. Used for ROLE_FONTS.coverName/coverSubtitle below
@@ -3039,6 +3072,38 @@ const COVER_TEMPLATE_SAMPLES = {
   cover4:ASSET_BASE+'cover-samples/cover4.jpg',
   cover5:ASSET_BASE+'cover-samples/cover5.jpg',
 };
+// Round, 26 Dec: a sixth tile at the end of the cover row that makes the
+// Canva route as visible as the five layouts. It is not a template (it has no
+// id in COVER_TEMPLATES, and never touches settings.coverTemplate): it does
+// what the "Switch to Canva" link does. The picture is the real Canva cover 1,
+// in the same frame as the tiles beside it so all six are the same size.
+function fitCoverTileRow(){
+  const grid = document.getElementById('coverTemplateGrid');
+  if(!grid || !grid.parentElement.clientWidth) return;
+  const cs = getComputedStyle(grid.parentElement);
+  const room = grid.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const n = grid.children.length, needed = n*174 + (n-1)*14 + 2;
+  const z = Math.floor(Math.min(1, room/needed)*1000)/1000;
+  grid.style.setProperty('--tile-zoom', z>=0.75 ? z : 1); // too narrow for one row: wrap at full size, as before
+}
+window.addEventListener('resize', fitCoverTileRow);
+function canvaRouteTileHtml(){
+  const isCanva = state.settings.coverRoute==='canva';
+  const title = isAfrikaansBook() ? 'Jou eie ontwerp (Canva)' : 'Your own design (Canva)';
+  const src = COVER_TEMPLATE_SAMPLES.cover1;
+  return `
+            <button type="button" class="cover-template-opt ${isCanva?'active':''}" id="coverCanvaTile" aria-label="${escapeHtml(title)}">
+              ${isCanva ? `<img class="ctt-img" src="${src}" alt="">` : `<div class="mini-preview-outer cover-grid-thumb" style="--mp-scale:0.205;"><img src="${src}" alt="" style="display:block; width:100%; height:100%; object-fit:cover;"></div>`}
+              <span class="ctt-label">${escapeHtml(title)}</span>
+            </button>`;
+}
+// The builder isn't told the book's language, but the bridge always sets the
+// book's own words for these labels, so any one still on its Afrikaans
+// default means an Afrikaans book.
+function isAfrikaansBook(){
+  const s = state.settings, is = (v, word)=>String(v||'').trim().toLowerCase()===word;
+  return is(s.labelContinues,'vervolg') || is(s.labelIngredients,'bestanddele') || is(s.labelMethod,'metode') || is(s.labelContents,'inhoud');
+}
 function coverTemplateId(){ return COVER_TEMPLATES.some(t=>t.id===state.settings.coverTemplate) ? state.settings.coverTemplate : 'cover1'; }
 // Each of covers 1-5 can now be built two ways (round 3, 2026-12-02):
 // "builder" (the in-app structured fields — the original and still the
@@ -3123,7 +3188,7 @@ function defaultTextStyle(overrides){
 function textStyleTransform(ts){ return ts.case==='upper' ? 'uppercase' : (ts.case==='lower' ? 'lowercase' : 'none'); }
 function textStyleCss(ts){
   const nudge = (ts.offsetX!=null || ts.offsetY!=null) ? ` transform:translate(${ts.offsetX||0}mm, ${ts.offsetY||0}mm);` : '';
-  return `font-family:${fontFamilyOf(ts.font)}; font-weight:${fontWeightOf(ts.font)}; text-transform:${textStyleTransform(ts)}; `+
+  return `font-family:${fontFamilyOf(ts.font)}; font-weight:${fontWeightOf(ts.font, ts.weight)}; text-transform:${textStyleTransform(ts)}; `+
          `letter-spacing:${ts.letterSpacing}em; font-size:${ts.size}pt; text-align:${ts.align}; color:${ts.color};${nudge}`;
 }
 function freshCover2(){
@@ -3133,10 +3198,15 @@ function freshCover2(){
     frameEnabled:true, frameColor:'#ffffff', frameOpacity:100, frameWidthMM:6,
     // Round, 22 Dec (v26 follow-up item 2): the frame's own independent
     // band/text colour system — see activeCoverBannerFields().
-    style:'band', colorAuto:true, textColorMode:'auto',
+    // Round, 26 Dec: colorAuto is false on covers 2-5. Following the photo
+    // turned the white frame/card/strip and the light bands dark brown as
+    // soon as a photo was uploaded, and again on every reset. They now keep
+    // their light default; the photo's colours are still there as swatches.
+    // Only cover 1's banner follows the photo. Books saved with true keep it.
+    style:'band', colorAuto:false, textColorMode:'auto',
     // Round, 19 Dec ("redo the Design flow"): fonts/sizes/letter-spacing set
-    // to Mash's own defaults table (her spec's step 3, point 5) — Schibsted
-    // Grotesk 48pt/36pt. Letter-spacing isn't in her table ("match by eye
+    // to Mash's own defaults table (her spec's step 3, point 5) — 48pt/36pt,
+    // Raleway since 26 Dec. Letter-spacing isn't in her table ("match by eye
     // until I send exact Canva values") — 0.04em/0.3em is this round's eye
     // match, worth revisiting once she has the real numbers. groupOffset
     // added so "position (up/down)" has one shared slider to drive, same as
@@ -3149,8 +3219,8 @@ function freshCover2(){
     // already used, so the worst-case fallback (no photo at all) is neutral,
     // not brown — applyCoverPhotoColorDefaults() still overrides this with
     // the real photo colour whenever one is available.
-    nameStyle: defaultTextStyle({font:'schibsted', case:'none', letterSpacing:0.04, size:48, color:'#343834'}),
-    subtitleStyle: defaultTextStyle({font:'schibsted', case:'upper', letterSpacing:0.3, size:36, color:'#343834'}),
+    nameStyle: defaultTextStyle({font:'raleway', weight:400, case:'none', letterSpacing:0.04, size:48, color:'#343834'}),
+    subtitleStyle: defaultTextStyle({font:'raleway', weight:400, case:'upper', letterSpacing:0.3, size:36, color:'#343834'}),
     dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:12, color:'#343834'}),
   };
 }
@@ -3167,38 +3237,35 @@ function freshCover3(){
     lineColor:null, lineWidthMM:1.5,
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
     // Round, 22 Dec (v26 follow-up item 2): see freshCover2's comment.
-    style:'band', colorAuto:true, textColorMode:'auto',
+    style:'band', colorAuto:false, textColorMode:'auto',
     // See freshCover2's comment — same round, same defaults table entry
-    // (cover 3 shares cover 2's Schibsted Grotesk 48pt/36pt row).
+    // (cover 3 shares cover 2's 48pt/36pt row).
     groupOffset:0,
-    nameStyle: defaultTextStyle({font:'schibsted', case:'none', letterSpacing:0.04, size:48, color:'#343834'}),
-    subtitleStyle: defaultTextStyle({font:'schibsted', case:'upper', letterSpacing:0.3, size:36, color:'#343834'}),
+    nameStyle: defaultTextStyle({font:'raleway', weight:400, case:'none', letterSpacing:0.04, size:48, color:'#343834'}),
+    subtitleStyle: defaultTextStyle({font:'raleway', weight:400, case:'upper', letterSpacing:0.3, size:36, color:'#343834'}),
     dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:12, color:'#343834'}),
   };
 }
+// THE default space between name and subtitle on the Photo card, in mm. Used
+// by a new book and by "Reset to this cover's defaults"; change it here only.
+const COVER4_NAME_GAP_MM = 6;
 function freshCover4(){
   return {
     bgColor:'#f4f1ea', boxColor:'#ffffff', boxOpacity:100,
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
     // Round, 22 Dec (v26 follow-up item 2): see freshCover2's comment.
-    style:'band', colorAuto:true, textColorMode:'auto',
+    style:'band', colorAuto:false, textColorMode:'auto',
     // groupOffset nudges name+subtitle together (as one unit); nameGap is
     // the space between them — same two shared controls cover 1 has,
     // mirrored here at cover 1's own default values.
-    groupOffset:0, nameGap:6,
+    groupOffset:0, nameGap:COVER4_NAME_GAP_MM,
     // Round, 19 Dec: Corinthia 60pt / Montserrat 28pt, per Mash's table.
     // Round, 22 Dec (v27 fixes item 3): offsetY was -18 — see
     // ensureCover4Nudge's comment on why that overlapped the name onto the
     // photo above it. 0 now; the name sits centred on the card below the
     // photo, as it should.
     nameStyle: defaultTextStyle({font:'corinthia', case:'none', letterSpacing:0, size:60, color:'#343834', offsetY:0, offsetX:0}),
-    // Round, 19 Dec: subtitle font is 'montserratlight' rather than plain
-    // 'montserrat' so the Cover step's restricted 3-font Fine-tune picker
-    // (COVER_FINE_TUNE_FONTS — Corinthia/Schibsted/Montserrat Light only)
-    // has a matching option selected by default; her table says "Montserrat"
-    // for this row, so this is a deliberate small deviation, flagged in the
-    // delivery notes.
-    subtitleStyle: defaultTextStyle({font:'montserratlight', case:'upper', letterSpacing:0.3, size:28, color:'#343834', offsetY:0, offsetX:0}),
+    subtitleStyle: defaultTextStyle({font:'montserrat', weight:300, case:'upper', letterSpacing:0.3, size:28, color:'#343834', offsetY:0, offsetX:0}),
     dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:11, color:'#343834'}),
   };
 }
@@ -3206,7 +3273,7 @@ function freshCover5(){
   return {
     stripColor:'#ffffff', stripOpacity:100,
     // Round, 22 Dec (v26 follow-up item 2): see freshCover2's comment.
-    style:'band', colorAuto:true, textColorMode:'auto',
+    style:'band', colorAuto:false, textColorMode:'auto',
     // Round, 19 Dec: Montserrat Light 90pt / 28pt, per Mash's table — the
     // "sizes are maximums, with auto-fit" rule matters most here, since a
     // long name at 90pt in this narrow strip is the one layout guaranteed
@@ -3219,8 +3286,8 @@ function freshCover5(){
     image:null, imagePosition:{x:50,y:50}, imageOpacity:100,
     // Round, 22 Dec (v27 follow-up item 2): see freshCover2's comment — same
     // tan/brown-to-neutral-ink fix (#b08d4f → #343834).
-    nameStyle: defaultTextStyle({font:'montserratlight', case:'none', letterSpacing:0.06, size:90, color:'#343834', offsetX:0}),
-    subtitleStyle: defaultTextStyle({font:'montserratlight', case:'upper', letterSpacing:0.3, size:28, color:'#343834', offsetX:0}),
+    nameStyle: defaultTextStyle({font:'montserrat', weight:300, case:'none', letterSpacing:0.06, size:90, color:'#343834', offsetX:0}),
+    subtitleStyle: defaultTextStyle({font:'montserrat', weight:300, case:'upper', letterSpacing:0.3, size:28, color:'#343834', offsetX:0}),
     dateStyle: defaultTextStyle({font:'jost', case:'none', letterSpacing:0.05, size:9, color:'#343834'}),
   };
 }
@@ -3571,7 +3638,10 @@ function freshState(){
       // nameStyle/subtitleStyle, which already had their own independent
       // font/size — cover 1 gets the same treatment here with flat fields,
       // matching its existing flat-field style).
-      coverNameFont:'corinthia', coverSubtitleFont:'montserratlight',
+      coverNameFont:'corinthia', coverSubtitleFont:'montserrat',
+      // Light 300 / Regular 400 / Medium 500, see COVER_WEIGHTS (covers 2-5
+      // keep theirs as `weight` inside nameStyle/subtitleStyle).
+      coverNameWeight:400, coverSubtitleWeight:300,
       coverNameSize:48, coverSubtitleSize:40,
       // Book-wide route for covers 1-5 ("Design it here" vs "Design in
       // Canva") — replaces the old per-template coverSources map as the
@@ -4018,6 +4088,7 @@ function setUploadingState(el, on){
 // default written in this one place.
 function applySettingsDefaults(loaded){
   loaded.settings = loaded.settings || {};
+  migrateRemovedFonts(loaded.settings); migrateRemovedFonts(loaded.pageInserts); migrateRemovedFonts(loaded.halfPageCollages);
   // Round, 20 Dec (v25 follow-up, item 1): cover 1's defaults changed (see
   // freshState()'s own comment) to eye-match Mash's Canva cover — a book
   // saved under the OLD baked-in defaults (opaque beige band, dark-ink
@@ -4160,7 +4231,7 @@ function applySettingsDefaults(loaded){
   if(loaded.settings.cover3 && loaded.settings.cover3.groupOffset==null) loaded.settings.cover3.groupOffset = 0;
   if(loaded.settings.cover5 && loaded.settings.cover5.groupOffset==null) loaded.settings.cover5.groupOffset = 0;
   if(loaded.settings.coverNameFont==null) loaded.settings.coverNameFont = 'corinthia';
-  if(loaded.settings.coverSubtitleFont==null) loaded.settings.coverSubtitleFont = 'montserratlight';
+  if(loaded.settings.coverSubtitleFont==null){ loaded.settings.coverSubtitleFont = 'montserrat'; loaded.settings.coverSubtitleWeight = 300; }
   if(loaded.settings.coverNameSize==null) loaded.settings.coverNameSize = 48;
   if(loaded.settings.coverSubtitleSize==null) loaded.settings.coverSubtitleSize = 40;
   // Round, 19 Dec: a book saved before the Cover step asked "Design it here
@@ -6613,8 +6684,8 @@ function cover1Html(c){
     <div class="pg-cover pos-${s.coverTextPosition||'middle'}" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-heading:${c.heading}; --band-bg:${hexToRgba(s.coverBandColor || c.accentDeep, s.coverBandOpacity!=null?s.coverBandOpacity:45)}; --band-width:${s.coverBandWidth!=null?s.coverBandWidth:100}%; --band-vpad:${s.coverBandHeight!=null?s.coverBandHeight:16}mm; --band-offset:${s.coverBandOffset!=null?s.coverBandOffset:0}mm; --name-gap:${s.coverNameGap!=null?s.coverNameGap:-6}mm; --name-offset:${s.coverNameOffset!=null?s.coverNameOffset:0}mm; --subtitle-offset:${s.coverSubtitleOffset!=null?s.coverSubtitleOffset:0}mm; --name-offset-x:${s.coverNameOffsetX!=null?s.coverNameOffsetX:0}mm; --subtitle-offset-x:${s.coverSubtitleOffsetX!=null?s.coverSubtitleOffsetX:0}mm; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em; --name-color:${s.coverNameColor||'#faf6ed'}; --subtitle-color:${s.coverSubtitleColor||'#faf6ed'}; --cover-img-opacity:${(s.coverImageOpacity!=null?s.coverImageOpacity:100)/100}; --name-transform:${nameTransform}; --name-letterspacing:${s.coverNameLetterSpacing||0}em; --name-align:${s.coverNameAlign||'center'}; --subtitle-transform:${subTransform}; --subtitle-letterspacing:${s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.35}em; --subtitle-align:${s.coverSubtitleAlign||'center'};">
       ${s.coverImage ? `<img class="cover-img" src="${s.coverImage}" style="object-position:${imgPos(s.coverImagePosition)}; ${imgZoomStyle(s.coverImagePosition)}">` : `<div class="cover-img placeholder"></div>`}
       <div class="band">
-        <div class="bride-name cover-fit-name" data-base-size="${s.coverNameSize||48}" data-name-shift="${s.nameOffsetX||0}" style="font-family:${fontFamilyOf(s.coverNameFont||'corinthia')}; font-weight:${fontWeightOf(s.coverNameFont||'corinthia')}; font-size:${s.coverNameSize||48}pt;">${escapeHtml(s.brideName||'Your Name')}</div>
-        <div class="subtitle cover-fit-sub${isScriptFont(s.coverSubtitleFont||'montserratlight')?' script-face':''}" data-base-size="${s.coverSubtitleSize||40}" style="font-family:${fontFamilyOf(s.coverSubtitleFont||'montserratlight')}; font-weight:${fontWeightOf(s.coverSubtitleFont||'montserratlight')}; font-size:${s.coverSubtitleSize||40}pt;">${renderSubtitleWithGaps(s.subtitle)}</div>
+        <div class="bride-name cover-fit-name" data-base-size="${s.coverNameSize||48}" data-name-shift="${s.nameOffsetX||0}" style="font-family:${fontFamilyOf(s.coverNameFont||'corinthia')}; font-weight:${fontWeightOf(s.coverNameFont||'corinthia', s.coverNameWeight)}; font-size:${s.coverNameSize||48}pt;">${escapeHtml(s.brideName||'Your Name')}</div>
+        <div class="subtitle cover-fit-sub${isScriptFont(s.coverSubtitleFont||'montserrat')?' script-face':''}" data-base-size="${s.coverSubtitleSize||40}" style="font-family:${fontFamilyOf(s.coverSubtitleFont||'montserrat')}; font-weight:${fontWeightOf(s.coverSubtitleFont||'montserrat', s.coverSubtitleWeight)}; font-size:${s.coverSubtitleSize||40}pt;">${renderSubtitleWithGaps(s.subtitle)}</div>
         ${coverDateHtml('cover-date', dateTs)}
       </div>
     </div>`;
@@ -6687,7 +6758,7 @@ function ensureCover4Nudge(cfg){
   if(cfg.subtitleStyle.offsetY==null) cfg.subtitleStyle.offsetY = 0;
   if(cfg.subtitleStyle.offsetX==null) cfg.subtitleStyle.offsetX = 0;
   if(cfg.groupOffset==null) cfg.groupOffset = 0;
-  if(cfg.nameGap==null) cfg.nameGap = 6;
+  if(cfg.nameGap==null) cfg.nameGap = 6; // very old books only: what they have always shown, NOT the current default
   return cfg;
 }
 // ---- cover 4: a portrait photo sitting on a coloured card, name and
@@ -8000,13 +8071,25 @@ const COVER_PHOTO_RATIOS = {cover1:'210/297', cover2:'3/4', cover3:'210/160', co
 // onto whichever cover's own underlying storage is active — cover 1's flat
 // settings fields, or covers 2-5's nameStyle/subtitleStyle sub-objects —
 // so the Fine-tune markup/wiring is written once, not five times.
+const COVER1_RESET_KEYS = ['coverTextPosition','coverBandColor','coverBandOpacity','coverBandStyle','coverBandColorAuto','coverTextColorMode',
+  'coverBandWidth','coverBandHeight','coverBandOffset','coverNameGap','coverNameOffset','coverSubtitleOffset','coverNameOffsetX','coverSubtitleOffsetX',
+  'coverNameColor','coverSubtitleColor','coverNameFont','coverSubtitleFont','coverNameWeight','coverSubtitleWeight','coverNameSize','coverSubtitleSize',
+  'coverImageOpacity','coverImagePosition','coverNameCase','coverNameLetterSpacing','coverNameAlign','coverSubtitleCase','coverSubtitleLetterSpacing','coverSubtitleAlign',
+  'coverDateFont','coverDateCase','coverDateLetterSpacing','coverDateSize','coverDateAlign','coverDateColor','coverDateOffsetY'];
+// Covers 1 and 4 share the subtitle gap and the name's left/right shift; a
+// reset on either returns them to a new book's: no gap, name centred.
+function resetNameAndGap(){
+  Object.assign(state.settings, {subtitleGapEnabled:false, subtitleGapAfter:null, subtitleGapWidth:1.3, nameOffsetX:0});
+}
 function activeCoverTextFields(){
   const s = state.settings;
   const id = coverTemplateId();
   if(id==='cover1'){
     return {
       nameFont: s.coverNameFont||'corinthia', nameSize: s.coverNameSize!=null?s.coverNameSize:48, nameLetterSpacing: s.coverNameLetterSpacing!=null?s.coverNameLetterSpacing:0,
-      subFont: s.coverSubtitleFont||'montserratlight', subSize: s.coverSubtitleSize!=null?s.coverSubtitleSize:40, subLetterSpacing: s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.3,
+      subFont: s.coverSubtitleFont||'montserrat', subSize: s.coverSubtitleSize!=null?s.coverSubtitleSize:40, subLetterSpacing: s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.3,
+      nameWeight: s.coverNameWeight||DEFAULT_COVER_WEIGHT, subWeight: s.coverSubtitleWeight||DEFAULT_COVER_WEIGHT,
+      setNameWeight:v=>s.coverNameWeight=v, setSubWeight:v=>s.coverSubtitleWeight=v,
       color: s.coverNameColor||'#faf6ed', position: s.coverBandOffset||0,
       // Round, 20 Dec (v25 follow-up, item 1): "space between name and
       // subtitle" — cover 1's name and subtitle sit directly on top of each
@@ -8021,13 +8104,16 @@ function activeCoverTextFields(){
       // covers 2-5 already got this for free (s[id] = fresh() replaces the
       // whole config object); cover 1's flat fields need the banner ones
       // added here explicitly too.
-      resetDefaults:()=>{ s.coverNameFont='corinthia'; s.coverSubtitleFont='montserrat'; s.coverNameSize=48; s.coverSubtitleSize=40;
-        s.coverNameLetterSpacing=0; s.coverSubtitleLetterSpacing=0.3; s.coverNameColor='#faf6ed'; s.coverSubtitleColor='#faf6ed'; s.coverBandOffset=0; s.coverNameGap=-6; s.nameOffsetX=0;
-        s.coverBandColor=null; s.coverBandOpacity=45;
-        // Round, 22 Dec: back to following the photo automatically, same as
-        // a brand-new book.
-        s.coverBandStyle='band'; s.coverBandColorAuto=true; s.coverTextColorMode='auto';
-        applyCoverPhotoColorDefaults(); },
+      // Round, 26 Dec: copies every one of cover 1's own settings from a
+      // brand-new book, instead of a second hand-kept list of defaults that
+      // had drifted from it. Then, only if there is a photo, the banner takes
+      // its colour from it, exactly as it does when a photo is uploaded.
+      resetDefaults:()=>{
+        const fresh = freshState().settings;
+        COVER1_RESET_KEYS.forEach(k=>{ s[k] = fresh[k]; });
+        resetNameAndGap();
+        if(s.coverImage && ((s.coverPhotoColors||[]).length || s.coverPhotoAvgColor)) applyCoverPhotoColorDefaults('cover1');
+      },
     };
   }
   const freshFns = {cover2:freshCover2, cover3:freshCover3, cover4:freshCover4, cover5:freshCover5};
@@ -8042,16 +8128,29 @@ function activeCoverTextFields(){
   return {
     nameFont: cfg.nameStyle.font, nameSize: cfg.nameStyle.size, nameLetterSpacing: cfg.nameStyle.letterSpacing,
     subFont: cfg.subtitleStyle.font, subSize: cfg.subtitleStyle.size, subLetterSpacing: cfg.subtitleStyle.letterSpacing,
+    nameWeight: cfg.nameStyle.weight||DEFAULT_COVER_WEIGHT, subWeight: cfg.subtitleStyle.weight||DEFAULT_COVER_WEIGHT,
+    setNameWeight:v=>cfg.nameStyle.weight=v, setSubWeight:v=>cfg.subtitleStyle.weight=v,
     color: cfg.nameStyle.color, position: cfg.groupOffset||0,
     hasNameGap, nameGap: hasNameGap ? (cfg.nameGap!=null?cfg.nameGap:6) : 0,
     setNameFont:v=>cfg.nameStyle.font=v, setNameSize:v=>cfg.nameStyle.size=v, setNameLetterSpacing:v=>cfg.nameStyle.letterSpacing=v,
     setSubFont:v=>cfg.subtitleStyle.font=v, setSubSize:v=>cfg.subtitleStyle.size=v, setSubLetterSpacing:v=>cfg.subtitleStyle.letterSpacing=v,
     setColor:v=>{ cfg.nameStyle.color=v; cfg.subtitleStyle.color=v; }, setPosition:v=>cfg.groupOffset=v, setNameGap:v=>cfg.nameGap=v,
-    resetDefaults:()=>{ s[id] = fresh(); if(id==='cover4') s.nameOffsetX=0; applyCoverPhotoColorDefaults(); },
+    // The fresh config as it is. `image` is kept: on covers 2-5 it holds a
+    // finished Canva design uploaded for that layout, not part of the look.
+    resetDefaults:()=>{ const image = cfg.image; s[id] = fresh(); s[id].image = image; if(id==='cover4') resetNameAndGap(); },
   };
 }
+function coverWeightButtonsHtml(which, font, weight){
+  return `<div class="weight-row" data-weight-for="${which}" ${fontHasWeights(font)?'':'hidden'}>
+              <span class="weight-label">Weight</span>
+              <div class="choice-btns">${COVER_WEIGHTS.map(w=>`<button type="button" data-val="${w.value}" class="${w.value===weight?'active':''}" aria-pressed="${w.value===weight}" style="font-weight:${w.value};">${w.label}</button>`).join('')}</div>
+            </div>`;
+}
 function coverFineTuneFontOptionsHtml(selected){
-  return COVER_FINE_TUNE_FONTS.map(id=>{
+  // A font chosen before this short list existed is shown too, so the menu
+  // never claims a different font from the one on the cover.
+  const ids = COVER_FINE_TUNE_FONTS.includes(selected) ? COVER_FINE_TUNE_FONTS : COVER_FINE_TUNE_FONTS.concat(selected);
+  return ids.map(id=>{
     const fo = FONT_OPTIONS.find(x=>x.id===id);
     return `<option value="${id}" ${id===selected?'selected':''}>${escapeHtml(fo?fo.name:id)}</option>`;
   }).join('');
@@ -8132,7 +8231,7 @@ function activeCoverBannerFields(){
 // new book... should look like her Canva covers without the bride touching
 // anything." Templates she's already customised (colorAuto/textColorMode
 // turned off) are left exactly as she set them.
-function applyCoverPhotoColorDefaults(){
+function applyCoverPhotoColorDefaults(onlyId){
   const s = state.settings;
   const photoColors = s.coverPhotoColors || [];
   const photoAvgColor = s.coverPhotoAvgColor || null;
@@ -8153,8 +8252,12 @@ function applyCoverPhotoColorDefaults(){
     {autoKey:'colorAuto', cfg:s.cover4||(s.cover4=freshCover4()), setColor:v=>(s.cover4.boxColor=v), style:(s.cover4||{}).style||'band', opacity:(s.cover4||{}).boxOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover4.nameStyle.color=v; s.cover4.subtitleStyle.color=v; s.cover4.dateStyle.color=v; }},
     {autoKey:'colorAuto', cfg:s.cover5||(s.cover5=freshCover5()), setColor:v=>(s.cover5.stripColor=v), style:(s.cover5||{}).style||'band', opacity:(s.cover5||{}).stripOpacity, textModeKey:'textColorMode', setText:v=>{ s.cover5.nameStyle.color=v; s.cover5.subtitleStyle.color=v; s.cover5.dateStyle.color=v; }},
   ];
-  specs.forEach(spec=>{
+  specs.forEach((spec, i)=>{
+    if(onlyId && onlyId!=='cover'+(i+1)) return;
     const store = spec.cfg || s;
+    // A solid band/frame/card/strip that doesn't follow the photo isn't
+    // affected by it, so its text colour isn't either.
+    if(spec.cfg && store[spec.autoKey]===false && spec.style==='band' && spec.opacity>=100) return;
     if(store[spec.autoKey]!==false){ spec.setColor(muted); }
     const bandColor = spec.cfg ? (spec.cfg.frameColor||spec.cfg.bandColor||spec.cfg.boxColor||spec.cfg.stripColor) : (s.coverBandColor||muted);
     if((store[spec.textModeKey]||'auto')==='auto'){
@@ -8251,11 +8354,13 @@ function coverAdjustPanelHtml(){
             <div class="field"><label>Text size <span class="note" id="cftNameSizeLabel">${Math.round(f.nameSize)}pt</span></label><input type="range" id="cftNameSize" min="16" max="120" step="1" value="${f.nameSize}"></div>
             <div class="field"><label>Letter spacing <span class="note" id="cftNameLsLabel">${f.nameLetterSpacing}em</span></label><input type="range" id="cftNameLs" min="0" max="0.4" step="0.01" value="${f.nameLetterSpacing}"></div>
           </div>
+          ${coverWeightButtonsHtml('name', f.nameFont, f.nameWeight)}
           <div class="grid-3" style="margin-top:12px;">
             <div class="field"><label>Subtitle font</label><select id="cftSubFont">${coverFineTuneFontOptionsHtml(f.subFont)}</select></div>
             <div class="field"><label>Text size <span class="note" id="cftSubSizeLabel">${Math.round(f.subSize)}pt</span></label><input type="range" id="cftSubSize" min="10" max="100" step="1" value="${f.subSize}"></div>
             <div class="field"><label>Letter spacing <span class="note" id="cftSubLsLabel">${f.subLetterSpacing}em</span></label><input type="range" id="cftSubLs" min="0" max="0.4" step="0.01" value="${f.subLetterSpacing}"></div>
           </div>
+          ${coverWeightButtonsHtml('sub', f.subFont, f.subWeight)}
           ${f.hasNameGap ? `
           <div class="field" style="margin-top:12px;"><label>Space between name &amp; subtitle <span class="note" id="cftNameGapLabel">${f.nameGap}mm</span></label>
             <input type="range" id="cftNameGap" min="-30" max="50" step="1" value="${f.nameGap}">
@@ -8379,14 +8484,23 @@ function wireCoverAdjustPanel(body, actions){
       btn.classList.toggle('active', btn.dataset.color && btn.dataset.color.toLowerCase()===(b2.color||'').toLowerCase());
     });
   };
+  const showWeightRow = (which, font)=>{ const row = document.querySelector(`[data-weight-for="${which}"]`); if(row) row.hidden = !fontHasWeights(font); };
+  document.querySelectorAll('[data-weight-for] button').forEach(btn=>{
+    btn.onclick = ()=>{
+      const row = btn.closest('[data-weight-for]'), v = parseInt(btn.dataset.val,10);
+      (row.dataset.weightFor==='name' ? f.setNameWeight : f.setSubWeight)(v);
+      row.querySelectorAll('button').forEach(x=>{ x.classList.toggle('active', x===btn); x.setAttribute('aria-pressed', x===btn); });
+      refresh(); refitCoverTextWhenFontsReady();
+    };
+  });
   const nameFontEl = document.getElementById('cftNameFont');
-  if(nameFontEl) nameFontEl.onchange = e=>{ f.setNameFont(e.target.value); refresh(); refitCoverTextWhenFontsReady(); };
+  if(nameFontEl) nameFontEl.onchange = e=>{ f.setNameFont(e.target.value); showWeightRow('name', e.target.value); refresh(); refitCoverTextWhenFontsReady(); };
   const nameSizeEl = document.getElementById('cftNameSize');
   if(nameSizeEl) nameSizeEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setNameSize(v); document.getElementById('cftNameSizeLabel').textContent=v+'pt'; refresh(); };
   const nameLsEl = document.getElementById('cftNameLs');
   if(nameLsEl) nameLsEl.oninput = e=>{ const v=parseFloat(e.target.value); f.setNameLetterSpacing(v); document.getElementById('cftNameLsLabel').textContent=v+'em'; refresh(); };
   const subFontEl = document.getElementById('cftSubFont');
-  if(subFontEl) subFontEl.onchange = e=>{ f.setSubFont(e.target.value); refresh(); };
+  if(subFontEl) subFontEl.onchange = e=>{ f.setSubFont(e.target.value); showWeightRow('sub', e.target.value); refresh(); refitCoverTextWhenFontsReady(); };
   const subSizeEl = document.getElementById('cftSubSize');
   if(subSizeEl) subSizeEl.oninput = e=>{ const v=parseInt(e.target.value,10); f.setSubSize(v); document.getElementById('cftSubSizeLabel').textContent=v+'pt'; refresh(); };
   const subLsEl = document.getElementById('cftSubLs');
@@ -8680,7 +8794,7 @@ function renderDesign(body, actions){
             <button type="button" class="cover-template-opt ${coverTemplateId()===t.id?'active':''}" data-tpl="${t.id}" aria-label="${escapeHtml(t.label)}">
               ${s.coverRoute==='canva' ? coverTemplateThumbHtml(t.id) : coverMiniRenderHtml(t.id, colors)}
               <span class="ctt-label">${escapeHtml(t.label)}</span>
-            </button>`).join('')}
+            </button>`).join('')}${canvaRouteTileHtml()}
         </div>
 
         ${s.coverRoute==='canva' ? `
@@ -8866,6 +8980,7 @@ function renderDesign(body, actions){
   // Cover-grid thumbnails (coverMiniRenderHtml) carry the same
   // .cover-fit-name/.cover-fit-sub classes as every other cover render, so
   // they need the same autofit pass once they're actually in the live DOM.
+  fitCoverTileRow();
   fitCoverText(document.getElementById('coverTemplateGrid') || body);
 
   document.getElementById('fBrideName') && (document.getElementById('fBrideName').oninput = e=>{ s.brideName=e.target.value; renderSidebarStats(); refreshDesignPreviews(); });
@@ -8910,7 +9025,11 @@ function renderDesign(body, actions){
     s.coverRoute = s.coverRoute==='canva' ? 'builder' : 'canva';
     renderDesign(body, actions);
   };
-  document.querySelectorAll('#coverTemplateGrid .cover-template-opt').forEach(btn=>{
+  // Same action as the link above; once she's on the Canva route it stays put
+  // rather than switching her back (the link does that).
+  const canvaTile = document.getElementById('coverCanvaTile');
+  if(canvaTile) canvaTile.onclick = ()=>{ if(s.coverRoute!=='canva') routeSwitchBtn.onclick(); };
+  document.querySelectorAll('#coverTemplateGrid .cover-template-opt[data-tpl]').forEach(btn=>{
     btn.onclick = ()=>{ s.coverTemplate = btn.dataset.tpl; renderDesign(body, actions); };
   });
   const coverDateEnabledEl = document.getElementById('fCoverDateEnabled');
