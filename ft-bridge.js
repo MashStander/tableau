@@ -588,9 +588,22 @@ async function load(){
   if(settings) ['cover2','cover3','cover4','cover5'].forEach(k => { if(settings[k] && settings[k].imageOpacity != null && settings[k].imageOpacity < 100) settings[k].imageOpacity = 100; });
   // her own category order from the designer wins; categories added on the dashboard later go at the end
   const bookCats = (book.categories || []).map(c => label(c.en));
-  const categories = settings && Array.isArray(settings.categories) && settings.categories.length
+  let categories = settings && Array.isArray(settings.categories) && settings.categories.length
     ? settings.categories.slice().concat(bookCats.filter(c => settings.categories.indexOf(c) === -1))
     : bookCats;
+  // one chapter per name: names that differ only in capitals, spaces or "&"/"en" spacing count as the same chapter.
+  // The first one (her order) wins; recipes and photos of a double move to it.
+  const normCat = x => String(x || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').replace(/\s*&\s*/g, ' & ').trim().toLowerCase();
+  const firstOf = {};
+  categories = categories.filter(c => { const k = normCat(c); if(firstOf[k] !== undefined) return false; firstOf[k] = c; return true; });
+  list.forEach(r => { const k = normCat(r.category); if(firstOf[k] !== undefined) r.category = firstOf[k]; });
+  if(settings){
+    settings.categories = categories.slice();
+    ['categoryImages','categoryImagePositions','categoryDivider','categoryImageColors','categoryImageAvgColors'].forEach(key => {
+      const o = settings[key]; if(!o || typeof o !== 'object' || Array.isArray(o)) return;
+      Object.keys(o).forEach(n => { const f = firstOf[normCat(n)]; if(f !== undefined && f !== n){ if(o[f] === undefined) o[f] = o[n]; delete o[n]; } });
+    });
+  }
   const data = {
     settings,
     pageInserts: design && design.pageInserts ? walk(design.pageInserts, fromRef) : null,
