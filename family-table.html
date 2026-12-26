@@ -2804,7 +2804,7 @@ const COVER_FINE_TUNE_FONTS = ['corinthia','schibsted','montserratlight'];
 // cover templates) — a "flowing & cursive" group followed by a "classic"
 // group, per Mash's spec. Used for ROLE_FONTS.coverName/coverSubtitle below
 // and for every cover-template font <select> built by fontSelectHtml().
-const COVER_TITLE_FONTS = ['ephesis','dynalight','hurricane','windsong','delafield',
+const COVER_TITLE_FONTS = ['corinthia','ephesis','dynalight','hurricane','windsong','delafield',
   'playfair','bodoni','italiana','abril','jost','gsansflex','hanken','elmssans','alata','kranky','purplepurse',
   'montserrat','oswald','raleway','barlowcond'];
 // 9 independent roles, each with its own curated pool for that spot.
@@ -2815,8 +2815,8 @@ const COVER_TITLE_FONTS = ['ephesis','dynalight','hurricane','windsong','delafie
 const ROLE_FONTS = {
   coverName:       COVER_TITLE_FONTS,
   coverSubtitle:   COVER_TITLE_FONTS,
-  contentsTitle:   ['ephesis','dynalight','hurricane','windsong','delafield','italiana'],
-  sectionHeadings: ['ephesis','dynalight','hurricane','windsong','cormorant','jost'],
+  contentsTitle:   ['corinthia','ephesis','dynalight','hurricane','windsong','delafield','italiana'],
+  sectionHeadings: ['corinthia','ephesis','dynalight','hurricane','windsong','cormorant','jost'],
   categoryDivider: ['jost','gsansflex','elmssans','alata','montserrat','cormorant','italiana'],
   recipeNames:     ['jost','gsansflex','elmssans','alata','montserrat','cormorant'],
   signature:       ['corinthia','dancing','sueellen','kalam','cormorant'],
@@ -2839,7 +2839,7 @@ const ROLE_PREVIEW_TEXT = {
 };
 // Four named, pre-matched font pairings (Mash's decision, 2026-11-28),
 // replacing the old single DEFAULT_FONTS set. Each pairing carries its own
-// font PER ROLE *and* its own calibrated size per spot — e.g. WindSong,
+// font PER ROLE *and* its own calibrated size per spot — e.g. Corinthia,
 // Hurricane, Mrs Saint Delafield and Italiana render very differently at
 // the same point size, so each pairing's coverName/contentsTitle/signature
 // sizes were hand-calibrated (via rendered ink-height, not guessed) so all
@@ -2851,12 +2851,18 @@ const ROLE_PREVIEW_TEXT = {
 // face, never a connected cursive.
 const FONT_PAIRINGS = {
   romantic: {
-    label:'Romantic', blurb:'WindSong + Jost', isDefault:true,
-    fonts:{ coverName:'windsong', coverSubtitle:'jost', contentsTitle:'windsong',
-      sectionHeadings:'windsong', categoryDivider:'jost', recipeNames:'jost',
+    // Round, 26 Dec: WindSong replaced by Corinthia (matching the font most
+    // covers use). Corinthia is much smaller at the same point size, so its
+    // three sizes were recalibrated the original way, by rendered ink height:
+    // cover name "Margot" 29.0mm (all pairings 28.9-29.5mm), "Contents"
+    // 12.4mm (the other scripts 11.9-12.6mm), "Ingredients" 12.8mm (WindSong
+    // 12.6mm, Hurricane 12.8mm). Were 68 / 44 / 30 for WindSong.
+    label:'Romantic', blurb:'Corinthia + Jost', isDefault:true,
+    fonts:{ coverName:'corinthia', coverSubtitle:'jost', contentsTitle:'corinthia',
+      sectionHeadings:'corinthia', categoryDivider:'jost', recipeNames:'jost',
       signature:'cormorant', proseText:'cormorant', listText:'jost' },
-    sizes:{ coverName:68, coverSubtitle:28, contentsTitle:44, categoryDivider:36, recipeNames:24,
-      sectionHeadings:30, signature:15, guestNote:15, tocEntries:11.5, ingredientsList:13,
+    sizes:{ coverName:85, coverSubtitle:28, contentsTitle:60, categoryDivider:36, recipeNames:24,
+      sectionHeadings:36, signature:15, guestNote:15, tocEntries:11.5, ingredientsList:13,
       methodList:13, servesLine:12, introBody:22 },
   },
   relaxed: {
@@ -2898,6 +2904,12 @@ const FONT_PAIRINGS = {
 };
 const DEFAULT_FONT_PAIRING = 'romantic';
 const DEFAULT_FONTS = FONT_PAIRINGS[DEFAULT_FONT_PAIRING].fonts;
+// Round, 26 Dec: what Romantic was before Corinthia. Only used to fill gaps
+// when an EXISTING book is loaded (applySettingsDefaults), so a book saved
+// without one of these fields keeps looking as it did, instead of picking up
+// the new default by itself.
+const PRE_CORINTHIA_FONTS = { coverName:'windsong', contentsTitle:'windsong', sectionHeadings:'windsong' };
+const PRE_CORINTHIA_SIZES = { coverName:68, contentsTitle:44, sectionHeadings:30 };
 function fontVarsStyle(){
   const f = Object.assign({}, DEFAULT_FONTS, state.settings.fonts||{});
   return `--f-cover-name:${fontFamilyOf(f.coverName)}; --f-cover-sub:${fontFamilyOf(f.coverSubtitle)}; `+
@@ -2931,7 +2943,7 @@ SIZE_ROLES.forEach(r=>{
 });
 // Base defaults come from each SIZE_ROLES.def, then the default pairing's
 // own calibrated sizes win where it specifies one (coverName, signature,
-// etc.) — so a brand-new book starts already sized for Romantic/WindSong,
+// etc.) — so a brand-new book starts already sized for Romantic/Corinthia,
 // not just the old one-size-fits-every-font flat defaults.
 const DEFAULT_SIZES = Object.assign(
   Object.fromEntries(SIZE_ROLES.map(r=>[r.id, r.def])),
@@ -4012,8 +4024,8 @@ function applySettingsDefaults(loaded){
     loaded.settings.sizes.sectionHeadings = 26;
   }
   const hadNoFonts = !loaded.settings.fonts;
-  loaded.settings.fonts = Object.assign({}, DEFAULT_FONTS, loaded.settings.fonts||{});
-  loaded.settings.sizes = Object.assign({}, DEFAULT_SIZES, loaded.settings.sizes||{});
+  loaded.settings.fonts = Object.assign({}, DEFAULT_FONTS, PRE_CORINTHIA_FONTS, loaded.settings.fonts||{});
+  loaded.settings.sizes = Object.assign({}, DEFAULT_SIZES, PRE_CORINTHIA_SIZES, loaded.settings.sizes||{});
   if(hadNoFonts && !loaded.settings.fontPairing) loaded.settings.fontPairing = DEFAULT_FONT_PAIRING;
   loaded.settings.coverTextPosition = loaded.settings.coverTextPosition || 'middle';
   loaded.settings.customColors = Object.assign({}, DEFAULT_CUSTOM_COLORS, loaded.settings.customColors||{});
@@ -9602,7 +9614,11 @@ function openFontPairingPreview(key){
   const c = activeColors();
   const bandText = c.heading || contrastText(c.accentDeep || c.accent);
   const { html, varsStyle } = renderSampleRecipeForPairing(key, c, bandText);
-  const isActive = state.settings.fontPairing === key;
+  // Round, 26 Dec: a book saved on the earlier (WindSong) Romantic still has
+  // that pairing marked as chosen, so "already using" also checks the fonts
+  // themselves — otherwise this button would block her from switching.
+  const bookFonts = state.settings.fonts || {};
+  const isActive = state.settings.fontPairing === key && Object.keys(p.fonts).every(role=>bookFonts[role]===p.fonts[role]);
 
   const backdrop = document.createElement('div');
   backdrop.className = 'reposition-backdrop font-pairing-preview-backdrop';
