@@ -116,6 +116,7 @@
   .state h2{font-family:'Ephesis', cursive; font-weight:400; font-size:44px; color:var(--sage-dark); margin-bottom:10px;}
   .credit{display:block; width:max-content; margin:36px auto 0; font-size:12px; letter-spacing:.05em; color:var(--ink-muted); text-decoration:none; opacity:.8;}
   .credit:hover{opacity:1; text-decoration:underline;}
+.ex-box .ex-3d{background:#d9c7ab;}
 </style>
 </head>
 <body>
@@ -131,8 +132,7 @@
 const SB_URL = 'https://aalpoaixingjehgnbfop.supabase.co';
 const SB_KEY = 'sb_publishable_ubTdSPCyUwus8voOcwY3kA_SGWO8edE';
 const SUBMIT_URL = 'https://tableau-recipes.mash-stander.workers.dev';
-const EXAMPLE_URL = '/family-table-assets/example-flipbook.mp4';   // the same flip-through video as on the landing page
-const EXAMPLE_POSTER = '/family-table-assets/example-flipbook-poster.jpg';
+const EXAMPLE_URL = '/family-table-assets/example-book-3d.html';   // the same 3D example book as on the landing page
 const PHOTO_MAX_DIM = 2400, PHOTO_QUALITY = 0.85, LOW_RES_MIN = 1200;
 const SERVES = ['2-4','4-6','6-8','8-10','10-12','12-18','18+'];
 const DEFAULT_CATS = [
@@ -339,7 +339,7 @@ function status(kind, msg){ const s = document.getElementById('status'); if(s) s
 function openExample(){
   const ov = document.createElement('div'); ov.className = 'ex-ov';
   ov.innerHTML = '<div class="ex-box"><div class="ex-top"><span>' + esc(t('example')) + '</span><button type="button" class="ex-x" aria-label="' + esc(t('close')) + '">×</button></div>' +
-    '<video src="' + EXAMPLE_URL + '" poster="' + EXAMPLE_POSTER + '" controls autoplay muted playsinline loop title="' + esc(t('example')) + '"></video></div>';
+    '<iframe class="ex-3d" src="' + EXAMPLE_URL + '" title="' + esc(t('example')) + '" allow="fullscreen"></iframe></div>';
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   const close = () => { ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', onKey); };
   const onKey = e => { if(e.key === 'Escape') close(); };

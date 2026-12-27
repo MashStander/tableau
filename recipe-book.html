@@ -103,14 +103,17 @@
   .step p{margin:0; color:var(--soft);}
   @media (max-width:800px){ .steps{grid-template-columns:1fr;} }
 
-  .book{display:grid; grid-template-columns:360px 1fr; gap:56px; align-items:center;}
+  .book{display:grid; grid-template-columns:minmax(0,520px) 1fr; gap:56px; align-items:center;}
+  .book-3d{margin:0;}
+  .book-3d iframe{width:100%; aspect-ratio:4/3; border:0; border-radius:18px; background:#d9c7ab; box-shadow:0 20px 50px rgba(52,56,52,.14); display:block;}
+  .book-3d figcaption{text-align:center; font-size:13.5px; color:var(--soft); margin-top:10px;}
   .book video{width:100%; max-width:360px; aspect-ratio:9/16; border-radius:18px; background:#e9e3d8; box-shadow:0 20px 50px rgba(52,56,52,.14); display:block; margin:0 auto;}
   .book h2{font-size:clamp(26px, 3.4vw, 36px); margin-bottom:14px;}
   .book p{color:var(--soft); font-size:17px; margin:0 0 14px;}
   .ticks{list-style:none; padding:0; margin:0;}
   .ticks li{position:relative; padding:9px 0 9px 28px; border-top:1px solid var(--line);}
   .ticks li::before{content:'✓'; position:absolute; left:4px; top:9px; color:var(--sage-dark); font-weight:700;}
-  @media (max-width:860px){ .book{grid-template-columns:1fr; gap:28px;} .book video{max-width:300px;} }
+  @media (max-width:860px){ .book{grid-template-columns:1fr; gap:28px;} .book-3d iframe{aspect-ratio:4/5;} }
 
   .two{display:grid; grid-template-columns:1fr 1fr; gap:22px;}
   .card{background:#fff; border:1px solid var(--line); border-radius:18px; padding:28px 28px 20px;}
@@ -198,7 +201,10 @@
 
 <section class="alt" id="book">
   <div class="wrap book">
-    <video controls playsinline preload="metadata" poster="family-table-assets/ft-hero-poster.jpg" src="family-table-assets/example-book-walkthrough.mp4"></video>
+    <figure class="book-3d">
+      <iframe src="family-table-assets/example-book-3d.html" loading="lazy" title="An example Family Table book in 3D" allow="fullscreen"></iframe>
+      <figcaption data-t="bookCaption">Snippets from a previous project</figcaption>
+    </figure>
     <div>
       <div class="kicker" data-t="bookKicker">The real thing</div>
       <h2 data-t="bookTitle">A book she'll keep in her kitchen for years</h2>
@@ -210,7 +216,6 @@
         <li data-t="b4">A personal message from the guest, signed with their name</li>
         <li data-t="b5">In English, Afrikaans or both</li>
       </ul>
-      <button type="button" class="btn btn-ghost" id="exBtn" style="margin-top:22px" data-t="flip">See inside a whole book →</button>
     </div>
   </div>
 </section>
@@ -349,7 +354,7 @@ const AF = {
   finalTitle:'Begin vandag haar boek', finalText:'Hoe gouer jy die skakel deel, hoe meer resepte kry jy. Die meeste gaste het ’n paar weke en ’n vriendelike herinnering nodig.',
   finalFine:'Betaal R399 eers wanneer jy die drukgereed PDF aflaai. Drukwerk is apart.',
   footMade:'Family Table is deel van <a href="/">Tableau</a>, sitplekke en gastebladsye vir troues. Gemaak in Suid-Afrika.', terms:'Bepalings &amp; privaatheid', contact:'Kontak',
-  flip:'Kyk binne-in ’n hele boek →', exTitle:'’n Voorbeeldboek', scrollHint:'Rol af om meer te sien', myBooks:'My resepteboeke', openBooks:'Maak my boeke oop'
+  bookCaption:'Brokkies uit ’n vorige projek', exTitle:'’n Voorbeeldboek', scrollHint:'Rol af om meer te sien', myBooks:'My resepteboeke', openBooks:'Maak my boeke oop'
 };
 const EN = {};
 document.querySelectorAll('[data-t]').forEach(el => { EN[el.dataset.t] = el.hasAttribute('data-html') || el.dataset.t === 'footMade' || el.dataset.t === 'terms' ? el.innerHTML : el.textContent; });
@@ -390,19 +395,7 @@ afterLang();
 { const sh = document.querySelector('.scroll-hint');
   const onS = () => { if(window.scrollY > 60){ sh.classList.add('gone'); window.removeEventListener('scroll', onS); } };
   window.addEventListener('scroll', onS, {passive:true}); onS(); }
-/* page through an example book: a short screen recording of the finished flipbook (no outside site needed) */
-document.getElementById('exBtn').addEventListener('click', () => {
-  const ov = document.createElement('div'); ov.className = 'ex-ov';
-  ov.innerHTML = '<div class="ex-box ex-vid" role="dialog" aria-modal="true"><div class="ex-top"><span></span><button type="button" class="ex-x" aria-label="Close">×</button></div>' +
-    '<video src="family-table-assets/example-flipbook.mp4" poster="family-table-assets/example-flipbook-poster.jpg" autoplay muted loop playsinline controls></video></div>';
-  ov.querySelector('.ex-top span').textContent = words().exTitle;
-  const close = () => { ov.remove(); document.removeEventListener('keydown', esc); };
-  const esc = e => { if(e.key === 'Escape') close(); };
-  ov.querySelector('.ex-x').addEventListener('click', close);
-  ov.addEventListener('click', e => { if(e.target === ov) close(); });
-  document.addEventListener('keydown', esc);
-  document.body.appendChild(ov);
-});
+
 // pause the moving hero for visitors who prefer less motion
 if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ const v = document.querySelector('.hero-video video'); if(v){ v.removeAttribute('autoplay'); v.pause(); } }
 })();
