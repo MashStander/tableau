@@ -2602,7 +2602,7 @@ async function deleteForGood(b, quiet){
 function renderList(){
   main.innerHTML =
     '<h1 style="font-size:28px">Your recipe books</h1>' +
-    '<p class="lead">Guests send recipes through your link. They arrive here, and you turn them into a printed keepsake book.</p>' +
+    '<p class="lead">Guests send recipes through your link. They arrive here, and you design them into a keepsake book that you download and have printed.</p>' +
     '<div class="books">' +
       books.map(b => {
         const n = (b.recipes && b.recipes[0] && b.recipes[0].count) || 0;
@@ -2632,7 +2632,7 @@ function askCopy(b){
     '<p class="muted" style="margin:0 0 14px">A new book with all the recipes, photos and design of <b>' + esc(b.honoree || 'this book') + '</b>. ' +
     'Then delete or add recipes as you like. It gets its own new guest link. The original stays exactly as it is.</p>' +
     '<label class="l" for="cpName">Who is the new book for?</label><input type="text" id="cpName" maxlength="60" style="width:100%">' +
-    '<p class="muted" style="margin:12px 0 0;font-size:13px">Like every book, the copy is free to collect and design, and R399 to unlock for printing.</p>' +
+    '<p class="muted" style="margin:12px 0 0;font-size:13px">Like every book, the copy is free to gather recipes and design, and R399 to download the print-ready PDF.</p>' +
     '<p class="cpmsg" style="color:#c9574c;font-size:13px;margin:10px 0 0"></p>' +
     '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="cpGo">Make the copy</button><button class="btn btn-line" id="cpNo">Cancel</button></div></div>';
   document.body.appendChild(ov);
