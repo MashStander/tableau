@@ -174,6 +174,22 @@
     box-shadow:0 6px 18px rgba(0,0,0,.22); cursor:pointer;
   }
   #floatingSaveBtn:hover{background:var(--btn-hover);}
+  /* Undo / Redo: always in the same place, bottom right, on every screen where there is something to undo */
+  #histFloat{display:none; position:fixed; right:24px; bottom:24px; z-index:65; background:var(--white); border:1px solid var(--line); border-radius:999px; box-shadow:0 6px 18px rgba(0,0,0,.18); padding:4px; gap:2px;}
+  body:has(#topActions[style*="flex"]) #histFloat{display:flex;}
+  #histFloat button{border:0; background:none; font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; font-weight:600; color:var(--ink); padding:9px 16px; border-radius:999px; cursor:pointer; white-space:nowrap;}
+  #histFloat button span{font-size:16px;}
+  #histFloat button:hover:not(:disabled){background:var(--paper);}
+  #histFloat button:disabled{color:var(--ink-soft); opacity:.45; cursor:default;}
+  #histFloat button + button{border-left:1px solid var(--line); border-radius:0 999px 999px 0;}
+  #histFloat button:first-child{border-radius:999px 0 0 999px;}
+  /* above "Save chart to your computer" when that button is showing */
+  body:not(.cloud-mode):has(#floatingSaveBtn[style*="block"]) #histFloat{bottom:82px;}
+  @media (max-width:760px){
+    #histFloat{right:12px; bottom:calc(70px + env(safe-area-inset-bottom));}
+    #histFloat button{padding:8px 13px; font-size:13px;}
+    body:has(#msBar:not(.hidden)) #histFloat{bottom:calc(128px + env(safe-area-inset-bottom));}
+  }
 
   /* ---------- Start page (hub) ---------- */
   #hubScreen{max-width:760px; margin:50px auto; background:var(--white); border:1px solid var(--line); border-radius:4px; padding:36px 40px;}
@@ -1191,6 +1207,14 @@
   #floorPlanBody.tp-open.palette-collapsed #fpTablePanel{display:block;}
   .fp-tp-head{display:flex; align-items:center; justify-content:space-between; gap:8px;}
   #fpTpTools .fp-tbar{position:static; transform:none; box-shadow:none; border:0; padding:0; background:none; flex-wrap:wrap; justify-content:flex-start; gap:4px 8px; white-space:normal;}
+  #fpHoverTipBox{display:none; position:fixed; z-index:90; pointer-events:none; background:var(--white); border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 22px rgba(0,0,0,.16); padding:10px 14px; min-width:150px; max-width:240px; font-size:13px;}
+  #fpHoverTipBox b{display:block; font-size:14px;}
+  #fpHoverTipBox .fp-ht-n{display:block; color:var(--ink-soft); font-size:12px; margin-bottom:6px;}
+  #fpHoverTipBox ul{list-style:none; margin:0; padding:0; columns:auto; }
+  #fpHoverTipBox li{display:flex; align-items:center; gap:7px; padding:2px 0; line-height:1.3;}
+  #fpHoverTipBox li i{flex:none; width:8px; height:8px; border-radius:50%;}
+  #fpHoverTipBox .fp-ht-empty{color:var(--ink-soft); font-style:italic;}
+  .fp-tbar .fp-tbar-rm{color:var(--danger, #b4534a);}
   #fpTpTools .fp-tbar-name{font-size:17px; font-weight:700; flex-basis:100%; text-align:left; padding-left:0;}
   #fpTpTools{flex:1; min-width:0;}
   .fp-tp-head{align-items:flex-start;}
@@ -1869,13 +1893,15 @@
   </div>
   <div class="hist-row">
     <button type="button" id="pubPill" class="pub-pill hidden" title="Your guest page"></button>
-    <button class="ghost-btn" id="btnUndo" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
-    <button class="ghost-btn" id="btnRedo" title="Redo (Ctrl+Shift+Z)" disabled>Redo &#8631;</button>
   </div>
   <button type="button" id="mobMenuBtn" aria-label="Open menu" aria-expanded="false">&#9776;</button>
 </div>
 <div id="tapBanner" class="hidden"><span id="tapBannerText"></span><button type="button" id="tapSendBack" class="hidden">Send back to list</button><button type="button" id="tapCancel">Cancel</button></div>
 <div id="mobileNav" class="hidden"><button type="button" id="mnGuests">Guests</button><button type="button" id="mnSeat">Seat</button><button type="button" id="mnTable" class="active">Chart</button></div>
+<div id="histFloat" role="group" aria-label="Undo and redo">
+  <button type="button" id="btnUndo" title="Undo (Ctrl+Z)" disabled><span aria-hidden="true">&#8630;</span> Undo</button>
+  <button type="button" id="btnRedo" title="Redo (Ctrl+Shift+Z)" disabled>Redo <span aria-hidden="true">&#8631;</span></button>
+</div>
 <button id="floatingSaveBtn" title="Save chart to your computer" style="display:none;">
   Save chart to your computer
 </button>
@@ -6922,6 +6948,7 @@ document.getElementById('tableDimsModal').addEventListener('click', e=>{
   let saved = null; try{ saved = localStorage.getItem('tableauFpPalette'); }catch(e){}
   set(saved === '1', false);
   btn.addEventListener('click', ()=> set(!body.classList.contains('palette-collapsed'), true));
+  window.fpPaletteSet = set;
 })();
 document.getElementById('btnConfirmTableDims').addEventListener('click', ()=>{
   if(!dimsEditingItem) return;
@@ -8503,7 +8530,18 @@ function fpShowTableBar(el, item){
   const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit table…'; edit.addEventListener('click', ()=> openEditTableModal(t.id));
   const open = document.createElement('button'); open.type = 'button'; open.textContent = 'Open in seating chart';
   open.addEventListener('click', ()=>{ state.activeTableId = t.id; switchMainView('seating'); renderTableTabs(); renderTable(); updateTopSub(); });
-  bar.append(nm, minus, cnt, plus, edit, open);
+  const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove from plan'; rm.className = 'fp-tbar-rm'; rm.title = 'Take this table off the floor plan. Its guests stay seated.';
+  rm.addEventListener('click', ()=>{
+    pushUndo();
+    const fp = state.floorPlan;
+    fp.items = fp.items.filter(x=> x.id !== item.id);
+    if(typeof fpSelected !== 'undefined') fpSelected.delete(item.id);
+    fpBarFor = null;
+    if(fpTpTableId === t.id) fpTpClose(true);
+    renderFloorPlan();
+    toastUndo(t.name + ' is off the floor plan. Its guests are still seated.');
+  });
+  bar.append(nm, minus, cnt, plus, edit, open, rm);
   fpBarFor = item.id;
   if(inPanel){ bar.className = 'fp-tbar fp-tbar-panel'; document.getElementById('fpTpTools').appendChild(bar); if(fpTpTableId !== t.id) fpTpOpen(t.id); return; }
   bar.addEventListener('mousedown', e=> e.stopPropagation());
@@ -8519,14 +8557,49 @@ function fpShowTableBar(el, item){
 
 
 
+/* ---- hovering over a table shows who sits there ---- */
+function fpHoverTip(el, item){
+  if(window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
+  let timer = null;
+  const show = ()=>{
+    const t = state.tables.find(x=> x.id === item.tableId); if(!t || fpTpTableId === t.id) return;
+    const order = {top:0, endR:1, bottom:2, endL:3};
+    const list = state.guests.filter(g=> g.seat && g.seat.tableId === t.id)
+      .sort((a,b)=> (order[a.seat.side]||0) - (order[b.seat.side]||0) || (a.seat.index||0) - (b.seat.index||0));
+    const total = (typeof tableSlots === 'function') ? tableSlots(t).length : 0;
+    let tip = document.getElementById('fpHoverTipBox');
+    if(!tip){ tip = document.createElement('div'); tip.id = 'fpHoverTipBox'; document.body.appendChild(tip); }
+    const esc = v=> String(v).replace(/[&<>"]/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    tip.innerHTML = '<b>' + esc(t.name) + '</b><span class="fp-ht-n">' + list.length + (total ? ' of ' + total : '') + ' seated</span>'
+      + (list.length ? '<ul>' + list.map(g=> '<li><i style="background:' + esc(groupOf(g).color) + '"></i>' + esc(g.name) + '</li>').join('') + '</ul>' : '<div class="fp-ht-empty">No one seated yet</div>');
+    const r = el.getBoundingClientRect();
+    tip.style.display = 'block';
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = r.right + 12, y = r.top + r.height / 2 - h / 2;
+    if(x + w > window.innerWidth - 8) x = r.left - w - 12;
+    y = Math.max(8, Math.min(window.innerHeight - h - 8, y));
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  };
+  const hide = ()=>{ clearTimeout(timer); const tip = document.getElementById('fpHoverTipBox'); if(tip) tip.style.display = 'none'; };
+  el.addEventListener('mouseenter', e=>{ if(e.buttons) return; clearTimeout(timer); timer = setTimeout(show, 250); });
+  el.addEventListener('mouseleave', hide);
+  el.addEventListener('mousedown', hide);
+  el.addEventListener('dragover', hide);
+}
+
 /* ---- the clicked table, larger, in a panel to the right of the floor plan ----
    The seating chart's own table (#tableScaleOuter) moves into the panel while it is open, so seating
    works exactly as on the Seating chart tab: drag names onto seats, swap, double-click to remove. */
-let fpTpTableId = null, fpTpRedraw = 0;
+let fpTpTableId = null, fpTpRedraw = 0, fpTpMenuWasOpen = false;
 function fpTpAvailable(){ return window.innerWidth > 900 && !(typeof isPhone === 'function' && isPhone()); }
 function fpTpOpen(tableId){
   if(!fpTpAvailable()) return;
   const t = state.tables.find(x=> x.id === tableId); if(!t) return;
+  if(!fpTpTableId){
+    /* more room for the plan while seating: fold the menu away, and bring it back when the panel closes */
+    fpTpMenuWasOpen = !document.getElementById('floorPlanBody').classList.contains('palette-collapsed');
+    if(fpTpMenuWasOpen && window.fpPaletteSet) window.fpPaletteSet(true, false);
+  }
   fpTpTableId = tableId;
   state.activeTableId = tableId;
   const body = document.getElementById('fpTpBody'), outer = document.getElementById('tableScaleOuter');
@@ -8544,6 +8617,8 @@ function fpTpClose(quiet){
   if(outer.parentNode !== sv) sv.appendChild(outer);
   document.getElementById('fpTablePanel').classList.add('hidden');
   document.getElementById('floorPlanBody').classList.remove('tp-open');
+  if(fpTpMenuWasOpen && window.fpPaletteSet) window.fpPaletteSet(false, false);
+  fpTpMenuWasOpen = false;
   renderTable();
   if(!quiet && !document.getElementById('floorPlanView').classList.contains('hidden')) renderFloorPlan();
 }
@@ -9040,16 +9115,9 @@ function buildFloorItemEl(item){
       } else { fpBarFor = null; document.querySelectorAll('#floorCanvas .fp-tbar').forEach(b=> b.remove()); }
     });
     if(fpBarFor === item.id) setTimeout(()=>{ if(el.isConnected){ el.classList.add('show-ctrl'); fpShowTableBar(el, item); } }, 0);
-    el.addEventListener('dblclick', e=>{
-      if(e.target.closest('button') || e.target.tagName === 'INPUT') return;
-      e.stopPropagation();
-      pushUndo();
-      fp.items = fp.items.filter(x=> x.id !== item.id);
-      if(typeof fpSelected !== 'undefined') fpSelected.delete(item.id);
-      renderFloorPlan();
-      const t = state.tables.find(x=> x.id === item.tableId);
-      toast((t ? t.name : 'Table') + ' sent back to the side list.');
-    });
+    /* a table only leaves the plan through "Remove from plan" in its options, never by a stray double-click */
+    el.addEventListener('dblclick', e=> e.stopPropagation());
+    fpHoverTip(el, item);
   }
 
   if(item.kind === 'table'){
@@ -9069,6 +9137,7 @@ function buildFloorItemEl(item){
   }
 
   const delBtn = document.createElement('button');
+  if(item.kind === 'table') delBtn.style.display = 'none';
   delBtn.className = 'fp-del';
   delBtn.textContent = '\u00d7';
   delBtn.title = 'Remove from floor plan';
