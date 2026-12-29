@@ -331,6 +331,10 @@
   .group-row .gcount{color:var(--ink-soft); font-size:12px; flex-shrink:0;}
   .group-row .del{color:var(--ink-soft); background:none; border:none; font-size:15px; line-height:1; padding:2px 4px; flex-shrink:0;}
   .group-row .del:hover{color:var(--danger);}
+  .group-total{display:flex; flex-wrap:wrap; align-items:baseline; margin-top:8px; padding:9px 0 0 22px; border-top:1px solid var(--line); font-size:13.5px;}
+  .group-total .gt-label{flex:1; font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:12px; color:var(--ink);}
+  .group-total .gt-n{font-weight:700; font-size:14px; color:var(--ink); padding-right:24px;}
+  .group-total .gt-sub{flex-basis:100%; font-size:12px; color:var(--ink-soft); margin-top:2px;}
 
   #addGroupForm{display:flex; gap:6px; align-items:center;}
   #addGroupForm input[type=text]{flex:1; padding:7px 8px; border:1px solid var(--line); border-radius:3px; font-size:13px; font-family:'Plus Jakarta Sans',sans-serif;}
@@ -6078,6 +6082,13 @@ function renderGroups(){
 
     wrap.appendChild(row);
   });
+  /* the total, under the groups */
+  const all = state.guests.length, seated = state.guests.filter(x=> x.seat).length;
+  const tot = document.createElement('div');
+  tot.className = 'group-total';
+  tot.innerHTML = `<span class="gt-label">Total guests</span><span class="gt-n">${all}</span>`
+    + (all ? `<div class="gt-sub">${seated} seated &middot; ${all - seated} still to seat</div>` : '');
+  wrap.appendChild(tot);
 }
 
 function reorderGroups(draggedId, targetId){
