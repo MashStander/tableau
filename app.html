@@ -1183,6 +1183,25 @@
     #floorCanvasWrap{position:sticky; top:52px; z-index:5; max-height:calc(100vh - var(--tb-h, 74px) - 70px);}
   }
   #fpPaletteToggle{padding:7px 14px; font-size:13px;}
+  /* a table clicked on the floor plan opens larger in a panel on the right (computers only) */
+  #fpTablePanel{grid-area:right; min-width:0;}
+  #floorPlanBody.tp-open{grid-template-columns:200px minmax(0,1fr) minmax(360px,40%);}
+  #floorPlanBody.tp-open #fpPaletteRight{display:none;}
+  #floorPlanBody.tp-open.palette-collapsed{grid-template-columns:minmax(0,1fr) minmax(360px,45%); grid-template-areas:"toggle toggle" "canvas right";}
+  #floorPlanBody.tp-open.palette-collapsed #fpTablePanel{display:block;}
+  .fp-tp-head{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  #fpTpTools .fp-tbar{position:static; transform:none; box-shadow:none; border:0; padding:0; background:none; flex-wrap:wrap; justify-content:flex-start; gap:4px 8px; white-space:normal;}
+  #fpTpTools .fp-tbar-name{font-size:17px; font-weight:700; flex-basis:100%; text-align:left; padding-left:0;}
+  #fpTpTools{flex:1; min-width:0;}
+  .fp-tp-head{align-items:flex-start;}
+  #tableArea:has(#floorPlanView:not(.hidden)) > #legendNote{display:none;}
+  .fp-tp-close{border:0; background:none; font-size:22px; line-height:1; cursor:pointer; color:var(--ink-soft); padding:0 2px;}
+  .fp-tp-close:hover{color:var(--ink);}
+  .fp-tp-sub{font-size:12.5px; color:var(--ink-soft); margin:2px 0 12px;}
+  #fpTpBody{overflow:hidden;}
+  #fpTpBody #tableScaleOuter{display:flex; justify-content:center;}
+  #fpTpBody #tableWrap{transform-origin:top center;}
+  @media (min-width:761px){ #fpTablePanel{position:sticky !important; top:52px; max-height:calc(100vh - var(--tb-h, 74px) - 70px); overflow:auto;} }
   #floorPlanBody.palette-collapsed{
     grid-template-columns:1fr;
     grid-template-areas:"toggle" "canvas";
@@ -2306,6 +2325,12 @@
             </div>
             <div class="fp-sel-row"><button type="button" class="ghost-btn" id="fpSelAll">Select all</button><button type="button" class="ghost-btn" id="fpSelClear" disabled>Clear selection</button></div>
       </div></div>
+        </div>
+        <div id="fpTablePanel" class="fp-side-panel hidden" aria-live="polite">
+          <div class="fp-tp-head"><div id="fpTpTools"></div><button type="button" class="fp-tp-close" id="fpTpClose" title="Close" aria-label="Close">&times;</button></div>
+          <div class="fp-tp-sub"><span id="fpTpCount"></span></div>
+          <div id="fpTpBody"></div>
+          <div class="fp-hint">Drag a name from the guest list onto a seat. Double-click a name to send it back to the list. Click another table on the plan to switch to it.</div>
         </div>
       </div>
     </div>
@@ -7107,6 +7132,7 @@ function renderTable(){
   container.appendChild(note);
 
   applyFitToScreen();
+  fpTpSync();
 }
 
 function renderRectTable(table, wrap){
@@ -8019,6 +8045,7 @@ function switchMainView(view){
   document.getElementById('viewTabFloorPlan').classList.toggle('active', view==='floorplan');
   document.getElementById('seatingView').classList.toggle('hidden', view!=='seating');
   document.getElementById('floorPlanView').classList.toggle('hidden', view!=='floorplan');
+  if(view !== 'floorplan') fpTpClose(true);
   if(view === 'floorplan'){ fpFoldAll = true; renderFloorPlan(); sbFlashHint(); }
 }
 /* on the floor plan, show once or twice that the guest list on the left can be folded away for more room */
@@ -8452,7 +8479,8 @@ function fpChangeSeats(t, delta){
   fpAfterSeatChange(); updateTopSub();
 }
 function fpShowTableBar(el, item){
-  document.querySelectorAll('#floorCanvas .fp-tbar').forEach(b=> b.remove());
+  document.querySelectorAll('#floorCanvas .fp-tbar, #fpTpTools .fp-tbar').forEach(b=> b.remove());
+  const inPanel = fpTpAvailable();
   const t = state.tables.find(x=> x.id === item.tableId); if(!t) return;
   const P = FP_PX_PER_UNIT, b = fpBox(item);
   const bar = document.createElement('div'); bar.className = 'fp-tbar';
@@ -8477,6 +8505,7 @@ function fpShowTableBar(el, item){
   open.addEventListener('click', ()=>{ state.activeTableId = t.id; switchMainView('seating'); renderTableTabs(); renderTable(); updateTopSub(); });
   bar.append(nm, minus, cnt, plus, edit, open);
   fpBarFor = item.id;
+  if(inPanel){ bar.className = 'fp-tbar fp-tbar-panel'; document.getElementById('fpTpTools').appendChild(bar); if(fpTpTableId !== t.id) fpTpOpen(t.id); return; }
   bar.addEventListener('mousedown', e=> e.stopPropagation());
   bar.addEventListener('dblclick', e=> e.stopPropagation());
   const D = Math.round(Math.max(15, Math.min(24, P * 0.42)));
@@ -8489,6 +8518,49 @@ function fpShowTableBar(el, item){
 }
 
 
+
+/* ---- the clicked table, larger, in a panel to the right of the floor plan ----
+   The seating chart's own table (#tableScaleOuter) moves into the panel while it is open, so seating
+   works exactly as on the Seating chart tab: drag names onto seats, swap, double-click to remove. */
+let fpTpTableId = null, fpTpRedraw = 0;
+function fpTpAvailable(){ return window.innerWidth > 900 && !(typeof isPhone === 'function' && isPhone()); }
+function fpTpOpen(tableId){
+  if(!fpTpAvailable()) return;
+  const t = state.tables.find(x=> x.id === tableId); if(!t) return;
+  fpTpTableId = tableId;
+  state.activeTableId = tableId;
+  const body = document.getElementById('fpTpBody'), outer = document.getElementById('tableScaleOuter');
+  if(outer.parentNode !== body) body.appendChild(outer);
+  document.getElementById('fpTablePanel').classList.remove('hidden');
+  document.getElementById('floorPlanBody').classList.add('tp-open');
+  renderTableTabs(); renderTable(); updateTopSub();
+}
+function fpTpClose(quiet){
+  if(!fpTpTableId && document.getElementById('fpTablePanel').classList.contains('hidden')) return;
+  fpTpTableId = null; fpBarFor = null;
+  document.querySelectorAll('#fpTpTools .fp-tbar').forEach(b=> b.remove());
+  document.querySelectorAll('#floorCanvas .floor-item.fp-table.show-ctrl').forEach(o=> o.classList.remove('show-ctrl'));
+  const outer = document.getElementById('tableScaleOuter'), sv = document.getElementById('seatingView');
+  if(outer.parentNode !== sv) sv.appendChild(outer);
+  document.getElementById('fpTablePanel').classList.add('hidden');
+  document.getElementById('floorPlanBody').classList.remove('tp-open');
+  renderTable();
+  if(!quiet && !document.getElementById('floorPlanView').classList.contains('hidden')) renderFloorPlan();
+}
+/* called at the end of every renderTable(): update the panel's title, and redraw the plan's seat counts and names */
+function fpTpSync(){
+  if(!fpTpTableId) return;
+  const t = state.tables.find(x=> x.id === fpTpTableId);
+  if(!t || document.getElementById('floorPlanView').classList.contains('hidden')){ if(!t) fpTpClose(true); return; }
+  if(state.activeTableId !== fpTpTableId){ state.activeTableId = fpTpTableId; }
+  const seated = state.guests.filter(g=> g.seat && g.seat.tableId === t.id).length;
+  const total = (typeof tableSlots === 'function') ? tableSlots(t).length : 0;
+  document.getElementById('fpTpCount').textContent = seated + (total ? ' of ' + total : '') + ' seated';
+  cancelAnimationFrame(fpTpRedraw);
+  fpTpRedraw = requestAnimationFrame(()=>{ if(fpTpTableId && !document.getElementById('floorPlanView').classList.contains('hidden')) renderFloorPlan(); });
+}
+document.getElementById('fpTpClose').addEventListener('click', ()=> fpTpClose());
+window.addEventListener('resize', ()=>{ if(fpTpTableId && !fpTpAvailable()) fpTpClose(); });
 
 /* ===================== Floor plan layouts =====================
    Several arrangements of the same room in one project. Tables, guests and seating are shared;
@@ -9555,10 +9627,11 @@ function applyFitToScreen(){
   outer.style.height = '';
   const naturalW = wrapEl.scrollWidth;
   const naturalH = wrapEl.scrollHeight;
-  const availableW = document.getElementById('tableArea').clientWidth - 16;
+  const inPanel = outer.parentNode && outer.parentNode.id === 'fpTpBody';
+  const availableW = inPanel ? outer.parentNode.clientWidth - 4 : document.getElementById('tableArea').clientWidth - 16;
 
   let factor = 1;
-  if(fitBox.checked && naturalW > availableW && availableW > 0){
+  if((fitBox.checked || inPanel) && naturalW > availableW && availableW > 0){
     factor = Math.max(0.32, availableW / naturalW);
   }
 
