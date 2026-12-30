@@ -1033,11 +1033,11 @@
   .base-row-inside{position:absolute; left:0; bottom:0; width:100%; justify-content:center;}
   .seat-slot{position:relative; flex-shrink:0;}
   #tableBar{
-    background:linear-gradient(180deg,var(--linen),#d6cfbe);
-    border-radius:6px; min-height:70px; min-width:200px;
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12);
+    background:#fff;
+    border-radius:4px; min-height:70px; min-width:200px;
+    box-shadow:inset 0 0 0 1px #d9d9d9, 0 3px 10px rgba(0,0,0,.14);
     display:flex; align-items:center; justify-content:center;
-    color:rgba(255,255,255,.55); font-family:'Lora',serif; font-size:15px; letter-spacing:.5px;
+    color:#b5b0a6; font-family:'Lora',serif; font-size:15px; letter-spacing:.5px;
     flex-shrink:0; padding:0 12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
   .tbl-tip{font-size:13.5px; line-height:1.5; background:#fbf6ef; border:1px solid #efe3d3; border-left:3px solid var(--accent); border-radius:10px; padding:9px 12px; margin:-2px 0 14px; color:var(--ink);}
@@ -1060,10 +1060,10 @@
 
   .round-table-bar{
     position:absolute; transform:translate(-50%,-50%); border-radius:50%; box-sizing:border-box;
-    background:radial-gradient(circle at 35% 30%, var(--linen), #d0c9b8);
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12);
+    background:#fff;
+    box-shadow:inset 0 0 0 1px #d9d9d9, 0 3px 10px rgba(0,0,0,.14);
     display:flex; align-items:center; justify-content:center; text-align:center; padding:8px;
-    color:rgba(255,255,255,.6); font-family:'Lora',serif; font-size:14px; letter-spacing:.4px;
+    color:#b5b0a6; font-family:'Lora',serif; font-size:14px; letter-spacing:.4px;
     overflow:hidden;
   }
   .round-seat-slot{position:absolute; transform:translate(-50%,-50%);}
@@ -1203,12 +1203,42 @@
     #floorCanvasWrap{position:sticky; top:52px; z-index:5; max-height:calc(100vh - var(--tb-h, 74px) - 70px);}
   }
   #fpPaletteToggle{padding:7px 14px; font-size:13px;}
+  /* computers: one row of tabs chooses what shows on the left (guest list, tables & room elements, room size); always visible */
+  .fp-modes{display:none;}
+  @media (min-width:761px){
+    #fpPaletteToggle{display:none !important;}
+    .fp-modes{display:inline-flex; flex-wrap:wrap; gap:4px; background:var(--white); border:1px solid var(--line); border-radius:999px; padding:4px; margin-right:12px;}
+    .fp-mode{border:0; background:none; font:inherit; font-size:13.5px; font-weight:600; color:var(--ink); padding:7px 14px; border-radius:999px; cursor:pointer; white-space:nowrap;}
+    .fp-mode:hover{background:var(--paper);}
+    .fp-mode.on{background:var(--btn); color:#fff;}
+    .fp-mode-help{color:var(--sage-dark); border-left:1px solid var(--line); border-radius:0 999px 999px 0;}
+    .fp-mode-help::before{content:'?'; display:inline-block; width:17px; height:17px; line-height:17px; text-align:center; border-radius:50%; background:var(--sage-dark); color:#fff; font-size:11px; margin-right:6px;}
+    #fpToggleRow{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+    #floorPlanBody, #floorPlanBody.palette-collapsed{grid-template-columns:minmax(0,1fr) !important; grid-template-areas:"toggle" "canvas" !important;}
+    #floorPlanBody.fp-m-items, #floorPlanBody.fp-m-room{grid-template-columns:260px minmax(0,1fr) !important; grid-template-areas:"toggle toggle" "left canvas" !important;}
+    #floorPlanBody.tp-open{grid-template-columns:minmax(0,1fr) minmax(360px,42%) !important; grid-template-areas:"toggle toggle" "canvas right" !important;}
+    #floorPlanBody.tp-open.fp-m-items, #floorPlanBody.tp-open.fp-m-room{grid-template-columns:240px minmax(0,1fr) minmax(340px,36%) !important; grid-template-areas:"toggle toggle toggle" "left canvas right" !important;}
+    #floorPlanBody #fpPaletteLeft, #floorPlanBody #fpPaletteRight{display:none !important;}
+    #floorPlanBody.fp-m-items #fpPaletteLeft{display:block !important;}
+    #floorPlanBody.fp-m-room #fpPaletteRight{display:block !important; grid-area:left;}
+    #floorPlanBody #fpTablePanel{display:none;}
+    #floorPlanBody.tp-open #fpTablePanel{display:block !important;}
+    #fpPaletteLeft .fp-col[data-col="howto"]{display:none;}
+    /* the guest list (left side panel) only shows on the floor plan when "Guest list" is chosen */
+    #mainLayout.in-fp #sidebarCollapseBtn{display:none !important;}
+    #mainLayout.in-fp:not(.fp-show-guests) #sidebar{display:none !important;}
+    #mainLayout.in-fp.fp-show-guests #sidebar{display:flex !important;}
+  }
+  .fp-how-modal{position:fixed; inset:0; z-index:200; background:rgba(40,36,30,.35); display:flex; align-items:center; justify-content:center; padding:20px;}
+  .fp-how-modal.hidden{display:none;}
+  .fp-how-card{position:relative; background:var(--white); border-radius:14px; box-shadow:0 20px 50px rgba(0,0,0,.25); padding:24px 28px; max-width:520px; width:100%; max-height:90vh; overflow:auto;}
+  .fp-how-card h3{margin:0 0 12px; font-size:20px;}
+  .fp-how-card h4{margin:16px 0 8px; font-size:15px;}
+  .fp-how-card ul{margin:0; padding-left:18px; font-size:14px; line-height:1.5;}
+  .fp-how-card li{margin:5px 0;}
+  .fp-how-card .fp-tp-close{position:absolute; top:12px; right:14px;}
   /* a table clicked on the floor plan opens larger in a panel on the right (computers only) */
   #fpTablePanel{grid-area:right; min-width:0;}
-  #floorPlanBody.tp-open{grid-template-columns:200px minmax(0,1fr) minmax(360px,40%);}
-  #floorPlanBody.tp-open #fpPaletteRight{display:none;}
-  #floorPlanBody.tp-open.palette-collapsed{grid-template-columns:minmax(0,1fr) minmax(360px,45%); grid-template-areas:"toggle toggle" "canvas right";}
-  #floorPlanBody.tp-open.palette-collapsed #fpTablePanel{display:block;}
   .fp-tp-head{display:flex; align-items:center; justify-content:space-between; gap:8px;}
   #fpTpTools .fp-tbar{position:static; transform:none; box-shadow:none; border:0; padding:0; background:none; flex-wrap:wrap; justify-content:flex-start; gap:4px 8px; white-space:normal;}
   #fpHoverTipBox{display:none; position:fixed; z-index:90; pointer-events:none; background:var(--white); border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 22px rgba(0,0,0,.16); padding:10px 14px; min-width:150px; max-width:240px; font-size:13px;}
@@ -1313,10 +1343,12 @@
   .floor-item:hover .fp-rot-top, .floor-item.show-ctrl .fp-rot-top, .floor-item.fp-selected .fp-rot-top, .fp-rot-top:hover, .fp-rot-top.dragging{opacity:1; pointer-events:auto;}
   .fp-rot-top:hover .fp-rot-dot{background:var(--btn); border-color:var(--btn); color:#fff;}
   .floor-item .fp-rot-tag{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,.7); color:#fff; font-size:11px; padding:2px 6px; border-radius:3px; pointer-events:none;}
-  .floor-item.fp-table{background:var(--white); border-color:var(--wood-dark); color:var(--ink);}
+  .floor-item{z-index:1;}
+  .floor-item.fp-table{background:#fff; border-color:#d9d9d9; color:var(--ink); box-shadow:0 2px 6px rgba(0,0,0,.16); z-index:3;}
+  .floor-item.fp-door{z-index:4;}
   .floor-item.fp-dancefloor{
-    background:repeating-linear-gradient(45deg, #ece3cf, #ece3cf 10px, #e0d4b8 10px, #e0d4b8 20px);
-    color:var(--ink); border-color:#c9b78f;
+    background:repeating-linear-gradient(45deg, #f6f1e7, #f6f1e7 10px, #efe9dc 10px, #efe9dc 20px);
+    color:var(--ink); border-color:#e2d8c4;
   }
   .floor-item.fp-restroom{background:#e6eef4; color:#3c5a6e; border-color:#a9c2d3;}
   .floor-item.fp-door{background:#7a5a33; border:none; border-radius:2px; padding:0; overflow:visible; cursor:grab;}
@@ -1902,6 +1934,26 @@
 </div>
 <div id="tapBanner" class="hidden"><span id="tapBannerText"></span><button type="button" id="tapSendBack" class="hidden">Send back to list</button><button type="button" id="tapCancel">Cancel</button></div>
 <div id="mobileNav" class="hidden"><button type="button" id="mnGuests">Guests</button><button type="button" id="mnSeat">Seat</button><button type="button" id="mnTable" class="active">Chart</button></div>
+<div id="fpHowModal" class="fp-how-modal hidden" role="dialog" aria-modal="true" aria-labelledby="fpHowTitle">
+  <div class="fp-how-card">
+    <button type="button" class="fp-tp-close" id="fpHowClose" aria-label="Close">&times;</button>
+    <h3 id="fpHowTitle">How to seat guests</h3>
+    <ul>
+      <li><b>Seat a guest:</b> drag a name from the guest list onto a chair, or onto a table for its next free chair.</li>
+      <li><b>Seat a whole group:</b> drag the group&rsquo;s name onto a table.</li>
+      <li><b>Swap two guests:</b> drag a name onto a chair where someone already sits.</li>
+      <li><b>Send someone back to the list:</b> double-click their name.</li>
+      <li><b>Who sits where:</b> point at a table to see its names.</li>
+      <li><b>Table options:</b> click a table. It opens larger on the right, where you can seat guests, rename it, add or remove chairs, or take it off the plan.</li>
+      <li><b>Made a mistake?</b> Use <b>Undo</b> and <b>Redo</b> at the bottom right (or Ctrl+Z).</li>
+    </ul>
+    <h4>Arranging the room</h4>
+    <ul>
+      <li><b>Move:</b> drag a table or item. <b>Resize:</b> drag its bottom-right corner. <b>Turn:</b> drag the small &#8635; handle.</li>
+      <li><b>Copy an item:</b> double-click it (not tables). <b>Rename:</b> click &#9998;.</li>
+    </ul>
+  </div>
+</div>
 <div id="histFloat" role="group" aria-label="Undo and redo">
   <button type="button" id="btnUndo" title="Undo (Ctrl+Z)" disabled><span aria-hidden="true">&#8630;</span> Undo</button>
   <button type="button" id="btnRedo" title="Redo (Ctrl+Shift+Z)" disabled>Redo <span aria-hidden="true">&#8631;</span></button>
@@ -2310,7 +2362,7 @@
       </div>
 
       <div id="floorPlanBody" class="hidden">
-        <div id="fpToggleRow"><button type="button" class="ghost-btn" id="fpPaletteToggle" aria-expanded="true"><span id="fpPaletteChev">&#9662;</span> <span id="fpPaletteToggleText">Hide menu</span></button><div class="fp-layouts" id="fpLayouts"></div><span class="fp-clash-note hidden" id="fpClashNote"></span><label class="fp-outside-tog hidden" id="fpOutsideTogWrap"><input type="checkbox" id="fpOutsideTog" checked> Show side rooms &amp; outside areas</label></div>
+        <div id="fpToggleRow"><div class="fp-modes" id="fpModes" role="group" aria-label="Show on the left"><button type="button" class="fp-mode" data-fpm="guests">Guest list</button><button type="button" class="fp-mode" data-fpm="items">Tables &amp; room elements</button><button type="button" class="fp-mode" data-fpm="room">Room size &amp; arrangement</button><button type="button" class="fp-mode fp-mode-help" id="fpHowBtn">How to seat guests</button></div><button type="button" class="ghost-btn" id="fpPaletteToggle" aria-expanded="true"><span id="fpPaletteChev">&#9662;</span> <span id="fpPaletteToggleText">Hide menu</span></button><div class="fp-layouts" id="fpLayouts"></div><span class="fp-clash-note hidden" id="fpClashNote"></span><label class="fp-outside-tog hidden" id="fpOutsideTogWrap"><input type="checkbox" id="fpOutsideTog" checked> Show/Hide side rooms &amp; outside areas</label></div>
         <div id="floorCanvasWrap">
           <div id="floorCanvas"></div>
         </div>
@@ -8084,7 +8136,8 @@ function switchMainView(view){
   document.getElementById('seatingView').classList.toggle('hidden', view!=='seating');
   document.getElementById('floorPlanView').classList.toggle('hidden', view!=='floorplan');
   if(view !== 'floorplan') fpTpClose(true);
-  if(view === 'floorplan'){ fpFoldAll = true; renderFloorPlan(); sbFlashHint(); }
+  document.getElementById('mainLayout').classList.toggle('in-fp', view === 'floorplan');
+  if(view === 'floorplan'){ fpFoldAll = true; renderFloorPlan(); fpSetMode(fpMode == null ? fpDefaultMode() : fpMode, false); }
 }
 /* on the floor plan, show once or twice that the guest list on the left can be folded away for more room */
 function sbFlashHint(){
@@ -8568,6 +8621,31 @@ function fpShowTableBar(el, item){
 
 
 
+/* ---- floor plan tabs: what shows on the left (computers) ---- */
+let fpMode = null;
+try{ fpMode = localStorage.getItem('tableauFpMode'); if(!/^(guests|items|room|none)$/.test(fpMode || '')) fpMode = null; }catch(e){}
+function fpDefaultMode(){
+  const placed = (state.floorPlan && state.floorPlan.items || []).some(i=> i.kind === 'table');
+  return placed ? 'guests' : 'items';
+}
+function fpSetMode(mode, save){
+  fpMode = mode;
+  const body = document.getElementById('floorPlanBody'), layout = document.getElementById('mainLayout');
+  ['guests','items','room'].forEach(m=> body.classList.toggle('fp-m-' + m, mode === m));
+  layout.classList.toggle('fp-show-guests', mode === 'guests');
+  document.querySelectorAll('#fpModes .fp-mode[data-fpm]').forEach(b=> b.classList.toggle('on', b.dataset.fpm === mode));
+  if(save){ try{ localStorage.setItem('tableauFpMode', mode); }catch(e){} }
+  /* the plan's width changed: let it fit again */
+  requestAnimationFrame(()=>{ if(!document.getElementById('floorPlanView').classList.contains('hidden')) renderFloorPlan(); });
+}
+document.querySelectorAll('#fpModes .fp-mode[data-fpm]').forEach(b=> b.addEventListener('click', ()=>{
+  fpSetMode(fpMode === b.dataset.fpm ? 'none' : b.dataset.fpm, true);   /* click the open tab again to hide it */
+}));
+document.getElementById('fpHowBtn').addEventListener('click', ()=> document.getElementById('fpHowModal').classList.remove('hidden'));
+document.getElementById('fpHowClose').addEventListener('click', ()=> document.getElementById('fpHowModal').classList.add('hidden'));
+document.getElementById('fpHowModal').addEventListener('click', e=>{ if(e.target.id === 'fpHowModal') e.currentTarget.classList.add('hidden'); });
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape') document.getElementById('fpHowModal').classList.add('hidden'); });
+
 /* ---- hovering over a table shows who sits there ---- */
 function fpHoverTip(el, item){
   if(window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
@@ -8601,15 +8679,15 @@ function fpHoverTip(el, item){
 /* ---- the clicked table, larger, in a panel to the right of the floor plan ----
    The seating chart's own table (#tableScaleOuter) moves into the panel while it is open, so seating
    works exactly as on the Seating chart tab: drag names onto seats, swap, double-click to remove. */
-let fpTpTableId = null, fpTpRedraw = 0, fpTpMenuWasOpen = false;
+let fpTpTableId = null, fpTpRedraw = 0, fpTpPrevMode = null;
 function fpTpAvailable(){ return window.innerWidth > 900 && !(typeof isPhone === 'function' && isPhone()); }
 function fpTpOpen(tableId){
   if(!fpTpAvailable()) return;
   const t = state.tables.find(x=> x.id === tableId); if(!t) return;
   if(!fpTpTableId){
-    /* more room for the plan while seating: fold the menu away, and bring it back when the panel closes */
-    fpTpMenuWasOpen = !document.getElementById('floorPlanBody').classList.contains('palette-collapsed');
-    if(fpTpMenuWasOpen && window.fpPaletteSet) window.fpPaletteSet(true, false);
+    /* seating needs the guest list: show it while the panel is open, and go back to the previous tab afterwards */
+    fpTpPrevMode = fpMode;
+    if(fpMode !== 'guests') fpSetMode('guests', false);
   }
   fpTpTableId = tableId;
   state.activeTableId = tableId;
@@ -8628,8 +8706,8 @@ function fpTpClose(quiet){
   if(outer.parentNode !== sv) sv.appendChild(outer);
   document.getElementById('fpTablePanel').classList.add('hidden');
   document.getElementById('floorPlanBody').classList.remove('tp-open');
-  if(fpTpMenuWasOpen && window.fpPaletteSet) window.fpPaletteSet(false, false);
-  fpTpMenuWasOpen = false;
+  if(fpTpPrevMode && fpTpPrevMode !== fpMode && !document.getElementById('floorPlanView').classList.contains('hidden')) fpSetMode(fpTpPrevMode, false);
+  fpTpPrevMode = null;
   renderTable();
   if(!quiet && !document.getElementById('floorPlanView').classList.contains('hidden')) renderFloorPlan();
 }
@@ -9143,7 +9221,7 @@ function buildFloorItemEl(item){
         e.stopPropagation();
         openTableDimsModal(item, table);
       });
-      el.appendChild(dimsBtn);
+      /* (the gear for exact table dimensions was removed from the plan, Dec 2026) */
     }
   }
 
