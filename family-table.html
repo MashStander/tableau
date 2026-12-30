@@ -2022,15 +2022,23 @@ body.drawer-open .fab-save{display:none;}
 .pg-insert .reposition-btn.app-only{position:absolute; top:16mm; right:16mm;}
 
 /* recipe pages: shared bits */
-/* .band-slot is a fixed-height header zone so the recipe content below never shifts;
-   .recipe-band sits anchored to the BOTTOM of that slot, and shrinking its own height
-   (via --rb-height) reveals plain white space above it within the same slot. */
-.band-slot{height:30mm; display:flex; flex-direction:column; justify-content:flex-end;}
+/* Round, 30 Dec ("Banner height"): .band-slot/.recipe-band both carry the
+   SAME --rb-height var (Design > Recipe pages slider, state.settings.
+   recipeBandHeight, default 30mm = the slider's own middle, matching what
+   every existing book already rendered before this control existed) as a
+   min-height, not a fixed height — so the usual case is "the band is
+   exactly the chosen height", but a recipe name too tall to fit at that
+   height (a long title, a 2-line wrap, a script font, Afrikaans) simply
+   pushes the band (and its slot) taller instead of clipping: the 2mm
+   vertical padding below is the "small margin" floor on top of the name's
+   own natural line height. .recipe-content below is flex:1 0 auto, so it
+   simply starts lower when the band grows — nothing to keep in sync by hand. */
+.band-slot{flex:none; min-height:var(--rb-height, 30mm); display:flex; flex-direction:column; justify-content:flex-end;}
 .recipe-band{
   background:var(--b-accent, #8a9878); color:var(--b-band-text,#fff);
-  height:var(--rb-height, 30mm); max-height:100%;
+  min-height:var(--rb-height, 30mm);
   display:flex; align-items:center; justify-content:center;
-  padding:0 14mm; text-align:center; box-sizing:border-box;
+  padding:2mm 14mm; text-align:center; box-sizing:border-box;
 }
 .recipe-band h2{
   margin:0;
@@ -2079,7 +2087,16 @@ body.drawer-open .fab-save{display:none;}
 /* Round, 22 Dec ("layouts v2") — new full-page shapes (F1/F3/F4/F5/F6/F7). */
 .rc-split.ing-sidebar .rc-split-ing{background:rgba(0,0,0,.035); border-radius:4px; padding:5mm 6mm;}
 .rc-split.flip{flex-direction:row-reverse;}
-.rc-tall-row{display:flex; gap:8mm;}
+/* Round, 30 Dec ("full-height photo strip"): height:100% added here — these
+   two classes predate this round (the old, retired F3 "Tall photo column"),
+   kept rather than rebuilt, but F3 never needed the row itself to reach a
+   full, page-geometry-driven height the way the strip does now (its own
+   width:70mm/height:auto is overridden inline per-recipe by lookContentHtml,
+   see that function's own comment on why). height:100% here is what lets
+   .rc-photo-tall's own inline height:100% (also set by lookContentHtml)
+   actually stretch to something real, rather than align-self:stretch alone
+   trying to match a row that has no established height of its own. */
+.rc-tall-row{display:flex; gap:8mm; height:100%;}
 .rc-tall-row.flip{flex-direction:row-reverse;}
 .rc-photo-tall{width:70mm; flex:none; align-self:stretch; display:block; overflow:hidden; border-radius:2px;}
 .rc-photo-tall.placeholder{background:linear-gradient(180deg, #f2efea, #d6cfbe); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12);}
@@ -2107,9 +2124,16 @@ body.drawer-open .fab-save{display:none;}
 .half-split-page .half-slot{flex:1 1 50%; min-height:0; display:flex; flex-direction:column;}
 .half-split-page .half-slot + .half-slot{border-top:1px dashed var(--line, #e0d6bd);}
 .half-split-page .half-slot.blank{background:transparent;}
+/* Round, 30 Dec ("Banner height"): same min-height-as-floor approach as the
+   full-page .recipe-band — --rb-height-half is 75% of the chosen Banner
+   height (set in renderTwoOnPage's own styleVars), so a half-page recipe's
+   banner is automatically slimmer without its own separate setting, but
+   never slimmer than the name's own natural height + margin needs. */
 .half-split-page .half-band{
   flex:none; background:var(--b-accent, #8a9878); color:var(--b-band-text,#fff);
-  padding:5mm 14mm; text-align:center;
+  min-height:var(--rb-height-half, 15mm); box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center;
+  padding:2mm 14mm; text-align:center;
 }
 .half-split-page .half-band h3{
   margin:0; font-family:var(--f-recipe-name, 'Jost', sans-serif); font-weight:500; letter-spacing:.06em; text-transform:uppercase; font-size:17pt;
@@ -2196,11 +2220,25 @@ body.drawer-open .fab-save{display:none;}
 .ing-list.three-col{columns:3; column-gap:6mm;}
 .ing-list li{break-inside:avoid;}
 .method-list{list-style:none; margin:0; padding:0; font-size:var(--sz-methodList, 10.5pt); line-height:1.7;}
-.method-list li{padding-left:6mm; position:relative; margin-bottom:2.6mm; break-inside:avoid;}
+/* Round, 30 Dec (v46 retest, item 3 — "two-digit step numbers touch the
+   text"): the number used to be an unconstrained-width absolutely-
+   positioned box at left:0, with the gap to the text coming entirely from
+   the LI's own fixed padding-left (6mm) — fine for "1." through "9.", but
+   "10." and up render wider than that gutter, so the number's own text
+   visibly overlapped/touched the step text with no space at all (confirmed
+   by screenshot, not just measurement: a 14-step recipe showed a clear,
+   even gap for steps 1-9 and almost none from 10 on). Fixed with the
+   standard numbered-list technique for this: a fixed-width gutter box,
+   RIGHT-aligned, so "1." and "14." both end flush at the same edge
+   regardless of digit count, with the gap to the text coming from the
+   padding-left/box-width difference instead of the number's own rendered
+   width — 1-9 simply have a little extra blank gutter space before them,
+   a normal look for mixed-digit numbered lists. */
+.method-list li{padding-left:7.5mm; position:relative; margin-bottom:2.6mm; break-inside:avoid;}
 .method-list li:before{
   /* numbered via a data-num attribute (not a CSS counter) so a step keeps its correct
      number even when the list is later split onto a generated continuation page by flowRecipePagesIn() */
-  content:attr(data-num)"."; position:absolute; left:0; font-weight:600; color:var(--b-accent-deep, var(--b-accent));
+  content:attr(data-num)"."; position:absolute; left:0; width:6mm; text-align:right; font-weight:600; color:var(--b-accent-deep, var(--b-accent));
 }
 .method-list.two-col{columns:2; column-gap:8mm;}
 /* a little breathing room between the last ingredient and the "Method" heading
@@ -2230,24 +2268,42 @@ body.drawer-open .fab-save{display:none;}
 
 /* Round, 30 Dec ("side photo: method wraps around it, magazine-style"):
    a numbered step's usual number (above) is absolutely positioned at the
-   LI's own left edge — exactly where a floated side photo also sits (see
-   .rc-side-float), so for a step that starts beside the photo it would
-   render hidden behind the photo rather than beside whatever text the
-   float left room for, with no visible relationship between the two at
-   all. Swapped for a classic hanging indent instead, scoped to this one
-   look (.rc-side-flow, added by the caller only for Left/Right + "above"):
-   the number becomes ordinary inline content — so it wraps with the rest
-   of the line like any other text, always staying with whichever bit of
-   the step is actually on that line — pulled back over the same
-   padding-left by a matching negative text-indent, so the FIRST line of a
-   step still hangs its number into the gutter exactly as before, while
-   every wrapped line — still beside the photo, or already past its bottom
-   edge at full width — keeps the same, consistent indent. 7mm (not the
-   usual 6mm) leaves room for a 2-digit step number without pushing the
-   first word noticeably out of line with the ones below it; :not(.list-
-   subheading) leaves a group heading's own padding-left:0 (above) alone. */
-.rc-side-flow .method-list li:not(.list-subheading){padding-left:7mm; text-indent:-7mm;}
-.rc-side-flow .method-list li:not(.list-subheading):before{position:static; content:attr(data-num)". ";}
+   LI's own left edge — exactly where a LEFT-floated side photo also sits
+   (see .rc-side-float-left), so for a step that starts beside the photo it
+   would render hidden behind the photo rather than beside whatever text
+   the float left room for. A RIGHT-floated photo never has this problem —
+   its float sits on the opposite side from the number's own left:0 — so
+   this whole override is scoped to .rc-side-flow-left only (added by the
+   caller only when the photo is specifically on the Left), not every
+   Left/Right + "above" look; the Right case simply uses the same (now
+   fixed-width, see above) default numbering as every other layout.
+   Round, 30 Dec (point 6, Mash's own re-test): two earlier attempts at a
+   classic pulled-back hanging indent for the Left case were both wrong,
+   confirmed by direct measurement, not just reasoning: negative text-indent
+   measured a few mm too far left (a genuine Chromium quirk composing
+   negative text-indent with a float-narrowed line box); a later inline-
+   block-pulled-back-by-margin attempt (which fixed THAT quirk) turned out
+   to have a bigger, structural problem of its own — pulling back a FIXED
+   7mm from wherever the float-narrowed line happens to start lands well
+   short of the LI's own un-narrowed block edge whenever the float itself
+   is wider than 7mm (which it always is), landing the number in the GAP
+   between the photo and the text, "hanging" into empty space rather than
+   flush with anything. The real fix: beside a LEFT float, there simply
+   ISN'T a gutter to hang a number into — the narrowed line already starts
+   exactly where text is allowed to start at all (confirmed to match the
+   ingredients' own left edge), so the number has to sit there too, as
+   ordinary un-indented inline content, with the gap to the step text coming
+   from a plain margin-right on the number itself (immune to digit count,
+   unlike a fixed-width absolute box) rather than from pulling anything
+   back. The visible tradeoff, accepted rather than hidden: a step long
+   enough to wrap while still beside the photo has its 2nd+ line start at
+   the number's own position, not hanging indented past it — there's no
+   padding-left override here at all, deliberately, since adding one would
+   reproduce the exact "lands in the gap" bug this replaces. */
+.rc-side-flow-left .method-list li:not(.list-subheading){padding-left:0;}
+.rc-side-flow-left .method-list li:not(.list-subheading):before{
+  position:static; width:auto; text-align:left; content:attr(data-num)"."; margin-right:1.6mm;
+}
 .serves-line{font-size:var(--sz-servesLine, 12pt); font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--b-accent-deep, var(--b-accent)); margin:5mm 0 0;}
 .intro-note{font-size:10pt; font-style:italic; opacity:.85; margin-bottom:5mm; line-height:1.6;}
 .pg-intro{display:flex; flex-direction:column; height:100%; box-sizing:border-box;}
@@ -2411,6 +2467,94 @@ body.drawer-open .fab-save{display:none;}
   .sheet{box-shadow:none; width:210mm; height:297mm;}
   .sheet-flag{display:none;}
   @page{size:A4; margin:0;}
+}
+
+/* Round, 30 Dec ("Bleed for the inside pages" + "Banner at the top edge"):
+   every inside page (NOT the front-cover reference sheet, which keeps its
+   own separate print-ready file and bleed setting — see book-frontcover,
+   above) is exported 3mm larger on every side than its A4 trim size: the
+   printer trims that 3mm away, so anything meant to reach the edge (the
+   recipe band's own colour, a divider's photo or flat colour, the Contents
+   photo strip) has real material to cut through instead of a sliver of
+   plain paper if the cut lands a mm or two off. The on-screen Preview is
+   completely unaffected (none of this is reachable outside @media print),
+   matching "stays at trim size, no change for the bride".
+   .sheet grows to trim+6mm; .sheet-inner becomes the exact trim box again,
+   inset 3mm on every side via inset:3mm on an absolutely-positioned box —
+   so every element already positioned/sized relative to it (the page
+   number, recipe content, everything that ISN'T explicitly bleeding) stays
+   exactly where it always was, with nothing to update by hand. Only the
+   handful of elements that actually touch an edge get their own explicit
+   bleed extension below. btnPrint's own handler injects the matching
+   dynamic @page size (216mm x 303mm) right before window.print() — see
+   bookPrintPageStyle — the same technique preparePrintCoverDom already
+   uses for the cover spread's own custom size. */
+@media print{
+  #bookPages .sheet:not(.book-frontcover){ width:216mm; height:303mm; }
+  #bookPages .sheet:not(.book-frontcover) > .sheet-inner{
+    position:absolute; inset:3mm; width:auto; height:auto;
+  }
+
+  /* Recipe band / half-page band: already spans the full trim width by
+     design ("the banner already runs to the left and right edges") — these
+     two rules are the ONLY change needed to make that true material all the
+     way to the physical edge too, regardless of the top-edge toggle. */
+  #bookPages .sheet:not(.book-frontcover) .recipe-band,
+  #bookPages .sheet:not(.book-frontcover) .half-band{
+    margin-left:-3mm; margin-right:-3mm; width:calc(100% + 6mm);
+  }
+  /* "Banner at the top edge" toggle (state.settings.recipeBandTopEdge): see
+     renderRecipePages/continuationPageHtml/renderTwoOnPage for where
+     .band-top-edge is added — the whole band/slot for a full page or a
+     continuation page, or just the TOP half-slot of a half-page pair (the
+     bottom one is deliberately untouched either way). The name itself must
+     stay >=6mm from the TRIM line (not the physical bled edge) — fixed
+     9mm padding-top (3mm bleed strip the band now sits in, + the 6mm
+     clearance itself) measured from the band's own new, bled top edge
+     achieves that directly, and switching from centering to flex-start
+     means any extra height the chosen Banner height / a long wrapped name
+     needs is added BELOW the text (the banner "grows downward"), never by
+     eating into that 6mm. The ::before strip only needs to fill the 3mm
+     gap vertically — the rules just above already widened its parent to
+     the full bled width, so no horizontal values are needed here too. */
+  #bookPages .sheet:not(.book-frontcover) .band-top-edge .recipe-band,
+  #bookPages .sheet:not(.book-frontcover) .band-top-edge .half-band{
+    position:relative; align-items:flex-start; padding-top:9mm;
+  }
+  #bookPages .sheet:not(.book-frontcover) .band-top-edge .recipe-band::before,
+  #bookPages .sheet:not(.book-frontcover) .band-top-edge .half-band::before{
+    content:''; position:absolute; left:0; right:0; top:-3mm; height:3mm; background:inherit;
+  }
+
+  /* Divider pages: the photo (position:absolute;inset:0 within .pg-divider,
+     which is otherwise exactly the trim box) and the no-photo flat-colour
+     background (the page's own box) both already run edge-to-edge by
+     design — same "extend 3mm further" treatment, all 4 sides, always. */
+  #bookPages .sheet:not(.book-frontcover) .pg-divider .div-img{
+    /* .div-img is a replaced element (an <img>, not a plain box) — auto
+       width/height with all 4 insets set resolves to the IMAGE's own
+       intrinsic size for a replaced element, not to the inset box (caught
+       by testing this against a real <img>, not just inspecting the CSS).
+       Explicit calc() avoids that ambiguity entirely: left/top move the
+       image 3mm into the bleed, width/height add 6mm to its ORIGINAL
+       100%-of-.pg-divider basis — object-fit:cover (already set) does the
+       rest, exactly as it already does for the un-bled 100%/100% case. */
+    left:-3mm; top:-3mm; right:auto; bottom:auto;
+    width:calc(100% + 6mm); height:calc(100% + 6mm);
+  }
+  #bookPages .sheet:not(.book-frontcover) .pg-divider.pg-divider-flat{
+    margin:-3mm; width:calc(100% + 6mm); height:calc(100% + 6mm);
+  }
+
+  /* Contents page photo strip: full page height, flush to whichever outer
+     edge isn't shared with the text column (the text column's own inner
+     edge, next to the spine, never bleeds). */
+  #bookPages .sheet:not(.book-frontcover) .pg-contents:not(.strip-left){ margin-right:-3mm; }
+  #bookPages .sheet:not(.book-frontcover) .pg-contents.strip-left{ margin-left:-3mm; }
+  #bookPages .sheet:not(.book-frontcover) .pg-contents .contents-strip{
+    margin-top:-3mm; margin-bottom:-3mm; height:calc(100% + 6mm);
+    width:calc(var(--strip-w, 68mm) + 3mm);
+  }
 }
 </style>
 <script src="ft-supabase.js"></script>
@@ -3772,6 +3916,7 @@ function freshState(){
       labelServes:'Serves', labelWithLove:'with love', labelContinues:'continues',
       startPageNumber:1, showDividerPageNumbers:false,
       recipeBandHeight:30,
+      recipeBandTopEdge:false,
       contentsStripImages:[], // {image, position} per Contents page, in order — see contentsStripForPage()
       contentsStripOpacity:100,
       colorScheme:"sage",
@@ -4134,7 +4279,11 @@ function clampLook(look){
     if(out.size!=='smaller' && out.size!=='larger') out.size = 'smaller';
   } else { // left/right
     if(out.size!=='smaller' && out.size!=='larger') out.size = 'smaller';
-    if(out.shape!=='portrait' && out.shape!=='square') out.shape = 'portrait';
+    // Round, 30 Dec ("full-height photo strip"): a third Shape, alongside
+    // Portrait/Square — only ever reachable by her own choice in the
+    // options panel (autoCandidatesLandscape/PortraitSquare never produce
+    // it — see their own comments), never defaulted or migrated to.
+    if(out.shape!=='portrait' && out.shape!=='square' && out.shape!=='strip') out.shape = 'portrait';
   }
   if(out.text!=='above' && out.text!=='beside') out.text = 'beside';
   if(out.text==='beside' && !lookBesideAllowsPhoto(out.photo)) out.photo = 'top';
@@ -4298,12 +4447,40 @@ const LOOK_TEXT_WIDTH_MM = 182;
 // lookTopBottomDims/lookPhotoFrameMm), so nothing else needed to change.
 const LOOK_TOPBOTTOM_WIDTH_PCT = {smaller:0.5, larger:1};
 const LOOK_SIDE_WIDTH_FRACTION = {smaller:1/3, larger:1/2};
+// Round, 30 Dec ("bring back the full-height photo strip" — the old F3
+// "Tall photo column", retired in stage 2's F3→Left/Larger/Portrait
+// migration): her own spec gives the strip a DIFFERENT width fraction than
+// the ordinary Portrait/Square side shapes (⅓ is the same, but Larger is
+// ~40% here, not ½) — a separate table rather than overloading
+// LOOK_SIDE_WIDTH_FRACTION, since the two shapes' Larger sizes genuinely
+// differ.
+const LOOK_STRIP_WIDTH_FRACTION = {smaller:1/3, larger:0.4};
 function lookTopBottomDims(size){
   const w = LOOK_TEXT_WIDTH_MM * (LOOK_TOPBOTTOM_WIDTH_PCT[size] || LOOK_TOPBOTTOM_WIDTH_PCT.smaller);
   const h = w * 2/3;
   return {w: Math.round(w*10)/10, h: Math.round(h*10)/10};
 }
+// Round, 30 Dec: unlike Portrait/Square (a fixed aspect ratio), the strip's
+// height isn't aspect-driven at all — it's simply "whatever's left on the
+// page", from just below the banner to the bottom margin, which depends on
+// her own Banner height setting (recipeBandHeight, 18-42mm — see that same
+// round's own item 1) rather than being a fixed constant the way the old,
+// pre-Banner-height F3 column was. The real stretching happens in CSS
+// (.rc-tall-row/.rc-photo-tall, align-self:stretch + height:100%) — this
+// mm figure only feeds the dpi check (lookPhotoDpiOk), which needs a real
+// number, so it's computed fresh here from the same page geometry
+// .recipe-content/.pg-recipe-standard's own CSS already uses (page height
+// 297mm, minus .pg-recipe-standard's own 20mm bottom padding, minus
+// .recipe-content's own 9mm top padding, minus the current banner height).
+function lookStripHeightMm(){
+  const bandH = state.settings.recipeBandHeight!=null ? state.settings.recipeBandHeight : 30;
+  return Math.round((297 - 20 - 9 - bandH) * 10) / 10;
+}
 function lookSideDims(shape, size){
+  if(shape==='strip'){
+    const w = LOOK_TEXT_WIDTH_MM * (LOOK_STRIP_WIDTH_FRACTION[size] || LOOK_STRIP_WIDTH_FRACTION.smaller);
+    return {w: Math.round(w*10)/10, h: lookStripHeightMm()};
+  }
   const w = LOOK_TEXT_WIDTH_MM * (LOOK_SIDE_WIDTH_FRACTION[size] || LOOK_SIDE_WIDTH_FRACTION.smaller);
   const h = shape==='square' ? w : w * 5/4; // portrait 4:5 width:height
   return {w: Math.round(w*10)/10, h: Math.round(h*10)/10};
@@ -4354,6 +4531,27 @@ function lookContentHtml(r, look, scale){
     const rowsHtml = recipeBesideSectionsHtml(r, {scale});
     return look.photo==='bottom' ? (rowsHtml + imgTag) : (imgTag + rowsHtml);
   }
+  if((look.photo==='left' || look.photo==='right') && look.shape==='strip'){
+    // Round, 30 Dec ("bring back the full-height photo strip"): a genuine
+    // two-column row, not a float — the text column (ingredients/method,
+    // printed exactly as recipeAboveSectionsHtml always prints them) must
+    // NEVER wrap under the photo the way the ordinary side-photo look does;
+    // it runs in its own fixed-width column for as long as the content
+    // lasts, overflowing onto a continuation page completely normally (via
+    // the same data-flow-list/data-flow-unit mechanism every other look
+    // already uses) if it's taller than the strip itself. Reuses the old,
+    // still-present-but-unused F3 "Tall photo column" CSS (.rc-tall-row/
+    // .rc-photo-tall/.rc-tall-text) rather than inventing new classes —
+    // .rc-photo-tall's own width:70mm is overridden here by the real
+    // computed frame width (see lookSideDims); height:100% (also inline,
+    // winning over the class's plain align-self:stretch) is what actually
+    // makes the strip run all the way to the bottom margin regardless of
+    // how little text there is, by stretching to match .rc-tall-row's own
+    // height:100% of .recipe-content (see lookStripHeightMm's own comment
+    // for why a real mm number is ALSO computed, for the dpi check only).
+    const stripImgTag = frame ? recipePhotoFrameHtml('rc-photo-tall', r, {imgW:frame.w, imgH:frame.h}, 'height:100%;') : '';
+    return `<div class="rc-tall-row${look.photo==='right' ? ' flip' : ''}">${stripImgTag}<div class="rc-tall-text">${recipeAboveSectionsHtml(r, cols)}</div></div>`;
+  }
   if(look.photo==='left' || look.photo==='right'){
     // Round, 30 Dec ("side photo: method wraps around it, magazine-style"):
     // the photo now floats beside the flow of content instead of sharing a
@@ -4401,11 +4599,26 @@ function lookContentHtml(r, look, scale){
 const _lookHalfFitCache = new Map();
 function lookHalfFitCacheKey(r, look){
   const s = state.settings;
+  // Round, 30 Dec (v46 retest, item 4): recipeBandHeight/recipeBandTopEdge
+  // added to every one of these 3 signature functions — a taller banner
+  // genuinely leaves less room for .recipe-content (it's a flex sibling
+  // taking a bigger share of the fixed page height), so it genuinely
+  // changes whether a look fits; without this, a look measured once before
+  // she touched the Banner height slider (or right at page load, at
+  // whatever the default/saved height was) stayed cached at that answer
+  // forever, Auto included, even after she changed the setting — exactly
+  // the reported bug (Auto confidently keeping its 30mm-measured choice at
+  // 42mm, overflowing a page it was never actually checked against).
   return JSON.stringify([look, r.ingredients, r.method, r.message, r.contributor, r.serves,
-    !!r.recipeImage, !!r.guestImage, r.labelIngredients, r.labelMethod, r.labelServes, r.labelWithLove, s.fonts, s.sizes]);
+    !!r.recipeImage, !!r.guestImage, r.labelIngredients, r.labelMethod, r.labelServes, r.labelWithLove, s.fonts, s.sizes, s.recipeBandHeight, s.recipeBandTopEdge]);
 }
 function recipeLookFitsHalfPage(r, look){
   if(!r || !document.body) return false;
+  // Round, 30 Dec ("full-height photo strip"): a strip always makes the
+  // recipe at least a full page, by her own explicit rule — never measured
+  // against the half-page shell at all (which has no "down to the bottom
+  // margin" of its own for the strip to run to in the first place).
+  if(look && look.shape==='strip') return false;
   const sig = lookHalfFitCacheKey(r, look);
   let perRecipe = _lookHalfFitCache.get(r.id);
   if(perRecipe && perRecipe.has(sig)) return perRecipe.get(sig);
@@ -4445,8 +4658,9 @@ function lookShrinkStyle(shrink){
 const _lookContinuationCache = new Map();
 function lookContinuationCacheKey(r, look, shrink){
   const s = state.settings;
+  // See lookHalfFitCacheKey's own comment (same round, same reason).
   return JSON.stringify([look, shrink, r.ingredients, r.method, r.message, r.contributor, r.serves,
-    !!r.recipeImage, !!r.guestImage, r.labelIngredients, r.labelMethod, r.labelServes, r.labelWithLove, s.fonts, s.sizes]);
+    !!r.recipeImage, !!r.guestImage, r.labelIngredients, r.labelMethod, r.labelServes, r.labelWithLove, s.fonts, s.sizes, s.recipeBandHeight, s.recipeBandTopEdge]);
 }
 function recipeLookContinuationCount(r, look, shrink){
   const sig = lookContinuationCacheKey(r, look, shrink);
@@ -4488,9 +4702,10 @@ function recipeLookFitsOnePage(r, look){
 const _pageArrangementCache = new Map();
 function recipePageArrangementSig(r, look){
   const s = state.settings;
+  // See lookHalfFitCacheKey's own comment (same round, same reason).
   return JSON.stringify([look, r.ingredients, r.method, r.message, r.contributor, r.serves,
     !!r.recipeImage, !!r.guestImage, r.labelIngredients, r.labelMethod, r.labelServes, r.labelWithLove,
-    r.labelContinues, s.fonts, s.sizes]);
+    r.labelContinues, s.fonts, s.sizes, s.recipeBandHeight, s.recipeBandTopEdge]);
 }
 function recipePageArrangement(r){
   if(!r) return {scale:'full', pages:1, shrink:1, tooLong:false};
@@ -4522,7 +4737,12 @@ function lookShortLabel(r){
   if(r.layout==='S4') return 'Handwritten original';
   const look = effLook(r);
   const arrangement = recipePageArrangement(r);
-  const photoLabel = {none:'No photo', top:'Photo on top', bottom:'Photo at bottom', left:'Photo left', right:'Photo right'}[look.photo] || 'No photo';
+  // Round, 30 Dec ("full-height photo strip"): a strip is still photo:'left'/
+  // 'right', just a different Shape — named distinctly here ("Photo strip
+  // left"/"right") so it reads as its own look, not an ordinary side photo.
+  const photoLabel = look.shape==='strip'
+    ? (look.photo==='right' ? 'Photo strip right' : 'Photo strip left')
+    : ({none:'No photo', top:'Photo on top', bottom:'Photo at bottom', left:'Photo left', right:'Photo right'}[look.photo] || 'No photo');
   const textLabel = look.text==='beside' ? 'sidebar' : 'above';
   const scaleLabel = arrangement.scale==='half' ? 'half page' : (arrangement.pages===2 ? '2 pages' : 'full page');
   return `${photoLabel} · ${textLabel} · ${scaleLabel}`;
@@ -8465,7 +8685,34 @@ const SAMPLE_RECIPE = {
   contributor:'Margot',
   guestImage:null,
   recipeImage:ASSET_BASE+'sample-recipe-photo.jpg',
-  layout:'F2'
+  layout:'F2',
+  look:{photo:'left', size:'smaller', shape:'portrait', text:'above', cols:1}
+};
+// Round, 30 Dec (point 7, Mash's own re-test): a short recipe with a side
+// photo now often fits a half page on its own (the whole point of the
+// wrap feature) — the Recipe-pages Design preview used to render
+// SAMPLE_RECIPE alone via renderRecipePages, which quietly falls through
+// to the real half-page-pairing renderer the moment a recipe fits half a
+// page, showing the SAME "No other recipe in this chapter…"/"+ Add a
+// photo collage" editing invitations a bride would see for a genuinely
+// lone half-page recipe — correct in the real app, but a broken-looking
+// half-empty sample on a settings page where nothing is actually missing.
+// Fixed by always pairing SAMPLE_RECIPE with this second short sample
+// (photo on the opposite side, so both look directions are visible at
+// once) via renderTwoOnPage directly, which doubles as the best possible
+// demonstration of the half-page Banner height behaviour (point 1) too.
+const SAMPLE_RECIPE_2 = {
+  id:'__sample2__',
+  name: 'Lemon & Herb Orzo',
+  ingredients:['250g orzo pasta','2 Tbsp olive oil','1 lemon, zest and juice','¼ cup parsley, chopped','¼ cup parmesan, grated'],
+  method:['Cook the orzo according to packet instructions, then drain.','Toss through the oil, lemon zest and juice while still warm.','Stir in the parsley and parmesan just before serving.'],
+  serves:'SERVES 4',
+  message: 'Great alongside the salad, or on its own with grilled chicken.',
+  contributor:'Mash',
+  guestImage:null,
+  recipeImage:ASSET_BASE+'sample-recipe-photo.jpg',
+  layout:'F2',
+  look:{photo:'right', size:'smaller', shape:'portrait', text:'above', cols:1}
 };
 
 /* mini-preview scaffolding: wraps a page's inner html at true size (210x297mm)
@@ -8731,7 +8978,12 @@ function refreshDesignPreviews(){
   const cont = document.getElementById('contentsMiniPreview');
   if(cont) cont.innerHTML = miniPreviewWrap(contentsPageHtml(c, SAMPLE_TOC_CHUNK, true, contentsStripForPage(0), false, {preview:true}), c);
   const rec = document.getElementById('recipeMiniPreview');
-  if(rec) rec.innerHTML = miniPreviewWrapRaw(renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'F6', 1, c, bandText), c);
+  // Round, 30 Dec (point 7): always the half-page pairing (see
+  // SAMPLE_RECIPE_2's own comment) — never renderRecipePages directly,
+  // which would fall through to a genuinely lone half-page (editing
+  // invitations and all) the moment this sample recipe is short enough to
+  // fit on its own, exactly the broken-looking case this fixes.
+  if(rec) rec.innerHTML = miniPreviewWrapRaw(renderTwoOnPage(SAMPLE_RECIPE, SAMPLE_RECIPE_2, 1, c, bandText), c);
   const div = document.getElementById('dividerMiniPreview');
   if(div) div.innerHTML = miniPreviewWrap(dividerPageHtml(c, ROLE_PREVIEW_TEXT.categoryDivider, {image: SAMPLE_DIVIDER_IMAGE}), c);
   positionCover1NameSub();
@@ -10323,6 +10575,18 @@ function renderDesign(body, actions){
           <div class="field"><label>Sign-off phrase</label><input type="text" id="fLabelWithLove" value="${escapeHtml(s.labelWithLove||'with love')}">
             <span class="note" data-withlove-hint style="display:block; max-width:none;">Shown before the contributor's name, e.g. '${escapeHtml(s.labelWithLove||'with love')}, Grandma Jo'. Any recipe can use its own phrase or language instead. Set that in the Recipes tab.</span>
           </div>
+          <div class="banner-height-row" style="margin-top:16px;">
+            <div class="field">
+              <label>Banner height <span class="note" id="fBannerHeightLabel">${Math.round(s.recipeBandHeight!=null?s.recipeBandHeight:30)}mm</span></label>
+              <input type="range" id="fBannerHeight" min="18" max="42" step="1" value="${s.recipeBandHeight!=null?s.recipeBandHeight:30}">
+              <div class="row" style="justify-content:space-between;"><span class="note">Slim</span><span class="note">Tall</span></div>
+            </div>
+            <span class="note banner-height-hint">The coloured band behind the recipe name, on every full recipe page. Half-page recipes use a slimmer version automatically (about three-quarters of this), and a long or two-line name is never cut off however short you set it.</span>
+          </div>
+          <div class="field" style="margin-top:14px;">
+            <label><input type="checkbox" id="fBandTopEdge" ${state.settings.recipeBandTopEdge?'checked':''}> Banner at the top edge of the page</label>
+            <span class="note" style="display:block; max-width:none;">The banner runs all the way to the top of the page, with no white strip above it — only matters in the printed PDF (needs the 3mm bleed added for the inside pages); nothing changes in this on-screen preview. The bottom recipe of a half-page pair keeps its banner where it is either way.</span>
+          </div>
         </div>
       </div>
     </div>
@@ -10415,6 +10679,21 @@ function renderDesign(body, actions){
     s.labelWithLove=e.target.value;
     document.querySelectorAll('[data-withlove-hint]').forEach(el=>{ el.textContent = `Shown before the contributor's name, e.g. '${e.target.value||'with love'}, Grandma Jo'. Any recipe can use its own phrase or language instead. Set that in the Recipes tab.`; });
     refreshDesignPreviews();
+  });
+  // Round, 30 Dec ("Banner height"): live preview while sliding, same
+  // pattern as every other Design slider — refreshDesignPreviews() re-renders
+  // #recipeMiniPreview via renderRecipePages, which reads recipeBandHeight
+  // fresh every time, so the sample banner resizes immediately.
+  document.getElementById('fBannerHeight') && (document.getElementById('fBannerHeight').oninput = e=>{
+    s.recipeBandHeight = +e.target.value;
+    const lbl = document.getElementById('fBannerHeightLabel'); if(lbl) lbl.textContent = e.target.value+'mm';
+    refreshDesignPreviews();
+  });
+  // Round, 30 Dec ("Banner at the top edge"): no live-preview effect on
+  // screen by design (see its own hint text) — just persists the setting
+  // for the next PDF export.
+  document.getElementById('fBandTopEdge') && (document.getElementById('fBandTopEdge').onchange = e=>{
+    s.recipeBandTopEdge = e.target.checked;
   });
 
   // Text size (Fonts step): Standard / Larger — scales body text only, see
@@ -11465,7 +11744,19 @@ function categorySelectOptionsHtml(selectedCategory){
   return html;
 }
 
-function openRecipeDrawer(id){
+// Round, 30 Dec (point 5, "back to the same recipe after editing"): opts.returnTo
+// is 'preview' or 'export' when the drawer was opened from that tab's own
+// recipe-click (rather than the Recipes tab itself, the default/untouched
+// path) — the two call sites that pass it also stop forcing
+// activeStep='recipes' beforehand, so the tab underneath is simply left
+// alone and is still there, correctly, the moment the drawer closes. The
+// only extra step needed is for 'preview': the recipe may have moved to a
+// different page since it got longer/shorter, so re-find and scroll/flash
+// its current page the same way jumpToFolio already does for the toolbar's
+// own "Jump to" control — see jumpToRecipeInPreview() below, and
+// finishDrawer() which every Save/Cancel/Discard path now funnels through.
+function openRecipeDrawer(id, opts){
+  const returnTo = (opts && opts.returnTo) || null;
   editingRecipeId = id;
   const isNew = !id;
   const r = isNew ? {
@@ -11594,6 +11885,7 @@ function openRecipeDrawer(id){
                     <div class="choice-btns" id="dLookShapeGroup">
                       <button type="button" class="choice-btn" data-shape="portrait">&#9646; Portrait</button>
                       <button type="button" class="choice-btn" data-shape="square">&#9632; Square</button>
+                      <button type="button" class="choice-btn" data-shape="strip">&#9647; Full-height strip</button>
                     </div>
                   </div>
 
@@ -11739,6 +12031,21 @@ function openRecipeDrawer(id){
     window.removeEventListener('beforeunload', drawerBeforeUnload);
   };
 
+  // The shared "actually finished with this recipe" step for every path
+  // that saves or discards (Save, the unsaved-changes dialog's own Save/
+  // Don't save, Delete) — closes the drawer, re-renders whichever tab was
+  // already active underneath (untouched all along when returnTo is set),
+  // then for 'preview' specifically, re-finds and scrolls/flashes the
+  // recipe's page once the next render has actually flowed the pages (see
+  // jumpToRecipeInPreview()'s own comment on the double rAF).
+  function finishDrawer(){
+    close();
+    render();
+    if(returnTo==='preview'){
+      requestAnimationFrame(()=>requestAnimationFrame(()=>jumpToRecipeInPreview(r.id)));
+    }
+  }
+
   // Shared by the main "Save recipe" button and the unsaved-changes dialog's
   // own "Save" option, so both go through identical validation/field-writing.
   // Returns false (and leaves everything open) if the Serves field is still
@@ -11823,9 +12130,9 @@ function openRecipeDrawer(id){
     document.addEventListener('keydown', onDialogKeydown);
     host.onclick = e=>{ if(e.target===host) dismiss(); };
     document.getElementById('duKeep').onclick = dismiss;
-    document.getElementById('duDiscard').onclick = ()=>{ dismiss(); close(); render(); };
+    document.getElementById('duDiscard').onclick = ()=>{ dismiss(); finishDrawer(); };
     document.getElementById('duSave').onclick = ()=>{
-      if(doSaveRecipe()){ dismiss(); close(); render(); }
+      if(doSaveRecipe()){ dismiss(); finishDrawer(); }
     };
   }
 
@@ -12435,7 +12742,7 @@ function openRecipeDrawer(id){
   }
 
   document.getElementById('dSave').onclick = ()=>{
-    if(doSaveRecipe()){ close(); render(); }
+    if(doSaveRecipe()){ finishDrawer(); }
   };
 
   // Round, 24 Dec ("put a short recipe in an empty half page", item 1):
@@ -12634,16 +12941,38 @@ function pageWrap(inner, extraClass, folio, flagText){
 // (every .sheet already carries its own folio in data-folio) and gives it a
 // brief highlight flash so a jump to a page already mostly on-screen is
 // still obviously "the one" rather than an invisible no-op scroll.
-function jumpToFolio(folio){
-  folio = String(folio||'').trim();
-  if(!folio) return;
-  const target = document.querySelector(`#bookPages .sheet[data-folio="${CSS.escape(folio)}"]`);
+// Shared by jumpToFolio (the Preview toolbar's own "Jump to") and
+// jumpToRecipeInPreview (point 5, below) — scrolls a page's .sheet into
+// view and briefly flashes it so she can see where she landed.
+function scrollToPageAndFlash(target){
   if(!target) return;
   target.scrollIntoView({behavior:'smooth', block:'start'});
   target.classList.remove('jump-flash');
   void target.offsetWidth; // restart the animation if it's already mid-flash
   target.classList.add('jump-flash');
   setTimeout(()=>target.classList.remove('jump-flash'), 1200);
+}
+function jumpToFolio(folio){
+  folio = String(folio||'').trim();
+  if(!folio) return;
+  scrollToPageAndFlash(document.querySelector(`#bookPages .sheet[data-folio="${CSS.escape(folio)}"]`));
+}
+// Round, 30 Dec (point 5, "back to the same recipe after editing"): finds
+// wherever this recipe NOW starts (it may have moved to a different page
+// since it got longer/shorter in the drawer) and scrolls/flashes it, the
+// same way jumpToFolio does for a page number. The first page of a recipe
+// always carries data-recipe-page1 (full page) or is a .half-slot (half
+// page) — a continuation page repeats the same data-recipe-id without
+// data-recipe-page1, so this always lands on the recipe's own start, not a
+// later overflow page. Called after render() has rebuilt #bookPages, and
+// wrapped by its own caller (finishDrawer) in a double rAF so it runs after
+// that render's own flowRecipePagesIn/flagOverflows pass has finished too —
+// querying immediately after render() would still catch the pre-flow DOM.
+function jumpToRecipeInPreview(id){
+  if(activeStep!=='preview' || !id) return;
+  const sel = `#bookPages [data-recipe-id="${CSS.escape(String(id))}"][data-recipe-page1], #bookPages .half-slot[data-recipe-id="${CSS.escape(String(id))}"]`;
+  const el = document.querySelector(sel);
+  scrollToPageAndFlash(el ? el.closest('.sheet') : null);
 }
 
 // A full-page photo-collage editor — unrelated to any single recipe's own
@@ -13377,9 +13706,10 @@ function renderPreview(body, actions){
     if(!target) return;
     const id = target.dataset.recipeId;
     if(!state.recipes.some(r=>r.id===id)) return;
-    activeStep = 'recipes';
-    render();
-    openRecipeDrawer(id);
+    // Round, 30 Dec (point 5): stay on Preview underneath — the drawer is
+    // its own full overlay either way — so closing it (Cancel/Save/Done)
+    // lands back here, not on the Recipes tab. See finishDrawer()'s comment.
+    openRecipeDrawer(id, {returnTo:'preview'});
   });
 
   injectPreviewInsertAddLinks(book);
@@ -13481,7 +13811,14 @@ function buildAllPagesHtml(book, c, bandText){
   const s = state.settings;
 
   // cover
-  out += pageWrap(coverPageHtml(c), '', '', '');
+  // Round, 30 Dec (bleed): "book-frontcover" marks this one sheet so the new
+  // inside-pages bleed CSS (#bookPages .sheet:not(.book-frontcover), see the
+  // print-media block) skips it — this is a plain reference copy of the
+  // front cover for reading the book start-to-finish in Preview/the main
+  // export; the actual print-ready cover artwork (with its own bleed
+  // setting) is the separate flat spread file (buildCoverSpreadHtml),
+  // unaffected either way.
+  out += pageWrap(coverPageHtml(c), 'book-frontcover', '', '');
 
   // contents (built after we know folios)
   const tocPages = paginateTOC(book.tocEntries);
@@ -13553,6 +13890,10 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios
   const rbHeight = state.settings.recipeBandHeight!=null ? state.settings.recipeBandHeight : 30;
   const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText}; --rb-height:${rbHeight}mm;`;
   const bandScriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' class="script-face"' : '';
+  // Round, 30 Dec ("Banner at the top edge"): see the print-media CSS for
+  // .band-top-edge .recipe-band/.half-band — only matters once bleed is
+  // involved (export), invisible on screen either way.
+  const topEdgeCls = state.settings.recipeBandTopEdge ? ' band-top-edge' : '';
   // Round, 23 Dec (v31 fixes, item 1): a 2-column ingredients list can't be
   // safely split line-by-line the way a single-column list can. CSS
   // multi-column layout balances items into two columns, which puts a
@@ -13632,7 +13973,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios
   const isSidebarLayout = !isHandwritten && effLook(r).text==='beside'
     && sections.length===1 && !sections[0].heading;
   function continuationPageHtml(folio, seq){
-    const bandHtml = `<div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)} <span class="cont-tag" data-continued-label>(${labelContinues})</span></h2></div></div>`;
+    const bandHtml = `<div class="band-slot${topEdgeCls}"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)} <span class="cont-tag" data-continued-label>(${labelContinues})</span></h2></div></div>`;
     const innerHtml = isSidebarLayout ? `
       <div class="recipe-content">
         <div class="rc-split ing-sidebar cont-split" data-p2-split>
@@ -13685,11 +14026,24 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios
     // never reaches past its own containing block to influence a later
     // sibling. Every other look keeps the quote box exactly where it's
     // always been.
-    const sideFlowAbove = (look.photo==='left' || look.photo==='right') && look.text==='above';
+    // Round, 30 Dec ("full-height photo strip"): excluded here deliberately
+    // — a strip is a plain two-column flex ROW (see .rc-tall-row), not a
+    // float, so a sibling after it needs no special treatment at all; it
+    // just renders below the row at full width, the same as every
+    // non-side-float look always has. Keeping the quote box as an ordinary
+    // external sibling also means .recipe-content (and so the strip, which
+    // stretches to its own 100%) correctly stops short of it rather than
+    // the two overlapping.
+    const sideFlowAbove = (look.photo==='left' || look.photo==='right') && look.text==='above' && look.shape!=='strip';
+    // Round, 30 Dec (v46 retest, item 2): rc-side-flow-left gets its own,
+    // very different method-number treatment than rc-side-flow (Right) —
+    // see the big comment on .rc-side-flow-left's own CSS for why a Left
+    // photo can't use the same hanging-indent technique at all.
+    const sideFlowCls = sideFlowAbove ? (look.photo==='left' ? ' rc-side-flow-left' : ' rc-side-flow') : '';
     const p1 = pageWrap(`
       <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars} ${shrinkStyle}">
-        <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
-        <div class="recipe-content${sideFlowAbove?' rc-side-flow':''}">
+        <div class="band-slot${topEdgeCls}"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+        <div class="recipe-content${sideFlowCls}">
           ${lookContentHtml(r, look, 'full')}
           ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
           ${sideFlowAbove ? quoteBox : ''}
@@ -13735,7 +14089,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios
         ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}`;
   const recipePage = pageWrap(`
     <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars}">
-      <div class="band-slot"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
+      <div class="band-slot${topEdgeCls}"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
       <div class="recipe-content">${recipeContentInner}</div>
       ${quoteBox}
       ${continuesFooterHtml}
@@ -13764,9 +14118,20 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios
 // same template as each other, so a "Small photo" half can share a page
 // with a "Text only" half just fine.
 function renderTwoOnPage(top, bottom, startFolio, c, bandText){
-  const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText};`;
+  // Round, 30 Dec ("Banner height"): half-page bands get 75% of the chosen
+  // full-page Banner height automatically (see .half-band's own comment) —
+  // the min-height floor in CSS (not this number) is what actually keeps a
+  // long/wrapped name from ever being cut off.
+  const rbHeight = state.settings.recipeBandHeight!=null ? state.settings.recipeBandHeight : 30;
+  const rbHeightHalf = +(rbHeight*0.75).toFixed(2);
+  const styleVars = `--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-text:${c.text}; --b-bg:#fff; --b-band-text:${bandText}; --rb-height-half:${rbHeightHalf}mm;`;
   const scriptClass = isScriptFont(state.settings.fonts.recipeNames) ? ' script-face' : '';
-  const halfSlot = (r)=>{
+  // Round, 30 Dec ("Banner at the top edge"): only the TOP recipe of a
+  // half-page pair can ever sit at the page's own top trim edge — the
+  // bottom one is always in the middle of the page, so it's deliberately
+  // left out of isTop's class regardless of the setting.
+  const topEdgeOn = !!state.settings.recipeBandTopEdge;
+  const halfSlot = (r, isTop)=>{
     // Round, 20 Dec (Tableau Claude's v24 follow-up, item 3): a lone "two
     // short recipes" page's blank other half is exactly the half-page
     // memory-photo collage's reliable trigger — compileBook() has already
@@ -13810,16 +14175,17 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
     // this same .half-content box (no flex-grow-pinned-to-bottom trick at
     // half-page scale to begin with), so it already wraps correctly once
     // this class is here; nothing else needs to move for the half page.
-    const sideFlowAbove = (look.photo==='left' || look.photo==='right') && look.text==='above';
+    const sideFlowAbove = (look.photo==='left' || look.photo==='right') && look.text==='above' && look.shape!=='strip';
+    const sideFlowCls = sideFlowAbove ? (look.photo==='left' ? ' rc-side-flow-left' : ' rc-side-flow') : '';
 
-    return `<div class="half-slot" data-recipe-id="${r.id}">
+    return `<div class="half-slot${(isTop && topEdgeOn)?' band-top-edge':''}" data-recipe-id="${r.id}">
       <div class="half-band"><h3 class="${scriptClass.trim()}">${escapeHtml(r.name)}</h3></div>
-      <div class="half-content${sideFlowAbove?' rc-side-flow':''}">${bodyHtml}</div>
+      <div class="half-content${sideFlowCls}">${bodyHtml}</div>
     </div>`;
   };
   return pageWrap(`
     <div class="pg-recipe half-split-page" style="${styleVars}">
-      ${halfSlot(top)}
+      ${halfSlot(top, true)}
       ${halfSlot(bottom)}
       <div class="pg-num">${startFolio}</div>
     </div>`, '', startFolio, '');
@@ -13848,7 +14214,84 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
 // leftover simply stays in place, flagged by the existing generic "Content
 // overflows page" badge (flagOverflows) — the same honest fallback this
 // function always had, just now only reachable in a genuinely extreme case.
+//
+// Round, 30 Dec (point 4, Mash's own re-test of the side-photo-wrap
+// feature): an ingredients list is a CSS multi-column box even at one
+// column (columns:1 is set unconditionally — see .ing-list's own CSS), and
+// a box that must avoid a float is sized ONCE for its WHOLE height, not
+// per line (confirmed empirically, not just by reading the CSS: a 20-item
+// list next to a short photo stayed narrow for its entire height, even the
+// part well below the photo's own bottom edge, wasting the full page width
+// that should have been available there). Fixed here, once the real DOM
+// exists: split the list into two separate <ul>s — the first holding as
+// many LEADING items (original order preserved) as actually fit within the
+// photo's own height at the SAME column count, the second holding the
+// rest as an ordinary sibling placed right after it, with clear:both so it
+// reliably widens to the full page width once there (confirmed, this part
+// needs the explicit clear — simply starting the new element a couple mm
+// past the float's own bottom edge was NOT, on its own, reliably enough to
+// make it widen; see that element's own clear:both for the full story).
+// cloneNode(false) on the original list copies whichever flow-marking
+// sectionBlockHtml gave it (data-flow-unit for a multi-column list, which
+// this file already always moves to a continuation page as one atomic
+// block — see the comment on that; data-flow-list for a single column,
+// which flows line by line as usual) onto the new piece too, so an
+// otherwise-overflowing page still carries each piece across correctly.
+function splitIngredientsBesideSidePhoto(root){
+  Array.from(root.querySelectorAll('.rc-side-float')).forEach(photo=>{
+    const content = photo.closest('.recipe-content, .half-content');
+    if(!content) return;
+    const list = content.querySelector('.ing-list');
+    if(!list || list.dataset.sideFlowContinuation) return;
+    const items = Array.from(list.children).filter(li=>li.tagName==='LI' && !li.classList.contains('list-subheading'));
+    if(items.length < 2) return; // nothing meaningful to split
+    const photoRect = photo.getBoundingClientRect();
+    const listRect = list.getBoundingClientRect();
+    if(listRect.bottom <= photoRect.bottom + 1) return; // already fits entirely beside/within the photo — nothing to do
+    const availableHeight = photoRect.bottom - listRect.top;
+    // Off-screen probe, nested inside the real page (not document.body) so
+    // it inherits this book's actual font/size CSS variables rather than
+    // falling back to generic defaults — position:fixed escapes .sheet's
+    // own overflow:hidden regardless of nesting depth, so it never shows.
+    const holder = document.createElement('div');
+    holder.style.cssText = `position:fixed; left:-9999px; top:0; width:${listRect.width}px;`;
+    list.parentNode.appendChild(holder);
+    const probe = list.cloneNode(false);
+    holder.appendChild(probe);
+    function heightForCount(k){
+      probe.innerHTML = '';
+      for(let i=0;i<k;i++) probe.appendChild(items[i].cloneNode(true));
+      return probe.getBoundingClientRect().height;
+    }
+    let lo = 0, hi = items.length;
+    while(lo+1 < hi){
+      const mid = Math.ceil((lo+hi)/2);
+      if(heightForCount(mid) <= availableHeight + 0.5) lo = mid; else hi = mid;
+    }
+    holder.remove();
+    const k = lo;
+    if(k<=0 || k>=items.length) return; // whole list already fits, or none of it does — leave as-is either way
+    const cont = list.cloneNode(false);
+    cont.removeAttribute('data-p2-ing-list');
+    for(let i=k;i<items.length;i++) cont.appendChild(items[i]);
+    cont.dataset.sideFlowContinuation = '1';
+    // Starting this new list right where the narrow one ends is NOT enough
+    // by itself — measured directly (not just reasoned about): a sibling
+    // box that starts even a couple mm past the float's own bottom edge
+    // can still, unpredictably, stay narrow rather than widen, depending on
+    // exactly where column-balancing happened to land in the list before
+    // it. clear:both is the reliable, well-supported way to say "ignore any
+    // float still in effect, start fresh below it, full width" — it can
+    // leave a small gap if the narrow list ended a little short of the
+    // photo's own bottom, which reads fine (a cleared block starting with
+    // a bit of air above it is an ordinary, unremarkable look), rather than
+    // risk silently staying narrow.
+    cont.style.clear = 'both';
+    list.parentNode.insertBefore(cont, list.nextSibling);
+  });
+}
 function flowRecipePagesIn(root){
+  splitIngredientsBesideSidePhoto(root);
   // Never leave a heading — "Ingredients"/"Method" itself, a section's own
   // heading (round, 28 Dec — Sections: data-flow="section-h", see
   // recipeAboveSectionsHtml), or a group sub-heading like "Meatballs:" (a
@@ -14302,6 +14745,7 @@ I'm hoping to get a quote for printing a personal keepsake — ${bookTitle}, a f
 
 Book specs:
 - Trim size: A4 (210 × 297mm), portrait
+- ${isAfrikaansBook() ? 'Die binnebladsye word met 3 mm snyrand rondom verskaf.' : 'The inside pages are supplied with 3 mm bleed on all sides.'}
 - Interior: ${pageCount ? `${pageCount} pages, ` : ''}full colour throughout, ${paper}
 - Binding: ${binding}
 - Cover: ${coverFinish}
@@ -14467,8 +14911,8 @@ function renderExport(body, actions){
     <div class="card">
       <h3>Print to PDF</h3>
       <p class="hint">
-        Opens your browser's print dialog with every page laid out at true A4 size, ready for Print on Demand or any book printer.
-        In the dialog: set <b>Destination</b> to <i>Save as PDF</i>, <b>Paper size</b> to <i>A4</i>, <b>Margins</b> to <i>None</i>, and switch on <b>Background graphics</b> so the colour bands and photos print.
+        Opens your browser's print dialog with every inside page laid out at its true size — A4 trim plus 3mm bleed added on every side (216 × 303mm), so banners, photos and backgrounds that reach the edge print all the way to it with no risk of a white sliver if the printer's cut is a little off. (The front cover shown as the first page here is just a quick reference copy at plain A4 — build the actual print-ready cover file below, which has its own bleed setting.)
+        In the dialog: set <b>Destination</b> to <i>Save as PDF</i>, leave <b>Paper size</b> on its own default rather than forcing it to A4 (it should list/pick the 216 × 303mm size on its own), set <b>Margins</b> to <i>None</i>, and switch on <b>Background graphics</b> so the colour bands and photos print.
       </p>
       <button class="btn accent" id="btnPrint" ${(state.recipes.length && activeCoverHasPhoto() && !tooLongRecipes.length)?'':'disabled'}>${paywalled ? 'Unlock your print-ready book' : 'Print / Export PDF'}</button>
       ${(state.recipes.length && !activeCoverHasPhoto()) ? `<p class="hint" style="margin-top:8px; color:var(--danger);">Your cover is still showing a sample photo — add your own cover photo in the Design tab before exporting, or the printed book will show a blank cover.</p>` : ''}
@@ -14560,6 +15004,31 @@ function renderExport(body, actions){
     if(coverPageStyle) coverPageStyle.textContent = '';
     const coverPrintRoot = document.getElementById('coverPrintRoot');
     if(coverPrintRoot) coverPrintRoot.innerHTML = '';
+    // Round, 30 Dec ("Bleed for the inside pages"): same technique
+    // preparePrintCoverDom uses for the cover spread's own custom size — a
+    // dynamically injected @page size, here always trim+6mm (216mm x
+    // 303mm) for every inside page. The CSS itself (see the #bookPages
+    // print-media block) already excludes .book-frontcover, so this one
+    // @page size applies correctly to all of them. Reset on 'afterprint'
+    // below, same leak-prevention reasoning as the cover's own style tag.
+    let bookPageStyle = document.getElementById('bookPrintPageStyle');
+    if(!bookPageStyle){ bookPageStyle = document.createElement('style'); bookPageStyle.id = 'bookPrintPageStyle'; document.head.appendChild(bookPageStyle); }
+    bookPageStyle.textContent = `@media print{ @page{ size:216mm 303mm; margin:0; } }`;
+    // Round, 30 Dec (v46 retest, item 5 — her own decision): the plain A4
+    // front-cover reference page used to stay IN the book PDF at a
+    // different page size (216×303 for every other page, 210×297 for just
+    // this one) — a printer's inside-pages file needs one page size
+    // throughout, and this page risked being printed as page 1 of the book
+    // itself, when the real, print-ready cover is always the separate flat
+    // spread file. Simplest reliable fix: actually remove this one
+    // .sheet-wrap from the DOM before printing (not just size/hide it via
+    // CSS — a hidden-but-present first .sheet-wrap would still absorb the
+    // ":not(:first-child)" page-break rule meant for the real first page,
+    // risking a blank leading page), then rebuild it afterward with a
+    // plain render() — cheap, and Preview (still the active step) needs
+    // the cover back for her own "Preview still shows it" expectation.
+    const frontCoverWrap = document.querySelector('#bookPages .sheet.book-frontcover');
+    if(frontCoverWrap) frontCoverWrap.closest('.sheet-wrap').remove();
     setTimeout(()=>{ document.getElementById('bookPages').style.zoom=1; window.print(); }, 200);
   };
   document.getElementById('btnPrinterQuote').onclick = openPrinterQuoteBuilder;
@@ -14585,9 +15054,9 @@ function renderExport(body, actions){
       // me" links — "Use Auto" (the no-photo warning) keeps its original
       // one-click reset-to-Auto behaviour.
       if(a.dataset.fixAction==='open'){
-        activeStep = 'recipes';
-        render();
-        openRecipeDrawer(a.dataset.fixRecipe);
+        // Round, 30 Dec (point 5): stay on Export underneath, same reasoning
+        // as Preview's own recipe-click — see finishDrawer()'s comment.
+        openRecipeDrawer(a.dataset.fixRecipe, {returnTo:'export'});
         return;
       }
       const r = state.recipes.find(r=>r.id===a.dataset.fixRecipe);
@@ -14631,6 +15100,10 @@ function wireCoverSpreadCard(){
       // back to printing straight away in a browser without the Font
       // Loading API.
       const go = ()=>{
+        // Defensive, same reasoning in reverse: a leftover book @page size
+        // from an interrupted/failed book export shouldn't ever apply here.
+        const bookPageStyle = document.getElementById('bookPrintPageStyle');
+        if(bookPageStyle) bookPageStyle.textContent = '';
         preparePrintCoverDom(document.getElementById('fCoverGuides').checked);
         document.body.classList.add('printing-cover');
         // The actual text fit now happens on the 'beforeprint' event (see
@@ -14667,6 +15140,20 @@ window.addEventListener('afterprint', ()=>{
   if(coverPageStyle) coverPageStyle.textContent = '';
   const coverPrintRoot = document.getElementById('coverPrintRoot');
   if(coverPrintRoot) coverPrintRoot.innerHTML = '';
+  // Round, 30 Dec (bleed): same reasoning as the cover's own style tag just
+  // above — left behind, this @page override would silently apply to the
+  // NEXT print too (e.g. the cover spread's own, which sets its own size
+  // right after this fires anyway, but shouldn't have to depend on that).
+  const bookPageStyle = document.getElementById('bookPrintPageStyle');
+  if(bookPageStyle) bookPageStyle.textContent = '';
+  // Round, 30 Dec (item 5): btnPrint's own handler removes the front-cover
+  // reference page from #bookPages right before printing (see its own
+  // comment) — bring it back now that printing is done, so Preview (still
+  // the active step whenever this fires from the book's own Print button)
+  // looks exactly as it did before. A harmless no-op the one other time
+  // this listener fires (printing the cover spread, a different root
+  // entirely) since render() simply redraws whichever step is active.
+  if(activeStep==='preview') render();
 });
 
 /* ======================= DEMO DATA ======================= */
