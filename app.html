@@ -1211,6 +1211,9 @@
     .fp-mode{border:0; background:none; font:inherit; font-size:13.5px; font-weight:600; color:var(--ink); padding:7px 14px; border-radius:999px; cursor:pointer; white-space:nowrap;}
     .fp-mode:hover{background:var(--paper);}
     .fp-mode.on{background:var(--btn); color:#fff;}
+    .fp-mode-arrow{display:inline-flex; align-items:center; gap:6px; border:0; background:none; font:inherit; font-size:13px; font-weight:600; color:var(--sage-dark); padding:4px 12px 4px 4px; border-right:1px solid var(--line); border-radius:999px 0 0 999px; cursor:pointer; white-space:nowrap;}
+    .fp-mode-arrow .fp-arr{display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--sage-dark); color:#fff; font-size:20px; line-height:1; padding-bottom:2px;}
+    .fp-mode-arrow:hover .fp-arr{background:var(--btn-hover, var(--sage-dark)); }
     .fp-mode-help{color:var(--sage-dark); border-left:1px solid var(--line); border-radius:0 999px 999px 0;}
     .fp-mode-help::before{content:'?'; display:inline-block; width:17px; height:17px; line-height:17px; text-align:center; border-radius:50%; background:var(--sage-dark); color:#fff; font-size:11px; margin-right:6px;}
     #fpToggleRow{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
@@ -2362,7 +2365,7 @@
       </div>
 
       <div id="floorPlanBody" class="hidden">
-        <div id="fpToggleRow"><div class="fp-modes" id="fpModes" role="group" aria-label="Show on the left"><button type="button" class="fp-mode" data-fpm="guests">Guest list</button><button type="button" class="fp-mode" data-fpm="items">Tables &amp; room elements</button><button type="button" class="fp-mode" data-fpm="room">Room size &amp; arrangement</button><button type="button" class="fp-mode fp-mode-help" id="fpHowBtn">How to seat guests</button></div><button type="button" class="ghost-btn" id="fpPaletteToggle" aria-expanded="true"><span id="fpPaletteChev">&#9662;</span> <span id="fpPaletteToggleText">Hide menu</span></button><div class="fp-layouts" id="fpLayouts"></div><span class="fp-clash-note hidden" id="fpClashNote"></span><label class="fp-outside-tog hidden" id="fpOutsideTogWrap"><input type="checkbox" id="fpOutsideTog" checked> Show/Hide side rooms &amp; outside areas</label></div>
+        <div id="fpToggleRow"><div class="fp-modes" id="fpModes" role="group" aria-label="Show on the left"><button type="button" class="fp-mode-arrow" id="fpModeArrow" aria-label="Hide the panel on the left"><span class="fp-arr" aria-hidden="true">&lsaquo;</span><span class="fp-arr-t">Hide panel</span></button><button type="button" class="fp-mode" data-fpm="guests">Guest list</button><button type="button" class="fp-mode" data-fpm="items">Tables &amp; room elements</button><button type="button" class="fp-mode" data-fpm="room">Room size &amp; arrangement</button><button type="button" class="fp-mode fp-mode-help" id="fpHowBtn">How to seat guests</button></div><button type="button" class="ghost-btn" id="fpPaletteToggle" aria-expanded="true"><span id="fpPaletteChev">&#9662;</span> <span id="fpPaletteToggleText">Hide menu</span></button><div class="fp-layouts" id="fpLayouts"></div><span class="fp-clash-note hidden" id="fpClashNote"></span><label class="fp-outside-tog hidden" id="fpOutsideTogWrap"><input type="checkbox" id="fpOutsideTog" checked> Show/Hide side rooms &amp; outside areas</label></div>
         <div id="floorCanvasWrap">
           <div id="floorCanvas"></div>
         </div>
@@ -8622,7 +8625,7 @@ function fpShowTableBar(el, item){
 
 
 /* ---- floor plan tabs: what shows on the left (computers) ---- */
-let fpMode = null;
+let fpMode = null, fpLastMode = 'guests';
 try{ fpMode = localStorage.getItem('tableauFpMode'); if(!/^(guests|items|room|none)$/.test(fpMode || '')) fpMode = null; }catch(e){}
 function fpDefaultMode(){
   const placed = (state.floorPlan && state.floorPlan.items || []).some(i=> i.kind === 'table');
@@ -8634,6 +8637,11 @@ function fpSetMode(mode, save){
   ['guests','items','room'].forEach(m=> body.classList.toggle('fp-m-' + m, mode === m));
   layout.classList.toggle('fp-show-guests', mode === 'guests');
   document.querySelectorAll('#fpModes .fp-mode[data-fpm]').forEach(b=> b.classList.toggle('on', b.dataset.fpm === mode));
+  if(mode !== 'none') fpLastMode = mode;
+  const arrow = document.getElementById('fpModeArrow'), open = mode !== 'none';
+  arrow.querySelector('.fp-arr').innerHTML = open ? '&lsaquo;' : '&rsaquo;';
+  arrow.querySelector('.fp-arr-t').textContent = open ? 'Hide panel' : 'Show panel';
+  arrow.setAttribute('aria-label', open ? 'Hide the panel on the left' : 'Show the panel on the left');
   if(save){ try{ localStorage.setItem('tableauFpMode', mode); }catch(e){} }
   /* the plan's width changed: let it fit again */
   requestAnimationFrame(()=>{ if(!document.getElementById('floorPlanView').classList.contains('hidden')) renderFloorPlan(); });
@@ -8641,6 +8649,7 @@ function fpSetMode(mode, save){
 document.querySelectorAll('#fpModes .fp-mode[data-fpm]').forEach(b=> b.addEventListener('click', ()=>{
   fpSetMode(fpMode === b.dataset.fpm ? 'none' : b.dataset.fpm, true);   /* click the open tab again to hide it */
 }));
+document.getElementById('fpModeArrow').addEventListener('click', ()=> fpSetMode(fpMode && fpMode !== 'none' ? 'none' : fpLastMode, true));
 document.getElementById('fpHowBtn').addEventListener('click', ()=> document.getElementById('fpHowModal').classList.remove('hidden'));
 document.getElementById('fpHowClose').addEventListener('click', ()=> document.getElementById('fpHowModal').classList.add('hidden'));
 document.getElementById('fpHowModal').addEventListener('click', e=>{ if(e.target.id === 'fpHowModal') e.currentTarget.classList.add('hidden'); });
@@ -9041,13 +9050,13 @@ function fpAddSeatNames(el, item){
       const t = document.createElement('span'); t.textContent = fpInitials(g.name);
       if(rot) t.style.transform = 'rotate(' + (-rot) + 'deg)';
       dot.appendChild(t);
-      dot.title = g.name + ' – drag to move, double-click to send back to the list';
+      dot.setAttribute('aria-label', g.name);   /* no hover tooltip: the table's name card shows who sits there */
       dot.draggable = true;
       dot.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', JSON.stringify({guestId:g.id, from:'seat'})); dot.classList.add('dragging'); });
       dot.addEventListener('dragend', ()=> dot.classList.remove('dragging'));
       dot.addEventListener('dblclick', e=>{ e.stopPropagation(); pushUndo(); unseatGuest(g.id); fpAfterSeatChange(); toast(g.name + ' sent back to the guest list.'); });
     } else {
-      dot.title = 'Empty seat – drag a guest here';
+      dot.setAttribute('aria-label', 'Empty seat');
     }
     dot.addEventListener('mousedown', e=> e.stopPropagation());       // never moves the table
     dot.addEventListener('click', e=>{
@@ -9196,7 +9205,7 @@ function buildFloorItemEl(item){
       toast('Copy made \u2014 drag it where you want it.');
     });
   } else {
-    el.title = 'Click for table options. Drag to move. Drop guests on the seats.';
+    el.setAttribute('aria-label', 'Table: click for options, drag to move, drop guests on the seats');
     el.addEventListener('ctrltoggle', ()=>{
       if(el.classList.contains('show-ctrl')){
         document.querySelectorAll('#floorCanvas .floor-item.fp-table.show-ctrl').forEach(o=>{ if(o !== el) o.classList.remove('show-ctrl'); });
