@@ -516,6 +516,12 @@ a{color:inherit;}
 .weight-row .choice-btns button{font-family:'Montserrat',sans-serif; padding:6px 12px;}
 .choice-btns button{padding:7px 14px; border:1px solid var(--line); border-radius:5px; background:#fff; cursor:pointer; font-size:13px;}
 .choice-btns button.active{border-color:var(--sage-deep); background:var(--panel,#f3efe4); font-weight:600;}
+/* Round, 31 Dec ("show everything, never hide"): a look option is never
+   hidden any more, only greyed out, and only when nothing could make it
+   work at all (Photo position/Size/Shape with no recipe photo uploaded) —
+   a disabled real <button> both looks inert and genuinely can't fire its
+   click handler, so this is the one place "greyed" also means "inert". */
+.choice-btns button:disabled{opacity:.4; cursor:not-allowed; background:#f3f1ea;}
 
 /* Colours step: palette swatches beside a live sample page (point 1 of her
    spec) — the sample panel sits to the right on wide windows, below on
@@ -1406,11 +1412,11 @@ body.drawer-open .fab-save{display:none;}
   position:relative; overflow:hidden; border-radius:6px; border:1px solid var(--line);
   background:var(--panel); user-select:none; margin:0 auto;
 }
-.reposition-frame .reposition-bg{
-  position:absolute; inset:0; background-repeat:no-repeat; cursor:grab;
-  transform-origin:50% 50%;
+.reposition-frame .reposition-img{
+  position:absolute; cursor:grab; touch-action:none; max-width:none;
 }
-.reposition-frame .reposition-bg.dragging{cursor:grabbing;}
+.reposition-frame .reposition-img.no-drag{cursor:default;}
+.reposition-frame .reposition-img.dragging{cursor:grabbing;}
 .repos-zoom-row{display:flex; align-items:center; gap:10px; margin-top:12px; font-size:13px;}
 .repos-zoom-row input[type=range]{flex:1;}
 .repos-zoom-row span{font-variant-numeric:tabular-nums; width:44px; text-align:right; color:var(--muted);}
@@ -1418,6 +1424,7 @@ body.drawer-open .fab-save{display:none;}
   margin:10px 0 0; padding:8px 11px; font-size:12.5px; line-height:1.5;
   background:#fdf3e2; border:1px solid #e8cf9c; border-radius:5px; color:#7a5a12;
 }
+.repos-drag-hint{margin:8px 0 0; font-size:12.5px; color:var(--muted); font-style:italic;}
 .reposition-modal .row{margin-top:16px; justify-content:flex-end; gap:8px;}
 
 .reposition-btn{
@@ -2266,6 +2273,13 @@ body.drawer-open .fab-save{display:none;}
 .method-list li.list-subheading:before{content:none;}
 .method-list li.list-subheading:first-child{margin-top:0;}
 
+/* "Tip:"/"Wenk:"/"Note:"/"Nota:" lines (round, 31 Dec, v52 point 3) — a
+   guest's own aside, not a numbered step: same left indent as step text
+   (the base .method-list li rule already gives that), italic, no number,
+   a little extra space above to set it apart from the step before it. */
+.method-list li.method-note{font-style:italic; margin-top:2mm;}
+.method-list li.method-note:before{content:none;}
+
 /* Round, 30 Dec ("side photo: method wraps around it, magazine-style"):
    a numbered step's usual number (above) is absolutely positioned at the
    LI's own left edge — exactly where a LEFT-floated side photo also sits
@@ -2300,10 +2314,15 @@ body.drawer-open .fab-save{display:none;}
    the number's own position, not hanging indented past it — there's no
    padding-left override here at all, deliberately, since adding one would
    reproduce the exact "lands in the gap" bug this replaces. */
-.rc-side-flow-left .method-list li:not(.list-subheading){padding-left:0;}
-.rc-side-flow-left .method-list li:not(.list-subheading):before{
+.rc-side-flow-left .method-list li:not(.list-subheading):not(.method-note){padding-left:0;}
+.rc-side-flow-left .method-list li:not(.list-subheading):not(.method-note):before{
   position:static; width:auto; text-align:left; content:attr(data-num)"."; margin-right:1.6mm;
 }
+/* A method-note has no data-num to display at all (see base rule above,
+   which already sets content:none for it), so it doesn't need its own
+   left-floated-photo position override the way numbered steps do — it
+   simply keeps the base .method-list li padding-left (7.5mm), same as
+   every other layout, beside a left photo or not. */
 .serves-line{font-size:var(--sz-servesLine, 12pt); font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--b-accent-deep, var(--b-accent)); margin:5mm 0 0;}
 .intro-note{font-size:10pt; font-style:italic; opacity:.85; margin-bottom:5mm; line-height:1.6;}
 .pg-intro{display:flex; flex-direction:column; height:100%; box-sizing:border-box;}
@@ -4340,10 +4359,19 @@ function photoAutoShape(src, onReady){
 // wouldn't print sharp (Part 4's existing dpi gate) is skipped before any
 // of this ranking happens, same spirit as before, just applied to the
 // whole list instead of a single look.
+// Round, 31 Dec ("above" is the default, not "beside"): her own retest
+// found "Ingredients beside method" showing up as Auto's first choice far
+// too often for her taste — these three candidate lists are now reordered
+// (and, for the landscape list, trimmed) so "above" is always tried first
+// and "beside" is only ever picked as a last resort, when nothing earlier
+// in the list gives as few pages. pickBestLookCandidate's own strict "<"
+// (a later candidate only wins by doing BETTER, never on a tie) is exactly
+// what makes "last in the list" mean "last resort" — unchanged here.
 const AUTO_CANDIDATES_NO_PHOTO = [
-  {photo:'none', size:null, shape:null, text:'beside', cols:1},
+  {photo:'none', size:null, shape:null, text:'above', cols:1},
   {photo:'none', size:null, shape:null, text:'above', cols:2},
   {photo:'none', size:null, shape:null, text:'above', cols:3},
+  {photo:'none', size:null, shape:null, text:'beside', cols:1},
 ];
 function autoCandidatesLandscape(){
   return [
@@ -4351,17 +4379,13 @@ function autoCandidatesLandscape(){
     {photo:'top', size:'smaller', shape:null, text:'above', cols:1},
     {photo:'top', size:'smaller', shape:null, text:'above', cols:2},
     {photo:'top', size:'smaller', shape:null, text:'above', cols:3},
-    {photo:'top', size:'smaller', shape:null, text:'beside', cols:1},
-    {photo:'bottom', size:'smaller', shape:null, text:'above', cols:3},
     // Round, 29 Dec (Stage 2 retest round 2, issue 2 — "Land Photo": every
     // Top candidate above gives 2 pages with only a couple of lines on the
     // second page; a landscape photo cropped square and moved to the Left,
-    // Smaller, fits on one page instead). Added last, per her own rule —
-    // pickBestLookCandidate's strict "<" only ever lets a later candidate
-    // win by doing BETTER (never on a tie), so these two are only ever
-    // chosen when they genuinely give fewer pages than everything above.
+    // Smaller, fits on one page instead).
     {photo:'left', size:'smaller', shape:'square', text:'above', cols:1},
     {photo:'left', size:'smaller', shape:'square', text:'above', cols:2},
+    {photo:'top', size:'smaller', shape:null, text:'beside', cols:1},
   ];
 }
 function autoCandidatesPortraitSquare(shape){
@@ -4370,6 +4394,7 @@ function autoCandidatesPortraitSquare(shape){
     {photo:'left', size:'smaller', shape, text:'above', cols:2},
     {photo:'top', size:'smaller', shape:null, text:'above', cols:2},
     {photo:'top', size:'smaller', shape:null, text:'above', cols:3},
+    {photo:'top', size:'smaller', shape:null, text:'beside', cols:1},
   ];
 }
 // Ranks a candidate list by real measured page count at full size (0 = half
@@ -5418,6 +5443,20 @@ function isSubheadingLine(text){
   const hasLower = /[a-zà-öø-ÿ]/.test(t);
   return !hasLower;
 }
+// A method line that's really a guest's own aside rather than a real step —
+// "Tip: a winner for entertaining…", "Wenk: lekker met rys", "Note - chill
+// well", "Nota: sit voor by kamertemperatuur" — round, 31 Dec (her v52 point
+// 3). Unlike isSubheadingLine (above), the trigger word must stand ALONE:
+// "Tip"/"Wenk"/"Note"/"Nota" immediately followed by one of ":", "-", "–" or
+// a space (or end of line) — never a prefix of a longer word, so "Tipies
+// gebruik ek…" is correctly left as an ordinary step (the very case she
+// tested for). Checked ahead of isSubheadingLine in methodListItemsHtml so a
+// short tip that happens to also end in ":" still renders as a note, not a
+// bold sub-heading.
+function isMethodNoteLine(text){
+  const t = String(text==null?'':text);
+  return /^\s*(tip|wenk|note|nota)(?=[:\-\u2013\s]|$)/i.test(t);
+}
 // Shared by every Ingredients-rendering call site (there are 3 — the main
 // renderRecipePages path and the two half-page-sharing layouts) so a
 // sub-heading and the marker-stripping above only need implementing once.
@@ -5444,6 +5483,8 @@ function methodListItemsHtml(method){
   if(!method.length) return '<li data-num="1" data-flow-seq="0" style="opacity:.4;">No method listed</li>';
   let n = 0, seq = 0;
   return method.map(raw=>{
+    // Checked before isSubheadingLine — see isMethodNoteLine's own comment.
+    if(isMethodNoteLine(raw)) return `<li class="method-note" data-flow-seq="${seq++}">${escapeHtml(String(raw).trim())}</li>`;
     if(isSubheadingLine(raw)){ n=0; return `<li class="list-subheading" data-flow-seq="${seq++}">${escapeHtml(String(raw).trim())}</li>`; }
     n++;
     return `<li data-num="${n}" data-flow-seq="${seq++}">${escapeHtml(formatFractions(sentenceCase(stripLeadingMethodMarker(raw))))}</li>`;
@@ -5847,6 +5888,142 @@ function imgZoomStyle(pos){
   const z = imgZoom(pos);
   return z>1 ? `transform:scale(${z}); transform-origin:50% 50%;` : '';
 }
+// Round, 31 Dec (her v52 point 2 — "drag in every direction, also when
+// zoomed in"). imgPos/imgZoomStyle above are kept exactly as they were —
+// they're still what a photo looks like before any JS has run (the plain
+// CSS object-position + a transform:scale around the frame's own centre)
+// — but that pairing is also the bug she reported: the transform scales
+// everything AFTER the pan has already been resolved at zoom 1, so the
+// drag range (whatever overflow a modal or a reposition tool computes)
+// never reflects the CURRENT zoom, and a photo whose aspect exactly
+// matches its frame has zero overflow at zoom 1 forever, however far
+// you zoom in.
+//
+// applyPhotoPans (below) replaces that, live, for every photo slot: it
+// measures each frame and its real photo, then positions the photo as a
+// single explicitly-sized-and-placed rectangle — zoom baked directly
+// into its rendered size, before any pan is resolved, rather than
+// bolted on after via a transform. Pan (pos.x/pos.y, still 0-100) then
+// always has the photo's FULL current excess to work with, at any zoom.
+// This one function is also what the reposition modal itself calls to
+// draw its own live preview (see openImageReposition), and what runs
+// again right before Export PDF's window.print() — the same formula
+// everywhere, per her own spec.
+function imgPosAttr(pos){
+  // Serialized onto each photo <img> as data-pos (see the ~18 render call
+  // sites patched this round) so applyPhotoPans can find and resolve it
+  // without every call site needing its own JS wiring.
+  return JSON.stringify(pos||{x:50,y:50,zoom:1});
+}
+function photoCoverScale(frameW, frameH, naturalW, naturalH, fit){
+  if(!naturalW || !naturalH || !frameW || !frameH) return 1;
+  return fit==='contain' ? Math.min(frameW/naturalW, frameH/naturalH) : Math.max(frameW/naturalW, frameH/naturalH);
+}
+function clampPct(v,lo,hi){ return Math.max(lo, Math.min(hi, v)); }
+// The actual pan+zoom math, shared by every real render call site AND the
+// reposition modal. frameW/frameH/naturalW/naturalH can be in any
+// consistent unit (css px throughout); returns the photo <img>'s own
+// left/top/width/height (same unit as frameW/frameH) to render it
+// absolutely positioned, always fully covering the frame, at the given
+// pan (pos.x/pos.y, 0-100%) and zoom (pos.zoom, >=1).
+function computePhotoRect(pos, frameW, frameH, naturalW, naturalH, fit){
+  const p = pos || {};
+  const zoom = imgZoom(p);
+  const S = photoCoverScale(frameW, frameH, naturalW, naturalH, fit);
+  const Iw = naturalW*S, Ih = naturalH*S; // the old (zoom===1) cover-fit size
+  const rawX = p.x==null ? 50 : p.x, rawY = p.y==null ? 50 : p.y;
+  // A position saved before this rework means something different: "pan
+  // (object-position) resolved at zoom 1, THEN a transform:scale(zoom)
+  // around the frame's own centre" — a different pairing, decoupled from
+  // pan. v2 (below) marks a position saved by the new modal, meaning
+  // exactly what this function itself expects — no translation needed.
+  // Anything without that marker predates the rework and needs this
+  // one-time algebraic translation so it renders pixel-identical to how
+  // it always has (her own explicit requirement — "photos you've already
+  // repositioned stay exactly as they are"). At zoom 1 the two models
+  // were always identical, so this correctly reduces to the identity
+  // (x, y unchanged) whenever zoom<=1 — true of nearly every saved photo.
+  function migrateLegacyPct(frameDim, imgDim, pct){
+    // Round, 31 Dec (found by a direct old-vs-new rendering comparison,
+    // not just the algebra): a dimension with zero crop at zoom 1
+    // (imgDim===frameDim, the "cover" axis that exactly matches) still
+    // needs this formula run, NOT a short-circuited "leave pct alone" —
+    // the old model's transform:scale still re-centres that dimension
+    // under zoom (object-position had nothing to shift there to begin
+    // with), and this formula already resolves to exactly 50 (centred)
+    // for that case on its own. An earlier version special-cased it and
+    // returned pct unmodified instead, which was wrong — confirmed by
+    // rendering a legacy {x:20,y:80,zoom:1.6} position both ways and
+    // finding the visible crop shifted sideways between them.
+    if(zoom<=1) return pct;
+    const den = imgDim - frameDim/zoom;
+    if(den<=0) return 50;
+    const num = (imgDim-frameDim)*pct + 50*frameDim - 50*frameDim/zoom;
+    return clampPct(num/den, 0, 100);
+  }
+  const isV2 = !!(p && p.v>=2);
+  const px = isV2 ? rawX : migrateLegacyPct(frameW, Iw, rawX);
+  const py = isV2 ? rawY : migrateLegacyPct(frameH, Ih, rawY);
+  const width = Iw*zoom, height = Ih*zoom;
+  const left = (frameW-width) * (px/100);
+  const top = (frameH-height) * (py/100);
+  return {
+    left, top, width, height,
+    overflowX: Math.max(0, width-frameW),
+    overflowY: Math.max(0, height-frameH)
+  };
+}
+// Applies computePhotoRect to one already-loaded <img data-pos>, measuring
+// its own direct parent as "the frame" — true of every photo slot in the
+// book (recipePhotoFrameHtml, cover/divider art, collage cells, inserts,
+// the quote-box portrait, …), all of which already size that parent
+// exactly to the frame and crop via object-fit:cover the same way. Forces
+// overflow:hidden + a positioning context onto that parent defensively —
+// harmless at zoom 1 (nothing ever exceeded the frame before this
+// existed), required once a photo can be explicitly bigger than it.
+function applyPhotoRectToImg(img){
+  const frame = img.parentElement;
+  if(!frame) return;
+  let pos;
+  try{ pos = JSON.parse(img.dataset.pos||'{}'); } catch(e){ pos = {}; }
+  const fw = frame.clientWidth, fh = frame.clientHeight;
+  const nw = img.naturalWidth, nh = img.naturalHeight;
+  if(!fw || !fh || !nw || !nh) return;
+  const fit = img.dataset.fit==='contain' ? 'contain' : 'cover';
+  const rect = computePhotoRect(pos, fw, fh, nw, nh, fit);
+  if(getComputedStyle(frame).position==='static') frame.style.position = 'relative';
+  frame.style.overflow = 'hidden';
+  img.style.position = 'absolute';
+  img.style.left = rect.left+'px';
+  img.style.top = rect.top+'px';
+  img.style.width = rect.width+'px';
+  img.style.height = rect.height+'px';
+  img.style.maxWidth = 'none';
+  // The static object-position/transform fallback (imgPos/imgZoomStyle,
+  // still present in the inline style attribute for anything that renders
+  // before this runs) is now fully superseded by the explicit box above —
+  // clear it so the two can't fight over the final pixel.
+  img.style.objectPosition = '';
+  img.style.transform = '';
+}
+// Finds and resolves every photo slot under root (default: the whole
+// document) — call once after any render pass that may have (re)built
+// photo markup: the main book render, the drawer preview, and again
+// right before Export PDF's own window.print(), so the exact same
+// formula is what Preview, the drawer and the printed PDF all show. An
+// image that hasn't finished loading/decoding yet resolves itself the
+// moment it does, rather than being skipped.
+function applyPhotoPans(root){
+  const scope = root || document;
+  const imgs = scope.querySelectorAll ? scope.querySelectorAll('img[data-pos]') : [];
+  imgs.forEach(img=>{
+    if(img.complete && img.naturalWidth>0){
+      applyPhotoRectToImg(img);
+    } else {
+      img.addEventListener('load', ()=>applyPhotoRectToImg(img), {once:true});
+    }
+  });
+}
 function formatFractions(str){
   str = String(str==null?'':str);
   return str.replace(/(^|[\s(])([1-9])\/([1-9])(?=$|[\s),.;:!?])/g, (m, pre, n, d)=>{
@@ -5888,10 +6065,9 @@ function openImageReposition({src, position, ratio, title, onSave, dpiCheck, fit
       <h3>${escapeHtml(title||'Reposition photo')}</h3>
       <p class="hint">${fit==='contain'
         ? 'The whole image shows by default, with nothing cropped. Use the slider if you\'d like to zoom in on part of it — you can drag to choose which part once you do.'
-        : 'Click and drag the photo to choose what shows in the frame. Use the slider to zoom in on whatever\'s centred, if you\'d like to show only part of the photo.'}</p>
-      <div class="reposition-frame" id="reposFrame">
-        <div class="reposition-bg" id="reposBg" style="background-image:url('${src}'); background-size:${fit}; background-position:${startPos.x}% ${startPos.y}%; transform:scale(${startPos.zoom});"></div>
-      </div>
+        : 'Click and drag the photo (or use a finger) to choose what shows in the frame. Use the slider to zoom in on whatever\'s centred, if you\'d like to show only part of the photo.'}</p>
+      <div class="reposition-frame" id="reposFrame"></div>
+      <p class="repos-drag-hint" id="reposDragHint" hidden></p>
       <div class="repos-zoom-row">
         <label for="reposZoom">Zoom</label>
         <input type="range" id="reposZoom" min="1" max="3" step="0.02" value="${startPos.zoom}">
@@ -5907,15 +6083,18 @@ function openImageReposition({src, position, ratio, title, onSave, dpiCheck, fit
   document.body.appendChild(backdrop);
 
   const frame = backdrop.querySelector('#reposFrame');
-  const bg = backdrop.querySelector('#reposBg');
   const zoomSlider = backdrop.querySelector('#reposZoom');
   const zoomLabel = backdrop.querySelector('#reposZoomLabel');
   const qualityWarning = backdrop.querySelector('#reposQualityWarning');
+  const dragHint = backdrop.querySelector('#reposDragHint');
 
   // Size the frame to genuinely match the target photo's proportions (capped
   // to a sensible box), so dragging shows exactly what the real page will —
   // a wide recipe-photo frame gets capped by width, a tall cover/divider
   // frame gets capped by height, instead of one fixed modal size for both.
+  // This is also what gives the frame the shape of the photo's current
+  // look (Top Larger, Left Strip, …) — ratio is computed fresh by each
+  // caller (e.g. currentRecipePhotoRatio()) every time this modal opens.
   const [rw, rh] = String(ratio||'1/1').split('/').map(Number);
   const maxW = Math.min(440, window.innerWidth - 80);
   const maxH = Math.min(520, window.innerHeight - 220);
@@ -5924,18 +6103,57 @@ function openImageReposition({src, position, ratio, title, onSave, dpiCheck, fit
   frame.style.width = fw+'px';
   frame.style.height = fh+'px';
 
-  let current = {x:startPos.x, y:startPos.y};
-  let zoom = startPos.zoom;
-  let dragging = false, startMouse = null, dragFromPos = null, overflowX = 0, overflowY = 0;
+  // Round, 31 Dec (her v52 point 2 — "drag in every direction, also when
+  // zoomed in"). One pan+zoom model shared with the real book rendering
+  // (computePhotoRect/applyPhotoPans): zoom enlarges the photo's own
+  // rendered size up front, so the drag range is always recomputed fresh
+  // from however big it currently is, at any zoom — never the old "pan
+  // resolved at zoom 1, then a transform:scale bolted on after" pairing,
+  // which is why dragging used to stop working once zoomed in (or never
+  // worked at all for a photo whose aspect happened to match its frame).
+  //
+  // px/py (0-100, "v2") are this modal's OWN internal pan state from the
+  // moment it opens, regardless of whether the position it was handed
+  // predates this rework — computePhotoRect's migration step (see its own
+  // comment) is used exactly once, below, to turn a legacy {x,y,zoom}
+  // into the equivalent starting *rect*, which is then re-expressed as a
+  // fresh v2 px/py. Dragging and zooming from here on only ever read/
+  // write that clean v2 state, and Save always writes {x,y,zoom,v:2} —
+  // never re-applying (or needing) the legacy migration a second time.
   let naturalW = 0, naturalH = 0;
+  let zoom = startPos.zoom;
+  let px = 50, py = 50; // replaced the instant the image loads, below
+  let curRect = {left:0, top:0, width:fw, height:fh, overflowX:0, overflowY:0};
+  let dragging = false, canDragX = false, canDragY = false;
+  let dragStartClientX = 0, dragStartClientY = 0, dragStartLeft = 0, dragStartTop = 0;
 
-  function clamp(v,lo,hi){ return Math.max(lo, Math.min(hi, v)); }
-  function computeOverflow(iw, ih){
-    const cw = frame.clientWidth, ch = frame.clientHeight;
-    if(!iw || !ih || !cw || !ch) return;
-    const scale = fit==='contain' ? Math.min(cw/iw, ch/ih) : Math.max(cw/iw, ch/ih);
-    overflowX = Math.max(0, iw*scale - cw);
-    overflowY = Math.max(0, ih*scale - ch);
+  const img = document.createElement('img');
+  img.className = 'reposition-img';
+  img.draggable = false;
+  frame.appendChild(img);
+
+  function render(){
+    curRect = computePhotoRect({x:px, y:py, zoom, v:2}, fw, fh, naturalW, naturalH, fit);
+    img.style.left = curRect.left+'px';
+    img.style.top = curRect.top+'px';
+    img.style.width = curRect.width+'px';
+    img.style.height = curRect.height+'px';
+    canDragX = curRect.overflowX > 0.5;
+    canDragY = curRect.overflowY > 0.5;
+    const draggable = canDragX || canDragY;
+    img.classList.toggle('no-drag', !draggable);
+    if(!draggable){
+      dragHint.hidden = false;
+      dragHint.textContent = 'Zoom in to move the photo.';
+    } else if(!canDragX){
+      dragHint.hidden = false;
+      dragHint.textContent = 'Zoom in to move the photo sideways.';
+    } else if(!canDragY){
+      dragHint.hidden = false;
+      dragHint.textContent = 'Zoom in to move the photo up and down.';
+    } else {
+      dragHint.hidden = true;
+    }
   }
   // How many of the photo's own pixels will actually span the frame's real
   // printed width at the current zoom — the same "pixels per inch" a
@@ -5945,10 +6163,9 @@ function openImageReposition({src, position, ratio, title, onSave, dpiCheck, fit
   // print starts looking visibly soft, so that's where the warning kicks in.
   function updateQualityWarning(){
     if(!dpiCheck || !naturalW || !naturalH || !rw){ qualityWarning.hidden = true; return; }
-    const cw = frame.clientWidth, ch = frame.clientHeight;
-    const baseScale = fit==='contain' ? Math.min(cw/naturalW, ch/naturalH) : Math.max(cw/naturalW, ch/naturalH);
+    const baseScale = photoCoverScale(fw, fh, naturalW, naturalH, fit);
     const effectiveScale = baseScale * zoom;
-    const sourcePxAcrossFrame = cw / effectiveScale;
+    const sourcePxAcrossFrame = fw / effectiveScale;
     const dpi = sourcePxAcrossFrame / (rw/25.4);
     if(dpi < 150){
       qualityWarning.hidden = false;
@@ -5959,58 +6176,91 @@ function openImageReposition({src, position, ratio, title, onSave, dpiCheck, fit
       qualityWarning.hidden = true;
     }
   }
-  function onMove(e){
-    if(!dragging) return;
-    const dx = e.clientX - startMouse.x;
-    const dy = e.clientY - startMouse.y;
-    const nx = overflowX>0 ? clamp(dragFromPos.x - (dx/overflowX)*100, 0, 100) : current.x;
-    const ny = overflowY>0 ? clamp(dragFromPos.y - (dy/overflowY)*100, 0, 100) : current.y;
-    current = {x:nx, y:ny};
-    bg.style.backgroundPosition = `${current.x}% ${current.y}%`;
+  // Keeps whatever's currently centred in the frame centred after a zoom
+  // change (her own explicit requirement — "stays centred on what's in
+  // the middle of the frame now, not jumping back to the centre of the
+  // photo"), rather than the simpler but wrong "keep px/py unchanged",
+  // which would re-centre on the PHOTO's own middle any time pan and
+  // zoom disagreed. Finds the frame-centre point in the photo's own
+  // natural pixels at the OLD zoom, then re-solves px/py so that exact
+  // point is still at the frame's centre at the NEW zoom.
+  function recenterZoom(newZoom){
+    const oldScale = curRect.width / naturalW;
+    const natX = (fw/2 - curRect.left) / oldScale;
+    const natY = (fh/2 - curRect.top) / oldScale;
+    const S = photoCoverScale(fw, fh, naturalW, naturalH, fit);
+    const newWidth = naturalW*S*newZoom, newHeight = naturalH*S*newZoom;
+    let newLeft = fw/2 - natX*(newWidth/naturalW);
+    let newTop = fh/2 - natY*(newHeight/naturalH);
+    newLeft = clampPct(newLeft, fw-newWidth, 0);
+    newTop = clampPct(newTop, fh-newHeight, 0);
+    zoom = newZoom;
+    px = newWidth>fw ? clampPct(100*newLeft/(fw-newWidth), 0, 100) : 50;
+    py = newHeight>fh ? clampPct(100*newTop/(fh-newHeight), 0, 100) : 50;
   }
-  function onUp(){ dragging=false; bg.classList.remove('dragging'); }
-  function close(){
-    window.removeEventListener('mousemove', onMove);
-    window.removeEventListener('mouseup', onUp);
-    backdrop.remove();
-  }
+  function close(){ backdrop.remove(); }
 
-  const img = new Image();
-  img.onload = ()=>{
-    naturalW = img.naturalWidth; naturalH = img.naturalHeight;
-    computeOverflow(naturalW, naturalH);
+  const loader = new Image();
+  loader.onload = ()=>{
+    naturalW = loader.naturalWidth; naturalH = loader.naturalHeight;
+    img.src = src;
+    // One-time: resolve the handed-in position (legacy or v2) into this
+    // modal's own clean v2 px/py — see the big comment above curRect's
+    // declaration for why this never needs to run again after this.
+    const initialRect = computePhotoRect(startPos, fw, fh, naturalW, naturalH, fit);
+    px = initialRect.width>fw ? clampPct(100*initialRect.left/(fw-initialRect.width), 0, 100) : 50;
+    py = initialRect.height>fh ? clampPct(100*initialRect.top/(fh-initialRect.height), 0, 100) : 50;
+    render();
     updateQualityWarning();
-    bg.onmousedown = e=>{
+
+    img.onpointerdown = e=>{
+      if(!canDragX && !canDragY) return;
       dragging = true;
-      bg.classList.add('dragging');
-      startMouse = {x:e.clientX, y:e.clientY};
-      dragFromPos = Object.assign({}, current);
+      img.classList.add('dragging');
+      try{ img.setPointerCapture(e.pointerId); }catch(err){}
+      dragStartClientX = e.clientX; dragStartClientY = e.clientY;
+      dragStartLeft = curRect.left; dragStartTop = curRect.top;
       e.preventDefault();
     };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    img.onpointermove = e=>{
+      if(!dragging) return;
+      const dx = e.clientX - dragStartClientX, dy = e.clientY - dragStartClientY;
+      const newLeft = canDragX ? clampPct(dragStartLeft+dx, fw-curRect.width, 0) : curRect.left;
+      const newTop = canDragY ? clampPct(dragStartTop+dy, fh-curRect.height, 0) : curRect.top;
+      curRect = Object.assign({}, curRect, {left:newLeft, top:newTop});
+      img.style.left = newLeft+'px';
+      img.style.top = newTop+'px';
+      px = curRect.width>fw ? clampPct(100*newLeft/(fw-curRect.width), 0, 100) : 50;
+      py = curRect.height>fh ? clampPct(100*newTop/(fh-curRect.height), 0, 100) : 50;
+    };
+    const endDrag = e=>{
+      dragging = false;
+      img.classList.remove('dragging');
+      if(e && e.pointerId!=null){ try{ img.releasePointerCapture(e.pointerId); }catch(err){} }
+    };
+    img.onpointerup = endDrag;
+    img.onpointercancel = endDrag;
   };
-  img.src = src;
+  loader.src = src;
 
   zoomSlider.oninput = e=>{
-    zoom = parseFloat(e.target.value) || 1;
-    zoomLabel.textContent = Math.round(zoom*100)+'%';
-    bg.style.transform = `scale(${zoom})`;
+    const newZoom = parseFloat(e.target.value) || 1;
+    zoomLabel.textContent = Math.round(newZoom*100)+'%';
+    if(naturalW && naturalH) recenterZoom(newZoom); else zoom = newZoom;
+    render();
     updateQualityWarning();
   };
 
   backdrop.querySelector('#reposReset').onclick = ()=>{
-    current = {x:50, y:50};
-    zoom = 1;
-    bg.style.backgroundPosition = '50% 50%';
-    bg.style.transform = 'scale(1)';
+    px = 50; py = 50; zoom = 1;
     zoomSlider.value = '1';
     zoomLabel.textContent = '100%';
+    render();
     updateQualityWarning();
   };
   backdrop.querySelector('#reposCancel').onclick = close;
   backdrop.querySelector('#reposSave').onclick = ()=>{
-    onSave({x:current.x, y:current.y, zoom});
+    onSave({x:px, y:py, zoom, v:2});
     close();
   };
   backdrop.onclick = e=>{ if(e.target===backdrop) close(); };
@@ -7020,7 +7270,7 @@ function collageGridHtml(layout, cells, opts){
   const cellsHtml = layout.cells.map((cellDef,i)=>{
     const data = cells && cells[i];
     const img = data && data.image
-      ? `<img src="${data.image}" style="width:100%; height:100%; object-fit:cover; object-position:${imgPos(data.position)}; ${imgZoomStyle(data.position)}">`
+      ? `<img src="${data.image}" style="width:100%; height:100%; object-fit:cover; object-position:${imgPos(data.position)}; ${imgZoomStyle(data.position)}" data-pos='${imgPosAttr(data.position)}'>`
       : (opts.editable ? `<div class="cc-empty">+ Add photo</div>` : '');
     const clickAttr = opts.editable ? ` data-cell-i="${i}"` : '';
     return `<div class="cc-cell${data&&data.image?'':' empty'}${extraClass}" style="grid-column:${cellDef.col}; grid-row:${cellDef.row};"${clickAttr}>${img}${opts.editable && data && data.image ? `
@@ -7143,7 +7393,7 @@ function halfPageCollageHtml(recipeId){
   }
   const inner = entry.mode==='custom'
     ? (entry.customImage
-        ? `<img class="hpc-custom-img" src="${entry.customImage}" style="object-position:${imgPos(entry.customImagePosition)}; ${imgZoomStyle(entry.customImagePosition)}">`
+        ? `<img class="hpc-custom-img" src="${entry.customImage}" style="object-position:${imgPos(entry.customImagePosition)}; ${imgZoomStyle(entry.customImagePosition)}" data-pos='${imgPosAttr(entry.customImagePosition)}'>`
         : `<div class="hpc-empty-invite app-only" data-hpc-action="upload-custom"><div class="hpc-empty-title">+ Upload your collage</div></div>`)
     : collageGridHtml(halfCollageLayoutById(entry.layoutId) || HALF_COLLAGE_TEMPLATES[0], entry.cells);
   return `<div class="hpc-slot" data-hpc-recipe-id="${recipeId}" data-hpc-action="edit">
@@ -7940,6 +8190,15 @@ function render(){
   else if(activeStep==='export') renderExport(body, actions);
   else if(activeStep==='example') renderExampleTab(body, actions);
   updateDesktopGateVisibility();
+  // Round, 31 Dec (her v52 point 2) — resolves every photo slot's real
+  // pan+zoom (computePhotoRect), the same formula used by the reposition
+  // modal and run again right before Export PDF's window.print(), so
+  // Preview, the drawer and the printed PDF all show exactly the same
+  // thing. Whole-document scope here is deliberate: this one call covers
+  // every tab's own freshly-rendered markup (Preview's book pages, the
+  // Design tab's sample previews, cover/divider art, …) without each of
+  // them needing their own wiring — see applyPhotoPans's own comment.
+  applyPhotoPans();
 }
 
 /* ======================= EXAMPLE (DEMO VIDEO) TAB ======================= */
@@ -8204,7 +8463,7 @@ function cover1Html(c, opts){
   const dateTs = {font:s.coverDateFont||'jost', case:s.coverDateCase||'none', letterSpacing:s.coverDateLetterSpacing!=null?s.coverDateLetterSpacing:0.05, size:s.coverDateSize||13, align:s.coverDateAlign||'center', color:s.coverDateColor||'#faf6ed', offsetY:s.coverDateOffsetY||0};
   return `
     <div class="pg-cover pos-${s.coverTextPosition||'middle'}" style="--b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --b-heading:${c.heading}; --band-bg:${hexToRgba(s.coverBandColor || c.accentDeep, s.coverBandOpacity!=null?s.coverBandOpacity:45)}; --band-width:${s.coverBandWidth!=null?s.coverBandWidth:100}%; --band-vpad:${s.coverBandHeight!=null?s.coverBandHeight:16}mm; --band-offset:${s.coverBandOffset!=null?s.coverBandOffset:0}mm; --name-gap:${s.coverNameGap!=null?s.coverNameGap:-6}mm; --name-offset:${s.coverNameOffset!=null?s.coverNameOffset:0}mm; --subtitle-offset:${s.coverSubtitleOffset!=null?s.coverSubtitleOffset:0}mm; --name-offset-x:${s.coverNameOffsetX!=null?s.coverNameOffsetX:0}mm; --subtitle-offset-x:${s.coverSubtitleOffsetX!=null?s.coverSubtitleOffsetX:0}mm; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em; --name-color:${s.coverNameColor||'#faf6ed'}; --subtitle-color:${s.coverSubtitleColor||'#faf6ed'}; --cover-img-opacity:${(s.coverImageOpacity!=null?s.coverImageOpacity:100)/100}; --name-transform:${nameTransform}; --name-letterspacing:${s.coverNameLetterSpacing||0}em; --name-align:${s.coverNameAlign||'center'}; --subtitle-transform:${subTransform}; --subtitle-letterspacing:${s.coverSubtitleLetterSpacing!=null?s.coverSubtitleLetterSpacing:0.35}em; --subtitle-align:${s.coverSubtitleAlign||'center'};">
-      ${photo.src ? `<img class="cover-img" src="${photo.src}" style="object-position:${imgPos(s.coverImagePosition)}; ${imgZoomStyle(s.coverImagePosition)}">` : `<div class="cover-img placeholder"></div>`}
+      ${photo.src ? `<img class="cover-img" src="${photo.src}" style="object-position:${imgPos(s.coverImagePosition)}; ${imgZoomStyle(s.coverImagePosition)}" data-pos='${imgPosAttr(s.coverImagePosition)}'>` : `<div class="cover-img placeholder"></div>`}
       ${photo.isSample ? coverSampleLabelHtml() : ''}
       <div class="band" data-banner-offset="${s.coverBandOffset||0}" data-banner-pad="${s.coverBannerPadding!=null?s.coverBannerPadding:COVER_BANNER_PADDING_MM}">
         ${s.coverBandStyle==='text' ? '' : '<div class="band-bg"></div>'}
@@ -8232,7 +8491,7 @@ function cover2Html(c, opts){
       <div class="c2-name cover-fit-name" data-base-size="${nameStyle.size}" style="${textStyleCss(nameStyle)}${trailingLetterSpacingFix(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
       <div class="c2-photo-wrap">
         <div class="c2-photo${photo.src?'':' placeholder'}">
-          ${photo.src?`<img src="${photo.src}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
+          ${photo.src?`<img src="${photo.src}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}" data-pos='${imgPosAttr(cfg.imagePosition)}'>`:''}
           ${photo.isSample ? coverSampleLabelHtml() : ''}
         </div>
       </div>
@@ -8257,7 +8516,7 @@ function cover3Html(c, opts){
         <div class="c3-name cover-fit-name" data-base-size="${nameStyle.size}" style="${textStyleCss(nameStyle)}${trailingLetterSpacingFix(nameStyle)}">${escapeHtml(s.brideName||'Your Names')}</div>
       </div>
       <div class="c3-photo${photo.src?'':' placeholder'}" style="--c3-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
-        ${photo.src?`<img src="${photo.src}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
+        ${photo.src?`<img src="${photo.src}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}" data-pos='${imgPosAttr(cfg.imagePosition)}'>`:''}
         ${photo.isSample ? coverSampleLabelHtml() : ''}
       </div>
       <div class="c3-band c3-band-bottom" style="--c3-band-bg:${hexToRgba(cfg.bandColor||c.accent, cfg.bandOpacity)};">
@@ -8297,7 +8556,7 @@ function cover4Html(c, opts){
     <div class="pg-cover4" style="--c4-bg:${cfg.bgColor}; --b-accent:${c.accent}; --b-accent-deep:${c.accentDeep}; --subtitle-gap-width:${s.subtitleGapWidth!=null?s.subtitleGapWidth:1.3}em;">
       <div class="c4-card" style="--c4-box-bg:${hexToRgba(cfg.boxColor, cfg.boxOpacity)};">
         <div class="c4-photo${photo.src?'':' placeholder'}" style="--c4-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
-          ${photo.src?`<img src="${photo.src}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
+          ${photo.src?`<img src="${photo.src}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}" data-pos='${imgPosAttr(cfg.imagePosition)}'>`:''}
           ${photo.isSample ? coverSampleLabelHtml() : ''}
         </div>
         <div class="c4-foot" style="--c4-group-offset:${cfg.groupOffset}mm;">
@@ -8344,7 +8603,7 @@ function cover5Html(c, opts){
         </div>
       </div>
       <div class="c5-photo${photo.src?'':' placeholder'}" style="--c5-img-opacity:${(cfg.imageOpacity!=null?cfg.imageOpacity:100)/100};">
-        ${photo.src?`<img src="${photo.src}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">`:''}
+        ${photo.src?`<img src="${photo.src}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}" data-pos='${imgPosAttr(cfg.imagePosition)}'>`:''}
         ${photo.isSample ? coverSampleLabelHtml() : ''}
       </div>
     </div>`;
@@ -8362,7 +8621,7 @@ function cover6Html(c){
 function flattenedCoverHtml(cfg){
   return `
     <div class="pg-cover6">
-      ${cfg.image ? `<img class="c6-img" src="${cfg.image}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}">` : `<div class="c6-img placeholder"></div>`}
+      ${cfg.image ? `<img class="c6-img" src="${cfg.image}" style="object-position:${imgPos(cfg.imagePosition)}; ${imgZoomStyle(cfg.imagePosition)}" data-pos='${imgPosAttr(cfg.imagePosition)}'>` : `<div class="c6-img placeholder"></div>`}
     </div>`;
 }
 
@@ -8441,7 +8700,7 @@ function coverBleedFillImgHtml(){
   // placeholder showing around a structured cover 1 in the print file.
   if(id==='cover1'){
     const s = state.settings;
-    return s.coverImage ? `<img src="${s.coverImage}" style="object-position:${imgPos(s.coverImagePosition)}; ${imgZoomStyle(s.coverImagePosition)}">` : '';
+    return s.coverImage ? `<img src="${s.coverImage}" style="object-position:${imgPos(s.coverImagePosition)}; ${imgZoomStyle(s.coverImagePosition)}" data-pos='${imgPosAttr(s.coverImagePosition)}'>` : '';
   }
   return '';
 }
@@ -8504,6 +8763,7 @@ function preparePrintCoverDom(guides){
   let root = document.getElementById('coverPrintRoot');
   if(!root){ root = document.createElement('div'); root.id = 'coverPrintRoot'; document.body.appendChild(root); }
   root.innerHTML = html;
+  applyPhotoPans(root);
   const bleed = Math.max(0, Number(state.settings.coverBleedMM) || 0);
   const spine = effectiveSpineMM();
   const spreadW = bleed*2 + 210*2 + spine;
@@ -8526,6 +8786,7 @@ function refreshCoverSpreadPreview(){
   mini.style.width = (spreadW*scale)+'mm';
   mini.style.height = (spreadH*scale)+'mm';
   mini.innerHTML = `<div class="spread-mini-scale" style="width:${spreadW}mm; height:${spreadH}mm; transform:scale(${scale});">${coverSpreadHtml(c, {guides: s.coverSpreadGuides!==false})}</div>`;
+  applyPhotoPans(mini);
   fitCoverText(mini);
   refreshAutoSubtitleGap(mini, refreshCoverSpreadPreview);
   const stats = document.getElementById('coverSpreadStats');
@@ -8561,7 +8822,7 @@ function introPageHtml(c, opts){
   const bodySizePt = Math.round(sizeOf('introBody') * introScale * 10) / 10;
   return `
     <div class="recipe-content pg-intro ${posClass}${s.introImage?' has-image':''}" style="${padStyle} --b-text:${c.text};">
-      ${s.introImage ? `<span class="intro-img"><img class="intro-img-img" src="${s.introImage}" style="object-position:${imgPos(s.introImagePosition)}; ${imgZoomStyle(s.introImagePosition)}"></span>`
+      ${s.introImage ? `<span class="intro-img"><img class="intro-img-img" src="${s.introImage}" style="object-position:${imgPos(s.introImagePosition)}; ${imgZoomStyle(s.introImagePosition)}" data-pos='${imgPosAttr(s.introImagePosition)}'></span>`
         : (opts.preview ? `<div class="intro-img placeholder" style="width:70%; max-width:110mm; aspect-ratio:3/4; margin:0 auto 8mm; border-radius:3px; background:linear-gradient(180deg, #f2efea, #d6cfbe); box-shadow:inset 0 0 0 1px rgba(0,0,0,.15), 0 6px 14px rgba(0,0,0,.12);"></div>` : '')}
       ${introTitleTrim ? `<div class="sec-h" style="--b-accent-deep:${c.accentDeep}; color:${c.accentDeep}; font-size:${titleSizePt}pt;">${escapeHtml(introTitleTrim)}</div>` : ''}
       ${bodyTrim ? `<p style="white-space:pre-wrap; font-size:${bodySizePt}pt; line-height:1.8; font-family:var(--f-prose, 'Jost', sans-serif);">${escapeHtml(s.introBody)}</p>`
@@ -8598,7 +8859,7 @@ function contentsPageHtml(c, chunk, isFirstPage, stripForThisPage, sideLeft, opt
   // it's a placeholder, not a stray empty strip. Preview-only (opts.preview)
   // — the real exported book never fakes a photo that isn't there.
   const contentsStripHtml = stripForThisPage
-    ? `<div class="contents-strip"><img src="${stripForThisPage.image}" style="opacity:${(s.contentsStripOpacity!=null?s.contentsStripOpacity:100)/100}; object-position:${imgPos(stripForThisPage.position)}; ${imgZoomStyle(stripForThisPage.position)}"></div>`
+    ? `<div class="contents-strip"><img src="${stripForThisPage.image}" style="opacity:${(s.contentsStripOpacity!=null?s.contentsStripOpacity:100)/100}; object-position:${imgPos(stripForThisPage.position)}; ${imgZoomStyle(stripForThisPage.position)}" data-pos='${imgPosAttr(stripForThisPage.position)}'></div>`
     : (opts.preview ? `<div class="contents-strip placeholder"><span>Your photo here</span></div>` : '');
   return `
     <div class="pg-contents${sideLeft?' strip-left':''}" style="--b-text:${c.text}; --b-accent:${c.accent}; --b-accent-deep:${c.accentDeep};">
@@ -8630,7 +8891,7 @@ function dividerPageHtml(c, categoryLabel, opts){
   }
   return `
     <div class="pg-divider pos-${s.dividerTextPosition||'bottom'}" style="--b-heading:${c.heading}; --div-band-bg:${hexToRgba(s.dividerBandColor || '#1e1c14', s.dividerBandOpacity!=null?s.dividerBandOpacity:38)}; --div-band-width:${s.dividerBandWidth!=null?s.dividerBandWidth:100}%; --div-band-vpad:${s.dividerBandHeight!=null?s.dividerBandHeight:10}mm; --div-name-color:${s.dividerNameColor||'#faf6ed'};">
-      <img class="div-img" src="${img}" style="object-position:${imgPos(s.categoryImagePositions[categoryLabel])}; ${imgZoomStyle(s.categoryImagePositions[categoryLabel])}">
+      <img class="div-img" src="${img}" style="object-position:${imgPos(s.categoryImagePositions[categoryLabel])}; ${imgZoomStyle(s.categoryImagePositions[categoryLabel])}" data-pos='${imgPosAttr(s.categoryImagePositions[categoryLabel])}'>
       <div class="div-band"><h2${isScriptFont(s.fonts.categoryDivider)?' class="script-face"':''}>${escapeHtml(categoryLabel)}</h2></div>
     </div>`;
 }
@@ -8664,7 +8925,7 @@ function pageInsertPageHtml(insert, c, folio){
   return `
     <div class="pg-insert pg-insert-scan" data-page-insert-id="${insert.id}">
       ${hasImg
-        ? `<div class="insert-scan-frame"><img src="${insert.scanImage}" style="object-position:${imgPos(insert.scanImagePosition)}; ${imgZoomStyle(insert.scanImagePosition)}"></div><button type="button" class="reposition-btn app-only" data-page-insert-action="reposition-scan">⤢ Reposition</button>`
+        ? `<div class="insert-scan-frame"><img src="${insert.scanImage}" style="object-position:${imgPos(insert.scanImagePosition)}; ${imgZoomStyle(insert.scanImagePosition)}" data-pos='${imgPosAttr(insert.scanImagePosition)}'></div><button type="button" class="reposition-btn app-only" data-page-insert-action="reposition-scan">⤢ Reposition</button>`
         : `<div class="insert-empty-invite app-only" data-page-insert-action="upload-scan">
              <div class="insert-empty-title">Single full-page photo</div>
              <p class="insert-empty-desc">Click to upload one photo for the whole page — a memory or wedding photo, a scan of a handwritten recipe, a keepsake note, or a card. Shown uncropped, exactly as uploaded.</p>
@@ -9030,6 +9291,11 @@ function refreshDesignPreviews(){
   equalizeCover4Heights();
   positionCover5NameSub();
   equalizeCover5Heights();
+  // Round, 31 Dec (her v52 point 2) — every mini-preview rebuilt above
+  // carries its own photo(s) via data-pos; this is the standalone refresh
+  // path every reposition-modal onSave above calls directly (not through
+  // the top-level render()), so it needs its own call too.
+  applyPhotoPans();
 }
 
 // Cover section, template 1 only: pulls .cover1-namesub-col (Bride's-name +
@@ -11194,7 +11460,7 @@ function renderContentsStripList(){
   el.innerHTML = arr.map((item,i)=>`
     <div class="contents-strip-item" data-i="${i}">
       <div class="cs-thumb">
-        <img src="${item.image}" style="object-position:${imgPos(item.position)}; ${imgZoomStyle(item.position)}">
+        <img src="${item.image}" style="object-position:${imgPos(item.position)}; ${imgZoomStyle(item.position)}" data-pos='${imgPosAttr(item.position)}'>
         <button type="button" class="cs-del" data-role="delete" title="Remove this photo">&times;</button>
         <button type="button" class="cs-reposition" data-role="reposition" title="Reposition">&#10530; Reposition</button>
       </div>
@@ -11911,9 +12177,10 @@ function openRecipeDrawer(id, opts){
                       <button type="button" class="choice-btn" data-photo="left">Left</button>
                       <button type="button" class="choice-btn" data-photo="right">Right</button>
                     </div>
+                    <div class="note" id="dLookNoPhotoNote" style="display:none; margin-top:4px;">Add a recipe photo to choose where it goes.</div>
                   </div>
 
-                  <div class="field" id="dLookSizeField" style="display:none;">
+                  <div class="field" id="dLookSizeField">
                     <label>Size</label>
                     <div class="choice-btns" id="dLookSizeGroup">
                       <button type="button" class="choice-btn" data-size="smaller">Smaller</button>
@@ -11921,7 +12188,7 @@ function openRecipeDrawer(id, opts){
                     </div>
                   </div>
 
-                  <div class="field" id="dLookShapeField" style="display:none;">
+                  <div class="field" id="dLookShapeField">
                     <label>Shape</label>
                     <div class="choice-btns" id="dLookShapeGroup">
                       <button type="button" class="choice-btn" data-shape="portrait">&#9646; Portrait</button>
@@ -11938,13 +12205,17 @@ function openRecipeDrawer(id, opts){
                     </div>
                   </div>
 
-                  <div class="field" id="dLookColsField" style="display:none;">
+                  <div class="field" id="dLookColsField">
                     <label>Ingredient columns</label>
                     <div class="choice-btns" id="dLookColsGroup">
                       <button type="button" class="choice-btn" data-cols="1">1</button>
                       <button type="button" class="choice-btn" data-cols="2">2</button>
                       <button type="button" class="choice-btn" data-cols="3">3</button>
                     </div>
+                  </div>
+
+                  <div class="field" style="margin-top:4px;">
+                    <span class="note" id="dLookClashNote" style="display:none; color:#8a6d3b;"></span>
                   </div>
 
                   <div class="field" style="margin-top:4px;">
@@ -12274,7 +12545,7 @@ function openRecipeDrawer(id, opts){
     // page 1 had already correctly kept or sent there. Scoping to `container`
     // means only this preview's own pages are ever in scope.
     if(drawerPreviewRAF) cancelAnimationFrame(drawerPreviewRAF);
-    drawerPreviewRAF = requestAnimationFrame(()=>{ flowRecipePagesIn(container); drawerPreviewRAF = null; });
+    drawerPreviewRAF = requestAnimationFrame(()=>{ flowRecipePagesIn(container); applyPhotoPans(container); drawerPreviewRAF = null; });
   }
   // Opens the exact current preview (post-flow — see the rAF above) as big
   // as fits the screen, A4 proportions kept. Clones the live .mini-preview-
@@ -12568,6 +12839,8 @@ function openRecipeDrawer(id, opts){
       document.getElementById('dPhotoDpiWarning').innerHTML = '';
       const hiddenNote = document.getElementById('dPhotoHiddenNote');
       if(hiddenNote) hiddenNote.style.display = 'none';
+      document.getElementById('dLookNoPhotoNote').style.display = 'none';
+      setLookClashNote(null);
       return;
     }
 
@@ -12576,60 +12849,51 @@ function openRecipeDrawer(id, opts){
     document.getElementById('dLookAutoNote').textContent = isAuto ? 'Auto is choosing this recipe\u2019s look.' : 'Custom look.';
     document.getElementById('dLookBackToAuto').style.display = isAuto ? 'none' : '';
 
-    // Round, 29 Dec (Stage 2 retest fixes 2a/2b/2c):
-    // 2a — None is a real, always-available choice (leave the photo off
-    // the page on purpose), not something that only exists while there's
-    // no photo uploaded — never hidden any more.
-    // 2b — the whole Photo row (and everything that depends on it) only
-    // makes sense once there's a photo to place at all; with none
-    // uploaded, there's nothing to choose a position for, so the row is
-    // hidden entirely — effLook() already forces display/print to None
-    // meanwhile without touching her stored look, so whatever position
-    // she'd chosen earlier comes straight back once a photo is added.
-    // 2c — Left/Right can never actually apply while Text is "beside" (a
-    // sideways photo always moves to Top the moment Beside is chosen —
-    // see the Text handler below), so those two buttons are hidden
-    // whenever Beside is active, not just auto-corrected after the fact.
-    const photoField = document.getElementById('dLookPhotoField');
-    photoField.style.display = r.recipeImage ? '' : 'none';
+    // Round, 31 Dec ("show everything, never hide"): Mash couldn't find
+    // Left/Right because they were hidden while Beside was on — hiding an
+    // option makes it undiscoverable. New rule for this whole panel: every
+    // option (Photo, Size, Shape, Text, Ingredient columns) is always
+    // visible and clickable; the ONLY greyed-out case is Photo
+    // position/Size/Shape on a recipe with no photo uploaded at all
+    // (nothing can make those work without one), shown with a visible
+    // reason underneath rather than silently missing. A click that
+    // clashes with another setting is handled in resolveLookClash/
+    // applyLookChange below (her own clash table) — it applies what she
+    // clicked and adjusts the other setting to the closest thing that
+    // works, with a one-line explanation, rather than ever being hidden
+    // or silently refused.
+    const hasPhoto = !!r.recipeImage;
     document.querySelectorAll('#dLookPhotoGroup .choice-btn').forEach(btn=>{
       btn.classList.toggle('active', btn.dataset.photo===look.photo);
-      const isSideways = (btn.dataset.photo==='left' || btn.dataset.photo==='right');
-      btn.style.display = (isSideways && look.text==='beside') ? 'none' : '';
+      const isPosition = btn.dataset.photo!=='none';
+      btn.disabled = isPosition && !hasPhoto;
     });
+    document.getElementById('dLookNoPhotoNote').style.display = hasPhoto ? 'none' : '';
 
-    const sizeField = document.getElementById('dLookSizeField');
-    sizeField.style.display = look.photo!=='none' ? '' : 'none';
     document.querySelectorAll('#dLookSizeGroup .choice-btn').forEach(btn=>{
       btn.classList.toggle('active', btn.dataset.size===look.size);
+      btn.disabled = !hasPhoto;
     });
 
-    const shapeField = document.getElementById('dLookShapeField');
-    shapeField.style.display = (look.photo==='left' || look.photo==='right') ? '' : 'none';
     document.querySelectorAll('#dLookShapeGroup .choice-btn').forEach(btn=>{
       btn.classList.toggle('active', btn.dataset.shape===look.shape);
+      btn.disabled = !hasPhoto;
     });
 
-    document.getElementById('dLookTextField').style.display = '';
     document.querySelectorAll('#dLookTextGroup .choice-btn').forEach(btn=>{
       btn.classList.toggle('active', btn.dataset.text===look.text);
     });
 
-    // Ingredient columns — only offered with "above" (beside is always a
-    // single ingredients column per her spec); the buttons shown (not just
-    // their active state) are clamped by lookMaxCols so an impossible
-    // column count for this photo/size combo is hidden, never merely
-    // disabled, matching every other "hidden, not disabled" option here.
-    const colsField = document.getElementById('dLookColsField');
-    colsField.style.display = look.text==='above' ? '' : 'none';
-    if(look.text==='above'){
-      const maxCols = lookMaxCols(look);
-      document.querySelectorAll('#dLookColsGroup .choice-btn').forEach(btn=>{
-        const n = parseInt(btn.dataset.cols, 10);
-        btn.style.display = n<=maxCols ? '' : 'none';
-        btn.classList.toggle('active', n===look.cols);
-      });
-    }
+    // Ingredient columns — always shown now (previously hidden entirely
+    // whenever Text was Beside, and whenever a count exceeded this
+    // photo/size combo's own max). Clicking a column count that clashes
+    // with the current Text/Photo/Size is resolved the same way as every
+    // other clash (see resolveLookClash) — the "active" highlight still
+    // reflects the real effective count (never above lookMaxCols).
+    document.querySelectorAll('#dLookColsGroup .choice-btn').forEach(btn=>{
+      const n = parseInt(btn.dataset.cols, 10);
+      btn.classList.toggle('active', n===look.cols);
+    });
 
     // Print-sharpness warning — Part 4's old 150dpi gate, now keyed on the
     // look actually in effect rather than a fixed layout's frame.
@@ -12671,50 +12935,88 @@ function openRecipeDrawer(id, opts){
     document.getElementById('dLayout').value = e.target.checked ? 'S4' : '';
     refreshAuxLayoutFields(); updateDrawerPreview(); refreshSectionSummaries();
   };
+  function setLookClashNote(note){
+    const el = document.getElementById('dLookClashNote');
+    if(!el) return;
+    if(note){ el.textContent = note; el.style.display = ''; }
+    else { el.textContent = ''; el.style.display = 'none'; }
+  }
+  // Round, 31 Dec ("show everything, never hide — the switching table"):
+  // one shared resolver for every option click, implementing her own
+  // clash-by-clash table exactly. Applies the field she clicked, then
+  // checks for the ONE other setting (if any) that it genuinely can't
+  // coexist with and adjusts THAT to the closest thing that still works —
+  // never silently, always with the one line she asked for. A final
+  // clampLook() catches any leftover inconsistency these explicit rules
+  // don't name (e.g. filling in a default Shape the first time a photo
+  // becomes Left/Right) — exactly as it always has, silently, since those
+  // are "fill in the blank" cases, not a clash between two things she
+  // actually chose.
+  function resolveLookClash(oldLook, field, value){
+    const next = Object.assign({}, oldLook);
+    next[field] = value;
+    let note = null;
+    if(field==='photo' && (value==='left' || value==='right')){
+      if(next.text==='beside'){
+        next.text = 'above';
+        note = 'Text set to ingredients above method, because a side photo needs that space.';
+      }
+    } else if(field==='text' && value==='beside'){
+      if(oldLook.photo==='left' || oldLook.photo==='right'){
+        next.photo = 'top';
+        note = 'Photo moved to the top, because a side photo doesn\u2019t fit beside the method.';
+      }
+    } else if(field==='shape'){
+      if(oldLook.photo!=='left' && oldLook.photo!=='right'){
+        next.photo = 'left';
+        if(next.text==='beside') next.text = 'above'; // a side photo can't pair with "beside" — see the photo/text rule above
+        note = 'Photo moved to the left, because that shape is for side photos.';
+      }
+    } else if(field==='cols'){
+      const sideways = (oldLook.photo==='left' || oldLook.photo==='right');
+      if(value>=2 && oldLook.text==='beside'){
+        next.text = 'above';
+        note = 'Text set to ingredients above method, so the ingredients can use columns.';
+      } else if(value===3 && sideways){
+        next.photo = 'top';
+        note = 'Photo moved to the top, so 3 columns fit.';
+      } else if(value===2 && sideways && oldLook.size==='larger'){
+        next.size = 'smaller';
+        note = 'Photo set to Smaller, so 2 columns fit beside it.';
+      }
+    } else if(field==='size' && value==='larger'){
+      if((oldLook.photo==='left' || oldLook.photo==='right') && oldLook.cols>=2){
+        next.cols = 1;
+        note = 'Ingredients set to 1 column, so they fit beside the larger photo.';
+      }
+    }
+    return {look: clampLook(next), note};
+  }
+  function applyLookChange(field, value){
+    const {look, note} = resolveLookClash(draftLook(), field, value);
+    writeLook(look);
+    refreshAuxLayoutFields(); updateDrawerPreview(); refreshSectionSummaries();
+    setLookClashNote(note);
+  }
   document.getElementById('dLookBackToAuto').onclick = ()=>{
     document.getElementById('dLook').value = '';
     refreshAuxLayoutFields(); updateDrawerPreview(); refreshSectionSummaries();
+    setLookClashNote(null);
   };
   document.querySelectorAll('#dLookPhotoGroup .choice-btn').forEach(btn=>{
-    btn.onclick = ()=>{
-      const look = draftLook();
-      writeLook(Object.assign({}, look, {photo: btn.dataset.photo}));
-      refreshAuxLayoutFields(); updateDrawerPreview(); refreshSectionSummaries();
-    };
+    btn.onclick = ()=> applyLookChange('photo', btn.dataset.photo);
   });
   document.querySelectorAll('#dLookSizeGroup .choice-btn').forEach(btn=>{
-    btn.onclick = ()=>{
-      const look = draftLook();
-      writeLook(Object.assign({}, look, {size: btn.dataset.size}));
-      refreshAuxLayoutFields(); updateDrawerPreview(); refreshSectionSummaries();
-    };
+    btn.onclick = ()=> applyLookChange('size', btn.dataset.size);
   });
   document.querySelectorAll('#dLookShapeGroup .choice-btn').forEach(btn=>{
-    btn.onclick = ()=>{
-      const look = draftLook();
-      writeLook(Object.assign({}, look, {shape: btn.dataset.shape}));
-      refreshAuxLayoutFields(); updateDrawerPreview(); refreshSectionSummaries();
-    };
+    btn.onclick = ()=> applyLookChange('shape', btn.dataset.shape);
   });
   document.querySelectorAll('#dLookTextGroup .choice-btn').forEach(btn=>{
-    btn.onclick = ()=>{
-      const look = draftLook();
-      const text = btn.dataset.text;
-      const wasSideways = (look.photo==='left' || look.photo==='right');
-      writeLook(Object.assign({}, look, {text}));
-      refreshAuxLayoutFields(); updateDrawerPreview(); refreshSectionSummaries();
-      // clampLook (inside writeLook) silently moves a left/right photo to
-      // Top when Beside can't carry it — say so, per her spec's own
-      // "...with an explanatory note."
-      if(text==='beside' && wasSideways) toast('Photo moved to Top — "beside" only works with the photo on top or at the bottom.');
-    };
+    btn.onclick = ()=> applyLookChange('text', btn.dataset.text);
   });
   document.querySelectorAll('#dLookColsGroup .choice-btn').forEach(btn=>{
-    btn.onclick = ()=>{
-      const look = draftLook();
-      writeLook(Object.assign({}, look, {cols: parseInt(btn.dataset.cols, 10)}));
-      refreshAuxLayoutFields(); updateDrawerPreview(); refreshSectionSummaries();
-    };
+    btn.onclick = ()=> applyLookChange('cols', parseInt(btn.dataset.cols, 10));
   });
 
   // Round, 22 Dec: the Edit recipe drawer's 4 collapsible sections (A-D) —
@@ -13098,6 +13400,7 @@ function openPageInsertCollageEditor(insertId){
           ${layout ? `<button type="button" class="btn accent small" id="ccSave" ${cells.every(c=>c&&c.image)?'':'disabled'}>Save collage</button>` : ''}
         </div>
       </div>`;
+    applyPhotoPans(backdrop);
     wire();
   }
 
@@ -13352,6 +13655,7 @@ function openHalfPageCollageEditor(recipeId){
           ${mode==='custom' ? `<button type="button" class="btn accent small" id="hpcSave" ${customImage?'':'disabled'}>Save collage</button>` : ''}
         </div>
       </div>`;
+    applyPhotoPans(backdrop);
     wire();
   }
 
@@ -13909,7 +14213,7 @@ function buildAllPagesHtml(book, c, bandText){
 function recipePhotoFrameHtml(cls, r, def, extraStyle){
   extraStyle = extraStyle || '';
   if(!r.recipeImage) return `<div class="${cls} placeholder" style="width:${def.imgW}mm; height:${def.imgH}mm; ${extraStyle}"></div>`;
-  return `<span class="${cls}" style="width:${def.imgW}mm; height:${def.imgH}mm; ${extraStyle}"><img class="rc-photo-img" src="${r.recipeImage}" style="object-position:${imgPos(r.recipeImagePosition)}; ${imgZoomStyle(r.recipeImagePosition)}"></span>`;
+  return `<span class="${cls}" style="width:${def.imgW}mm; height:${def.imgH}mm; ${extraStyle}"><img class="rc-photo-img" src="${r.recipeImage}" style="object-position:${imgPos(r.recipeImagePosition)}; ${imgZoomStyle(r.recipeImagePosition)}" data-pos='${imgPosAttr(r.recipeImagePosition)}'></span>`;
 }
 
 // Round, 29 Dec (Stage 2 fix): forcedScale/forcedShrink are an internal-only
@@ -13977,7 +14281,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios
         <div class="qb-text">${escapeHtml(r.message)}</div>
         ${r.contributor?`<div class="qb-sign">${labelWithLove}, ${escapeHtml(r.contributor)}</div>`:''}
       </div>
-      ${hasGuestPhoto ? `<span class="qb-photo"><img class="qb-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
+      ${hasGuestPhoto ? `<span class="qb-photo"><img class="qb-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}" data-pos='${imgPosAttr(r.guestImagePosition)}'></span>` : ''}
     </div>` : '';
   // Shown (by flowRecipePagesIn, not here) only once page 1 is found to
   // genuinely overflow — hidden by default so a recipe that fits cleanly
@@ -14114,7 +14418,7 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios
      Always card-first (no flip, per spec). ---- */
   const title = r.handwrittenTitle || 'Ouma’s Recipe';
   const scanImg = r.handwrittenImage
-    ? `<img src="${r.handwrittenImage}" style="object-position:${imgPos(r.handwrittenImagePosition)}; ${imgZoomStyle(r.handwrittenImagePosition)}">`
+    ? `<img src="${r.handwrittenImage}" style="object-position:${imgPos(r.handwrittenImagePosition)}; ${imgZoomStyle(r.handwrittenImagePosition)}" data-pos='${imgPosAttr(r.handwrittenImagePosition)}'>`
     : '';
   const cardPage = pageWrap(`
     <div class="pg-handwritten" data-recipe-id="${r.id}">
@@ -14207,7 +14511,7 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
           <div class="hq-text">${escapeHtml(r.message)}</div>
           ${r.contributor?`<span class="hq-sign">${labelWithLoveFor(r)}, ${escapeHtml(r.contributor)}</span>`:''}
         </div>
-        ${hasGuestPhoto ? `<span class="hq-photo"><img class="hq-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}"></span>` : ''}
+        ${hasGuestPhoto ? `<span class="hq-photo"><img class="hq-photo-img" src="${r.guestImage}" style="object-position:${imgPos(r.guestImagePosition)}; ${imgZoomStyle(r.guestImagePosition)}" data-pos='${imgPosAttr(r.guestImagePosition)}'></span>` : ''}
       </div>` : '';
 
     // Round, 29 Dec (Stage 2): driven by `look` now instead of a fixed
@@ -14590,16 +14894,53 @@ function flowRecipePagesIn(root){
     let pageIndex = 0;
     let anyMovedThisPage = false;
     let guardTotal = 0;
+    // Round, 31 Dec (her v52 point 4 — "Serves ends up under an earlier
+    // section's ingredient box, with later sections already on page 2").
+    // Serves isn't really its own independent flow unit with its own fit
+    // decision — it only ever belongs directly after whatever the
+    // recipe's true last content is (the last section's row, or the
+    // last method step), wherever THAT ends up. Captured once per page,
+    // right before anything has had a chance to move off it, so later
+    // rounds can tell whether that true predecessor is still here —
+    // see its use at the rawSplit0===-1 ("settled") check below.
+    let lastContentBeforeServes = null;
+    let lastContentBeforeServesCaptured = false;
     while(guardTotal++ < 1000){ // generous safety valve; never hit in practice
       const pgNum = currentPage.querySelector(':scope > .pg-num');
       const footer = currentPage.querySelector('[data-continues-footer]');
       if(!pgNum) break;
 
       const units = Array.from(currentPage.querySelectorAll('[data-flow-unit], [data-flow-list] > li')).filter(u=>!u.closest('.rc-split-ing:not(.rc-sec-row .rc-split-ing)'));
+      if(!lastContentBeforeServesCaptured){
+        lastContentBeforeServesCaptured = true;
+        const servesIdx0 = units.findIndex(u=>u.dataset && u.dataset.flow==='serves');
+        if(servesIdx0>0) lastContentBeforeServes = units[servesIdx0-1];
+      }
       const limit0 = pgNum.getBoundingClientRect().top - 6;
       const rawSplit0 = units.length ? units.findIndex(u=>u.getBoundingClientRect().bottom > limit0) : -1;
 
       if(rawSplit0===-1){
+        // Before accepting this page as settled: if the real content
+        // that belongs directly before Serves has since moved on to the
+        // next page (any round, for any reason — a heading pulled an
+        // entire section along, a sidebar chain, anything), Serves (and
+        // the quote card right after it) must follow it there too,
+        // however short Serves itself would measure as fitting in
+        // whatever gap was left behind. Checked by DOM containment, not
+        // by re-measuring height, since this is a pure ordering rule,
+        // not a fit one.
+        if(lastContentBeforeServes && !currentPage.contains(lastContentBeforeServes)){
+          const servesIdx = units.findIndex(u=>u.dataset && u.dataset.flow==='serves');
+          const nextPageForServes = contPages[pageIndex];
+          if(servesIdx!==-1 && nextPageForServes){
+            const destContentForServes = nextPageForServes.querySelector('[data-p2-content]');
+            const destQuoteSlotForServes = nextPageForServes.querySelector('[data-p2-quote-slot]');
+            if(footer) footer.hidden = false;
+            moveUnits(units, servesIdx, destContentForServes, destQuoteSlotForServes, units.length);
+            anyMovedThisPage = true;
+            continue;
+          }
+        }
         // Nothing left on this page overflows its own limit — settled.
         // Hide its "continues on next page" footer, but only if nothing
         // has actually moved off it yet this page: once real content has
@@ -14611,6 +14952,7 @@ function flowRecipePagesIn(root){
         // This page is settled; move on to check whether the page it fed
         // needs any further continuation of its own.
         currentPage = nextPage; pageIndex++; anyMovedThisPage = false;
+        lastContentBeforeServes = null; lastContentBeforeServesCaptured = false;
         continue;
       }
 
@@ -14708,6 +15050,33 @@ function flowRecipePagesIn(root){
       // (preOrphanSplitIndex kept only for the window.__flowDebug trace
       // below; see this round's own comment just above `moveUnits` for why
       // groupEnd no longer gets forced to the end of the page here.)
+
+      // Round, 31 Dec (her own repro — "a method step appears alone with no
+      // Method heading, and that same step is then missing from page 2").
+      // Root cause: when the unit AT splitIndex is itself a heading (the
+      // "Method"/"Ingredients"/section heading, or a list-subheading) — i.e.
+      // none of its own list has been placed on this page yet, because the
+      // heading didn't fit here to begin with — groupEnd used to stay equal
+      // to rawSplit, so only that lone heading unit moved this round. On the
+      // very next round the engine re-measures fresh and simply finds
+      // whichever li now overflows LEAST (often not the list's first li —
+      // removing the heading's own height can free up just enough room for
+      // one early line to keep fitting on its own), and moves that one
+      // instead — leaving an earlier line stranded with no heading above it,
+      // and out of order relative to whatever trickles over afterward. A
+      // heading that doesn't fit means NOTHING below it fits either (content
+      // only flows downward on this page), so none of its list may stay
+      // behind it: widen groupEnd to the far end of that SAME list (the
+      // run of li's whose closest data-flow-list matches the unit right
+      // after the heading) — never past it, so an unrelated, independently-
+      // fitting later section/list is still left alone, same as the 29 Dec
+      // fix just above intended.
+      if(isHeadingUnit(units[splitIndex])){
+        let k = splitIndex + 1;
+        const list0 = units[k] && units[k].closest && units[k].closest('[data-flow-list]');
+        while(list0 && k < units.length && units[k].closest && units[k].closest('[data-flow-list]')===list0){ k++; }
+        if(k - 1 > groupEnd) groupEnd = k - 1;
+      }
 
       // Round, 29 Dec (Stage 2 retest fix — a very long no-photo recipe was
       // measured as fitting one page when nearly all of it was actually
