@@ -4508,7 +4508,7 @@ function lookPhotoDpiOk(r, look, onReady){
 // section-printing helper untouched (sectionBlockHtml, recipeAboveSectionsHtml,
 // recipeFirstSectionForPhotoLayout, recipeBesideSectionsHtml) — this is new
 // glue around them, not a new rendering system underneath them.
-function lookContentHtml(r, look, scale){
+function lookContentHtml(r, look, scale, stripTrailingHtml){
   const frame = lookPhotoFrameMm(look);
   const photoCls = look.photo==='top' ? 'rc-photo-hero' : look.photo==='bottom' ? 'rc-photo-hero-bottom' : 'rc-photo';
   const rawImgTag = frame ? recipePhotoFrameHtml(photoCls, r, {imgW:frame.w, imgH:frame.h}) : '';
@@ -4549,8 +4549,23 @@ function lookContentHtml(r, look, scale){
     // how little text there is, by stretching to match .rc-tall-row's own
     // height:100% of .recipe-content (see lookStripHeightMm's own comment
     // for why a real mm number is ALSO computed, for the dpi check only).
+    // Round, 30 Dec (fix — "the strip stops at the Serves line"): Serves
+    // and the message card must print INSIDE .rc-tall-text (this function's
+    // own 4th parameter, supplied by the caller), never as plain siblings
+    // of .rc-tall-row back in .recipe-content — a flex row's own height:100%
+    // is relative to its PARENT (.recipe-content), and .recipe-content's own
+    // resolved height, in turn, only grows to fill what's left in the page
+    // once every later sibling (Serves, then the quote box, both plain
+    // block content if left outside the row) has already claimed its own
+    // share — so the row, and the strip inside it, used to visibly stop
+    // short of the bottom margin by exactly however much room Serves+quote
+    // needed below it. Moving them inside the text column instead means
+    // .recipe-content has only the row as a child, so the row (and the
+    // strip) always gets the page's full remaining height; the text column
+    // simply has more content stacked in it, overflowing to a continuation
+    // page in the ordinary way if it's ever taller than the strip itself.
     const stripImgTag = frame ? recipePhotoFrameHtml('rc-photo-tall', r, {imgW:frame.w, imgH:frame.h}, 'height:100%;') : '';
-    return `<div class="rc-tall-row${look.photo==='right' ? ' flip' : ''}">${stripImgTag}<div class="rc-tall-text">${recipeAboveSectionsHtml(r, cols)}</div></div>`;
+    return `<div class="rc-tall-row${look.photo==='right' ? ' flip' : ''}">${stripImgTag}<div class="rc-tall-text">${recipeAboveSectionsHtml(r, cols)}${stripTrailingHtml||''}</div></div>`;
   }
   if(look.photo==='left' || look.photo==='right'){
     // Round, 30 Dec ("side photo: method wraps around it, magazine-style"):
@@ -8688,32 +8703,13 @@ const SAMPLE_RECIPE = {
   layout:'F2',
   look:{photo:'left', size:'smaller', shape:'portrait', text:'above', cols:1}
 };
-// Round, 30 Dec (point 7, Mash's own re-test): a short recipe with a side
-// photo now often fits a half page on its own (the whole point of the
-// wrap feature) — the Recipe-pages Design preview used to render
-// SAMPLE_RECIPE alone via renderRecipePages, which quietly falls through
-// to the real half-page-pairing renderer the moment a recipe fits half a
-// page, showing the SAME "No other recipe in this chapter…"/"+ Add a
-// photo collage" editing invitations a bride would see for a genuinely
-// lone half-page recipe — correct in the real app, but a broken-looking
-// half-empty sample on a settings page where nothing is actually missing.
-// Fixed by always pairing SAMPLE_RECIPE with this second short sample
-// (photo on the opposite side, so both look directions are visible at
-// once) via renderTwoOnPage directly, which doubles as the best possible
-// demonstration of the half-page Banner height behaviour (point 1) too.
-const SAMPLE_RECIPE_2 = {
-  id:'__sample2__',
-  name: 'Lemon & Herb Orzo',
-  ingredients:['250g orzo pasta','2 Tbsp olive oil','1 lemon, zest and juice','¼ cup parsley, chopped','¼ cup parmesan, grated'],
-  method:['Cook the orzo according to packet instructions, then drain.','Toss through the oil, lemon zest and juice while still warm.','Stir in the parsley and parmesan just before serving.'],
-  serves:'SERVES 4',
-  message: 'Great alongside the salad, or on its own with grilled chicken.',
-  contributor:'Mash',
-  guestImage:null,
-  recipeImage:ASSET_BASE+'sample-recipe-photo.jpg',
-  layout:'F2',
-  look:{photo:'right', size:'smaller', shape:'portrait', text:'above', cols:1}
-};
+// Round, 30 Dec (point 7): a short recipe with a side photo now often fits
+// a half page on its own, so SAMPLE_RECIPE briefly got paired with a
+// SAMPLE_RECIPE_2 ("Lemon & Herb Orzo") via renderTwoOnPage, to avoid
+// falling through to a genuinely-lone half page's own editing invitations.
+// Round, 31 Dec (her own retest): she wants ONE full-page sample instead,
+// never a half page at all — SAMPLE_RECIPE_2 and the pairing are gone; see
+// refreshDesignPreviews' own forcedScale:'full' fix instead.
 
 /* mini-preview scaffolding: wraps a page's inner html at true size (210x297mm)
    then scales the whole thing down with a CSS transform, so every preview is
@@ -8978,12 +8974,17 @@ function refreshDesignPreviews(){
   const cont = document.getElementById('contentsMiniPreview');
   if(cont) cont.innerHTML = miniPreviewWrap(contentsPageHtml(c, SAMPLE_TOC_CHUNK, true, contentsStripForPage(0), false, {preview:true}), c);
   const rec = document.getElementById('recipeMiniPreview');
-  // Round, 30 Dec (point 7): always the half-page pairing (see
-  // SAMPLE_RECIPE_2's own comment) — never renderRecipePages directly,
-  // which would fall through to a genuinely lone half-page (editing
-  // invitations and all) the moment this sample recipe is short enough to
-  // fit on its own, exactly the broken-looking case this fixes.
-  if(rec) rec.innerHTML = miniPreviewWrapRaw(renderTwoOnPage(SAMPLE_RECIPE, SAMPLE_RECIPE_2, 1, c, bandText), c);
+  // Round, 31 Dec (her own retest of point 7's fix): point 7's half-page
+  // PAIRING (two sample recipes side by side) was itself not what she
+  // wanted — she wants ONE full-page sample, never a half page at all, with
+  // no "+ Add a short recipe"/"No other recipe…" editing invitations ever
+  // showing on it. `forcedScale:'full'` (renderRecipePages' own existing
+  // escape hatch, used elsewhere for measurement) makes this unconditional
+  // — it skips recipePageArrangement()'s own fit check entirely, so the
+  // sample always renders as a full page regardless of whether its content
+  // would actually fit a half page on its own. SAMPLE_RECIPE_2 (the second,
+  // paired sample from point 7) is no longer used anywhere.
+  if(rec) rec.innerHTML = miniPreviewWrapRaw(renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || '', 1, c, bandText, [], 'full', 1), c);
   const div = document.getElementById('dividerMiniPreview');
   if(div) div.innerHTML = miniPreviewWrap(dividerPageHtml(c, ROLE_PREVIEW_TEXT.categoryDivider, {image: SAMPLE_DIVIDER_IMAGE}), c);
   positionCover1NameSub();
@@ -11405,7 +11406,13 @@ function renderSampleRecipeForPairing(key, c, bandText){
   let html = '', varsStyle = '';
   try{
     applyFontPairing(key);
-    html = renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'F6', 1, c, bandText);
+    // Round, 31 Dec: forced to a full page for the same reason the Design
+    // step's own recipe-pages sample now is (see refreshDesignPreviews) —
+    // this card used to be able to fall through to a half-page render with
+    // the real "+ Add a short recipe"/"No other recipe…" editing
+    // invitations baked in, which never belonged on a font-pairing picker
+    // card.
+    html = renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'F6', 1, c, bandText, [], 'full', 1);
     varsStyle = `${fontVarsStyle()} ${sizeVarsStyle()}`;
   } finally {
     s.fonts = savedFonts; s.sizes = savedSizes; s.fontPairing = savedPairing;
@@ -14026,29 +14033,40 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios
     // never reaches past its own containing block to influence a later
     // sibling. Every other look keeps the quote box exactly where it's
     // always been.
-    // Round, 30 Dec ("full-height photo strip"): excluded here deliberately
-    // — a strip is a plain two-column flex ROW (see .rc-tall-row), not a
-    // float, so a sibling after it needs no special treatment at all; it
-    // just renders below the row at full width, the same as every
-    // non-side-float look always has. Keeping the quote box as an ordinary
-    // external sibling also means .recipe-content (and so the strip, which
-    // stretches to its own 100%) correctly stops short of it rather than
-    // the two overlapping.
-    const sideFlowAbove = (look.photo==='left' || look.photo==='right') && look.text==='above' && look.shape!=='strip';
+    // Round, 30 Dec (fix — "the strip stops at the Serves line, message
+    // goes full width below it"): the original reasoning here (strip
+    // excluded from sideFlowAbove, quote box left as an ordinary external
+    // sibling) was wrong — a strip is a flex ROW with height:100% of
+    // .recipe-content, and .recipe-content's OWN resolved height, as a
+    // fixed-height column flex item, only grows to fill whatever's left in
+    // the page after every later sibling (Serves, then the external quote
+    // box) has already claimed its own share below it — so the row (and the
+    // strip inside it) stopped short of the bottom margin by exactly
+    // however much room Serves+quote needed. A strip must instead behave
+    // like the side-float case: Serves and the quote box go INSIDE the same
+    // box the photo sits in (here, specifically .rc-tall-text, the row's own
+    // text column — see lookContentHtml's own 4th parameter), so
+    // .recipe-content has nothing after the row to make room for, and the
+    // row/strip always gets the full remaining page height. See
+    // isStrip/stripTrailing below.
+    const isStrip = (look.photo==='left' || look.photo==='right') && look.shape==='strip';
+    const sideFlowAbove = (look.photo==='left' || look.photo==='right') && look.text==='above' && !isStrip;
     // Round, 30 Dec (v46 retest, item 2): rc-side-flow-left gets its own,
     // very different method-number treatment than rc-side-flow (Right) —
     // see the big comment on .rc-side-flow-left's own CSS for why a Left
     // photo can't use the same hanging-indent technique at all.
     const sideFlowCls = sideFlowAbove ? (look.photo==='left' ? ' rc-side-flow-left' : ' rc-side-flow') : '';
+    const servesHtml = servesLineHtml(r, 'data-flow-unit data-flow="serves"');
+    const stripTrailing = isStrip ? (servesHtml + quoteBox) : '';
     const p1 = pageWrap(`
       <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars} ${shrinkStyle}">
         <div class="band-slot${topEdgeCls}"><div class="recipe-band"><h2${bandScriptClass}>${escapeHtml(r.name)}</h2></div></div>
         <div class="recipe-content${sideFlowCls}">
-          ${lookContentHtml(r, look, 'full')}
-          ${servesLineHtml(r, 'data-flow-unit data-flow="serves"')}
+          ${lookContentHtml(r, look, 'full', stripTrailing)}
+          ${isStrip ? '' : servesHtml}
           ${sideFlowAbove ? quoteBox : ''}
         </div>
-        ${sideFlowAbove ? '' : quoteBox}
+        ${(sideFlowAbove || isStrip) ? '' : quoteBox}
         ${continuesFooterHtml}
         <div class="pg-num">${startFolio}</div>
       </div>`, '', startFolio, '');
@@ -14247,16 +14265,34 @@ function splitIngredientsBesideSidePhoto(root){
     if(items.length < 2) return; // nothing meaningful to split
     const photoRect = photo.getBoundingClientRect();
     const listRect = list.getBoundingClientRect();
-    if(listRect.bottom <= photoRect.bottom + 1) return; // already fits entirely beside/within the photo — nothing to do
+    if(listRect.bottom <= photoRect.bottom + 1) return; // already fits entirely beside/within the photo (at its own chosen column count) — nothing to do
     const availableHeight = photoRect.bottom - listRect.top;
+    // Round, 31 Dec (her own retest of point 4's fix): when a split genuinely
+    // is needed, the part that stays BESIDE the photo must read top to
+    // bottom in ONE column — at the recipe's own chosen column count (2 or
+    // 3), CSS balances column height first and then fills column by column,
+    // so with only the photo's own limited height to work with, a 2-column
+    // list could fit only 3 items total (2 in the first column, 1 in the
+    // second) while visibly leaving the rest of that same height empty in
+    // a would-be 3rd "row" that the 2-column layout simply has no slot for
+    // — and reading order jumped from the bottom of column 1 to the top of
+    // column 2, well out of sequence. The part that continues BELOW the
+    // photo (full page width, nothing to avoid any more) keeps the
+    // recipe's own chosen column count exactly as before — only the
+    // beside-the-photo part changes.
+    const colsClassMatch = list.className.match(/\b(two-col|three-col)\b/);
+    const besideColsClass = colsClassMatch ? colsClassMatch[1] : null;
     // Off-screen probe, nested inside the real page (not document.body) so
     // it inherits this book's actual font/size CSS variables rather than
     // falling back to generic defaults — position:fixed escapes .sheet's
     // own overflow:hidden regardless of nesting depth, so it never shows.
+    // Always single-column (besideColsClass stripped), since that's the
+    // layout the beside-the-photo part will actually use once split.
     const holder = document.createElement('div');
     holder.style.cssText = `position:fixed; left:-9999px; top:0; width:${listRect.width}px;`;
     list.parentNode.appendChild(holder);
     const probe = list.cloneNode(false);
+    if(besideColsClass) probe.classList.remove(besideColsClass);
     holder.appendChild(probe);
     function heightForCount(k){
       probe.innerHTML = '';
@@ -14270,8 +14306,8 @@ function splitIngredientsBesideSidePhoto(root){
     }
     holder.remove();
     const k = lo;
-    if(k<=0 || k>=items.length) return; // whole list already fits, or none of it does — leave as-is either way
-    const cont = list.cloneNode(false);
+    if(k>=items.length) return; // whole list already fits single-column beside the photo — leave as multi-column (already handled above) alone
+    const cont = list.cloneNode(false); // keeps the original column class — the below-the-photo part stays at the recipe's own chosen column count
     cont.removeAttribute('data-p2-ing-list');
     for(let i=k;i<items.length;i++) cont.appendChild(items[i]);
     cont.dataset.sideFlowContinuation = '1';
@@ -14288,6 +14324,20 @@ function splitIngredientsBesideSidePhoto(root){
     // risk silently staying narrow.
     cont.style.clear = 'both';
     list.parentNode.insertBefore(cont, list.nextSibling);
+    if(k<=0){
+      // Not even one item fits single-column beside the photo (a tall,
+      // narrow photo with long ingredient lines) — remove the now-empty
+      // beside-the-photo list entirely rather than leaving a pointless
+      // empty <ul> there; everything moved into `cont`, below the photo, at
+      // the recipe's own chosen column count.
+      list.remove();
+    } else {
+      // The beside-the-photo list itself (`list`, still in the DOM, still
+      // holding only its first k items after the loop above moved the rest
+      // into `cont`) drops its multi-column class now, so it renders
+      // single-column and reads top to bottom alongside the photo.
+      if(besideColsClass) list.classList.remove(besideColsClass);
+    }
   });
 }
 function flowRecipePagesIn(root){
@@ -14542,34 +14592,67 @@ function flowRecipePagesIn(root){
       // gets pulled back, however far that is from rawSplit.
       let groupEnd = rawSplit;
 
+      // Round, 31 Dec: moved up from further below so the quote-pullback
+      // check just after can see what's already on the destination page —
+      // needed for the "already has real company" guard it now has.
+      const destContent = nextPage.querySelector('[data-p2-content]');
+      const destQuoteSlot = nextPage.querySelector('[data-p2-quote-slot]');
+
       // "The message card never sits alone on a page." If literally
       // everything moving onto the next page is the quote (optionally
       // with the small serves line right before it — those two always
       // travel together), that page would otherwise show just the lone
-      // card. Pull back up to 2 of the method's own last real steps so it
-      // has recipe content to sit under. A group sub-heading caught in
+      // card. Pull back the SMALLEST possible amount to fix that — just the
+      // method's own single last real step, never more — so the card has
+      // some recipe content to sit under. A group sub-heading caught in
       // between (e.g. "To serve:") rides along for free rather than
       // blocking the count — it belongs with whichever of its own lines
       // comes along; anything else (the Method heading itself, ...) stops
       // the pull.
+      //
+      // Round, 31 Dec (her own retest): two separate fixes landed here
+      // together, and they apply to two DIFFERENT things this block does,
+      // so they're now two separate conditions rather than one combined
+      // guard. (1) Whenever the quote/serves are the only things left
+      // overflowing, groupEnd must still extend to the true end of units[]
+      // unconditionally — rawSplit may only have pointed at "serves" (or
+      // fallen short of the quote entirely, since quote's own position is
+      // pinned near the page bottom by its flex layout), and quote must
+      // always travel along with serves regardless of whether any extra
+      // pullback below ends up happening. (2) The actual "pull back a real
+      // line so the card isn't alone" correction now only fires when the
+      // card genuinely WOULD be alone — this used to pull back up to 2
+      // steps unconditionally every time this rule fired, which was simply
+      // more than needed (one real line beside the card already satisfies
+      // "never alone" — confirmed in her own reports: "step 4 would fit on
+      // page 1"), fixed by pulling back exactly one; and testing her own
+      // strip repro (8 ingredients, 6 steps) found a second, separate way
+      // this over-pulled — a genuinely-overflowing LAST step can already
+      // have moved to the next page on an EARLIER round of this same page's
+      // settle loop, before the quote's own turn comes up, so the card is
+      // NOT actually alone any more (that step is already sitting right
+      // there with it) — the old check only ever looked at what's still on
+      // THIS page, never at what's already arrived on the destination page,
+      // so it pulled back yet another step it didn't need.
+      // destAlreadyHasContent (declared above, now that destContent is
+      // available this early) checks the real, current destination page
+      // content for exactly that, and skips ONLY the extra pullback — never
+      // the groupEnd extension — when it's already non-empty.
+      const destAlreadyHasContent = !!(destContent && destContent.children.length);
       const quoteIdx = units.findIndex(u=>u.dataset && u.dataset.flow==='quote');
       if(quoteIdx!==-1 && splitIndex<=quoteIdx){
         const onlySmallTrailers = units.slice(splitIndex).every(u=>u.dataset && (u.dataset.flow==='quote' || u.dataset.flow==='serves'));
         if(onlySmallTrailers){
-          // rawSplit may only have pointed at "serves" (or even just
-          // fallen short of the quote entirely, if quote's own position —
-          // pinned near the page bottom by its flex layout — happened to
-          // still read as within-limit on this round): quote itself must
-          // still move along with it, so the group's end extends all the
-          // way to the real end of units[], never just rawSplit.
           groupEnd = units.length - 1;
           while(splitIndex>0 && units[splitIndex-1].dataset && units[splitIndex-1].dataset.flow==='serves'){ splitIndex--; }
-          let pulled = 0;
-          while(pulled<2 && splitIndex>0){
-            const prev = units[splitIndex-1];
-            if(prev.tagName==='LI' && !prev.classList.contains('list-subheading')){ splitIndex--; pulled++; }
-            else if(prev.tagName==='LI' && prev.classList.contains('list-subheading')){ splitIndex--; }
-            else break;
+          if(!destAlreadyHasContent){
+            let pulled = 0;
+            while(pulled<1 && splitIndex>0){
+              const prev = units[splitIndex-1];
+              if(prev.tagName==='LI' && !prev.classList.contains('list-subheading')){ splitIndex--; pulled++; }
+              else if(prev.tagName==='LI' && prev.classList.contains('list-subheading')){ splitIndex--; }
+              else break;
+            }
           }
         }
       }
@@ -14616,9 +14699,9 @@ function flowRecipePagesIn(root){
       // still the original overflow trigger, or further widened by the
       // quote-pullback rule just above when that specific rule applies) is
       // always correct now, orphan-pulled or not.
+      // (destContent/destQuoteSlot now declared earlier in this loop —
+      // see the quote-pullback block's own comment for why.)
 
-      const destContent = nextPage.querySelector('[data-p2-content]');
-      const destQuoteSlot = nextPage.querySelector('[data-p2-quote-slot]');
       if(window.__flowDebug){
         console.log('[flow] pageIndex='+pageIndex+' rawSplit0='+rawSplit0+' splitIndex='+splitIndex+' groupEnd='+groupEnd+' moving=['+units.slice(splitIndex,groupEnd+1).map(u=>(u.dataset&&u.dataset.flowList)+':'+(u.dataset&&u.dataset.flowSeq)+':'+u.textContent.trim().slice(0,20)).join(' | ')+']');
       }
