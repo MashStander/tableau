@@ -8690,19 +8690,52 @@ const SAMPLE_TOC_CHUNK = [
 // stand-in card shows what a divider page looks like with an actual photo
 // behind the banner, not just a flat colour placeholder.
 const SAMPLE_DIVIDER_IMAGE = ASSET_BASE+'sample-divider.jpg';
-const SAMPLE_RECIPE = {
-  id:'__sample__',
+// Round, 31 Dec (her own retest — "the sample follows the book's language,
+// completely"): previously only the HEADINGS (Ingredients/Method, via
+// labelIngredientsFor etc., which already read the book's own word
+// settings) followed the book's language — the sample's own text (name,
+// ingredients, method, message, sign-off) stayed hardcoded English even in
+// an Afrikaans book, which read as a mismatched mix. SAMPLE_RECIPE is now a
+// function: isAfrikaansBook() (the SAME book-language signal the builder
+// already infers from the book-wide label settings — see its own comment,
+// a few lines above this) picks which language's wording to use, so the
+// sample's own text and its headings always agree, same as every other
+// piece of book-language-aware chrome already does. A few fields never
+// vary by language (id/photos/layout/look), so they're merged in once
+// (SAMPLE_RECIPE_SHARED) rather than duplicated in both variants. Serves
+// is stored as just the number (servesLineHtml/labelServesFor already
+// supply the "Serves"/"Genoeg vir" word in the book's own language — same
+// as every real recipe).
+const SAMPLE_RECIPE_EN = {
   name: 'Strawberry & Rocket Salad',
-  ingredients:['150g rocket/arugula','½ cup basil, fresh','1 cup toasted almond slivers','½ cup radish, sliced','¾ cup salad onions, chopped','500g strawberries, quartered','½ cup crumbed feta cheese'],
-  method:['Toast almond slivers slowly in a pan and let it cool.','Mix the rocket, basil, radish, salad onions and strawberries together.','Add the almonds and feta right before serving.','Serve with balsamic vinaigrette'],
-  serves:'SERVES 4-6',
-  message: 'The Thai salad makes a great main meal when you add chicken. Very tasty and refreshing. The fam lovit!',
-  contributor:'Margot',
-  guestImage:null,
+  ingredients:['150 g rocket','½ cup fresh basil','1 cup toasted almond slivers','½ cup radishes, sliced','¾ cup salad onions, chopped','500 g strawberries, quartered','½ cup crumbled feta'],
+  method:['Toast the almond slivers slowly in a pan and let them cool.','Mix the rocket, basil, radishes, salad onions and strawberries together.','Add the almonds and feta just before serving.','Serve with a balsamic vinaigrette.'],
+  serves:'4-6',
+  message: 'I get lots of compliments with this salad and I know that it\u2019s one of your favs too. Think of me when you make it.',
+  contributor:'Mum',
+};
+const SAMPLE_RECIPE_AF = {
+  name: 'Aarbei-en-rocketslaai',
+  ingredients:['150 g rocket','½ koppie vars basiliekruid','1 koppie geroosterde amandelskyfies','½ koppie radyse, in skyfies','¾ koppie slaaiuie, gekap','500 g aarbeie, in kwarte gesny','½ koppie gekrummelde feta'],
+  method:['Rooster die amandelskyfies stadig in \u2019n pan en laat afkoel.','Meng die rocket, basiliekruid, radyse, slaaiuie en aarbeie.','Voeg die amandels en feta net voor opdiening by.','Bedien met \u2019n balsamiese slaaisous.'],
+  serves:'4-6',
+  message: 'Ek kry altyd baie komplimente vir hierdie slaai, en ek weet dit is een van jou gunstelinge ook. Dink aan my wanneer jy dit maak.',
+  contributor:'Ma',
+};
+const SAMPLE_RECIPE_SHARED = {
+  id:'__sample__',
+  // Her own sample-guest-photo.jpg (900×900, pre-cropped for the round
+  // guest-photo frame) — lives beside the other sample assets, shown the
+  // same way a real recipe's guest photo is (see quoteBox's own hasGuestPhoto
+  // branch). The dish photo is unchanged.
+  guestImage: ASSET_BASE+'sample-guest-photo.jpg',
   recipeImage:ASSET_BASE+'sample-recipe-photo.jpg',
   layout:'F2',
   look:{photo:'left', size:'smaller', shape:'portrait', text:'above', cols:1}
 };
+function sampleRecipe(){
+  return Object.assign({}, isAfrikaansBook() ? SAMPLE_RECIPE_AF : SAMPLE_RECIPE_EN, SAMPLE_RECIPE_SHARED);
+}
 // Round, 30 Dec (point 7): a short recipe with a side photo now often fits
 // a half page on its own, so SAMPLE_RECIPE briefly got paired with a
 // SAMPLE_RECIPE_2 ("Lemon & Herb Orzo") via renderTwoOnPage, to avoid
@@ -8984,7 +9017,7 @@ function refreshDesignPreviews(){
   // sample always renders as a full page regardless of whether its content
   // would actually fit a half page on its own. SAMPLE_RECIPE_2 (the second,
   // paired sample from point 7) is no longer used anywhere.
-  if(rec) rec.innerHTML = miniPreviewWrapRaw(renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || '', 1, c, bandText, [], 'full', 1), c);
+  if(rec){ const sr = sampleRecipe(); rec.innerHTML = miniPreviewWrapRaw(renderRecipePages(sr, sr.layout || '', 1, c, bandText, [], 'full', 1), c); }
   const div = document.getElementById('dividerMiniPreview');
   if(div) div.innerHTML = miniPreviewWrap(dividerPageHtml(c, ROLE_PREVIEW_TEXT.categoryDivider, {image: SAMPLE_DIVIDER_IMAGE}), c);
   positionCover1NameSub();
@@ -11412,7 +11445,8 @@ function renderSampleRecipeForPairing(key, c, bandText){
     // the real "+ Add a short recipe"/"No other recipe…" editing
     // invitations baked in, which never belonged on a font-pairing picker
     // card.
-    html = renderRecipePages(SAMPLE_RECIPE, SAMPLE_RECIPE.layout || 'F6', 1, c, bandText, [], 'full', 1);
+    const sr = sampleRecipe();
+    html = renderRecipePages(sr, sr.layout || 'F6', 1, c, bandText, [], 'full', 1);
     varsStyle = `${fontVarsStyle()} ${sizeVarsStyle()}`;
   } finally {
     s.fonts = savedFonts; s.sizes = savedSizes; s.fontPairing = savedPairing;
@@ -14299,10 +14333,23 @@ function splitIngredientsBesideSidePhoto(root){
       for(let i=0;i<k;i++) probe.appendChild(items[i].cloneNode(true));
       return probe.getBoundingClientRect().height;
     }
+    // Round, 31 Dec (her retest of point 2's own fix — "ingredients beside a
+    // side photo still stop 2-3 lines before the photo's bottom edge"): the
+    // binary search can only accept a WHOLE extra item at a time, so the
+    // leftover room is "whatever's left after the last item that fully fit"
+    // — which can be nearly one whole item's height of visible empty space
+    // sitting right above the photo's bottom edge. A small allowance lets
+    // the list run a couple of mm PAST the photo's own bottom edge instead
+    // of stopping visibly short of it: a little text overlapping below a
+    // photo's edge reads as normal (recipe photos are never a pixel-perfect
+    // box to avoid anyway), while a gap the size of a whole ingredient line
+    // reads as a mistake. (Keeps the original +0.5 as a floor so this never
+    // shrinks the old, already-generous case.)
+    const SIDE_PHOTO_FILL_TOLERANCE_PX = Math.max(0.5, 2.5*PX_PER_MM);
     let lo = 0, hi = items.length;
     while(lo+1 < hi){
       const mid = Math.ceil((lo+hi)/2);
-      if(heightForCount(mid) <= availableHeight + 0.5) lo = mid; else hi = mid;
+      if(heightForCount(mid) <= availableHeight + SIDE_PHOTO_FILL_TOLERANCE_PX) lo = mid; else hi = mid;
     }
     holder.remove();
     const k = lo;
