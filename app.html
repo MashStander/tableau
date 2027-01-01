@@ -2902,6 +2902,8 @@
 
     <div class="ei-block" data-sec="notes">
       <h4>A note from us, songs &amp; readings</h4>
+      <label style="margin-top:0;">Heading guests see</label>
+      <input type="text" id="eiNotesTitle" class="custom-num" maxlength="40" style="width:100%; max-width:360px; box-sizing:border-box; margin-bottom:12px;" placeholder="A note from us">
       <label>Type it in. Start a line with <code>#</code> for a heading. Leave an empty line between verses or paragraphs.</label>
       <textarea id="eiNotes" class="custom-num" rows="7" style="width:100%;" placeholder="# A note from the two of us&#10;Thank you for travelling so far to celebrate with us...&#10;&#10;# Worship song: (song name)&#10;First line of verse one&#10;Second line of verse one&#10;&#10;First line of the chorus"></textarea>
       <div class="ei-alt" data-alt="notes">
@@ -10172,6 +10174,23 @@ function finderLinkFor(){
   if(!base || !currentPublishSlug) return '';
   return base + (base.indexOf('?')>-1 ? '&' : '?') + 'event=' + currentPublishSlug;
 }
+/* WhatsApp (and Facebook, iMessage) remember a link's preview for weeks and never look again.
+   The link the couple copies to share therefore ends in a short tag made from what the preview
+   shows (names, date, cover photo and its position, language). When any of these change, the
+   copied link changes too, so the next share gets a fresh preview. The guest page ignores the
+   tag; the QR code and "Open" keep the plain link so printed signs never change. */
+function previewTag(){
+  const inf = state.eventInfo || {};
+  const cov = ((inf.images || {}).cover || [])[0];
+  const src = JSON.stringify([state.eventName || '', inf.date || '', cov ? cov.url : '', inf.coverPos || null, inf.labelLang || '', !!inf.bilingual, accessTier || 0]);
+  let h = 2166136261;
+  for(let i = 0; i < src.length; i++){ h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36).slice(0, 5);
+}
+function finderShareLink(){
+  const link = finderLinkFor();
+  return link ? link + '&p=' + previewTag() : '';
+}
 function drawFinderQr(link, title, dateText, accent){
   const qr = qrcode(0, 'H');
   qr.addData(link);
@@ -10206,7 +10225,7 @@ function refreshFinderModal(){
   document.getElementById('btnFinderQr').classList.toggle('hidden', !signedIn);
   document.getElementById('btnFinderPublish').classList.toggle('hidden', !signedIn);
   const link = finderLinkFor();
-  document.getElementById('finderLink').textContent = link || '(getting your link…)';
+  document.getElementById('finderLink').textContent = link ? finderShareLink() : '(getting your link…)';
   const img = document.getElementById('finderQrImg');
   if(link){ img.src = drawFinderQr(link, '').toDataURL('image/png'); img.style.visibility = 'visible'; }
   else { img.removeAttribute('src'); img.style.visibility = 'hidden'; }
@@ -11323,7 +11342,19 @@ function eiRenderTiles(){
   });
 }
 function eiShowTiles(){ eiOpenSec(eiCurrent || EI_SECS[0].k); }
+/* "Heading guests see" in the note section is the same value as its label under Language & labels */
+function syncNotesTitle(){
+  const a = document.getElementById('eiNotesTitle'), b = document.getElementById('eiLabelNotes');
+  if(a && b && document.activeElement !== a){ a.value = b.value; a.placeholder = b.placeholder || 'A note from us'; }
+}
+document.getElementById('eiNotesTitle').addEventListener('input', e=>{
+  const b = document.getElementById('eiLabelNotes');
+  b.value = e.target.value;
+  b.dispatchEvent(new Event('input', {bubbles:true}));
+});
+document.getElementById('eiLabelNotes').addEventListener('input', syncNotesTitle);
 function eiOpenSec(k){
+  syncNotesTitle();
   eiCurrent = k;
   const sec = EI_SECS.find(x=> x.k === k) || EI_SECS[0];
   document.getElementById('eventInfoModal').classList.add('ei-one');
@@ -11903,7 +11934,7 @@ document.getElementById('btnFinderOpen').addEventListener('click', ()=>{
   window.open(link, '_blank');
 });
 document.getElementById('btnFinderCopy').addEventListener('click', ()=>{
-  const link = finderLinkFor(); if(!link){ toast('Publish the guest page first to get your link.'); return; }
+  const link = finderShareLink(); if(!link){ toast('Publish the guest page first to get your link.'); return; }
   try{ navigator.clipboard.writeText(link).then(()=> toast('Link copied.')); }catch(e){ toast('Could not copy. Select the link and copy it.'); }
 });
 async function isPagePublished(){
