@@ -351,8 +351,19 @@
 
   #guestSearchWrap{padding:14px 20px 4px;}
   .search-input-row{position:relative;}
+  .gs-icon{position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--ink-soft); display:flex; pointer-events:none;}
+  .gs-add-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;}
+  .gs-add-row.hidden, .gs-exists.hidden{display:none;}
+  .gs-add-btn{background:var(--btn); color:#fff; border:none; padding:8px 12px; border-radius:4px; font-size:13.5px; font-family:inherit; font-weight:600; cursor:pointer; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .gs-add-group{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink-soft);}
+  .gs-add-group select{padding:7px 8px; border:1px solid var(--line); border-radius:4px; font-size:13px; font-family:inherit; max-width:150px;}
+  .gs-exists{margin-top:8px; font-size:12.5px; color:var(--ink-soft);}
+  .guest-chip .ged, .search-match-row .ged{background:none; border:none; color:var(--ink-soft); font-size:13px; padding:0 3px; flex-shrink:0; cursor:pointer; opacity:.55;}
+  .guest-chip .ged:hover, .search-match-row .ged:hover{opacity:1; color:var(--ink);}
+  @media (hover:hover){ .guest-chip .ged{opacity:0;} .guest-chip:hover .ged, .guest-chip .ged:focus{opacity:.6;} }
+  .guest-chip .chip-edit, .search-match-row .chip-edit{flex:1; min-width:0; font:inherit; padding:2px 5px; border:1px solid var(--sage); border-radius:3px; background:#fff;}
   #guestSearch{
-    width:100%; padding:9px 32px 9px 12px; border:1px solid var(--line); border-radius:4px;
+    width:100%; padding:9px 32px 9px 34px; border:1px solid var(--line); border-radius:4px;
     font-family:'Plus Jakarta Sans',sans-serif; font-size:13.5px; background:var(--paper); color:var(--ink);
   }
   #guestSearch:focus{outline:none; border-color:var(--sage);}
@@ -1686,6 +1697,7 @@
     .modal-card{padding:22px 16px; max-width:96vw; max-height:92vh; overflow:auto;}
     .guest-chip{padding:11px 10px; font-size:14.5px;}
     .guest-chip .gx{padding:6px 10px; font-size:18px;}
+    .guest-chip .ged{padding:6px 8px; font-size:16px; opacity:.7;}
     .seat{width:92px; min-height:62px;}
     #tapBanner{bottom:74px;}
     .dropdown-menu{position:fixed !important; left:12px !important; right:12px !important; top:auto !important; min-width:0 !important; margin-top:6px;}
@@ -2269,15 +2281,10 @@
 
     <div class="sidebar-section">
       <h3>
-        <span class="collapse-toggle" id="addGuestToggle"><span class="chev" id="addGuestChev"></span> Add a guest</span>
+        <span class="collapse-toggle" id="addGuestToggle"><span class="chev" id="addGuestChev"></span> Upload a guest list</span>
       </h3>
-      <p class="section-desc" id="addGuestDesc">Type a name, or upload your list using our Excel template.</p>
+      <p class="section-desc" id="addGuestDesc">Add everyone at once with our Excel template. To add one guest, type the name in the search box below.</p>
       <div id="addGuestBody">
-        <form id="addGuestForm">
-          <input type="text" id="newGuestName" placeholder="Guest name" maxlength="40" required>
-          <select id="newGuestGroup"></select>
-          <button type="submit">Add to list</button>
-        </form>
         <div class="add-guest-files">
           <button type="button" class="ghost-btn" id="btnSideTemplate">Download template</button>
           <button type="button" class="ghost-btn" id="btnSideImport">Upload guest list</button>
@@ -2287,9 +2294,15 @@
 
     <div id="guestSearchWrap">
       <div class="search-input-row">
-        <input type="text" id="guestSearch" placeholder="Search guest name&hellip;" autocomplete="off">
-        <button id="clearSearchBtn" class="hidden" title="Clear search">&times;</button>
+        <span class="gs-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20.5" y2="20.5"/></svg></span>
+        <input type="text" id="guestSearch" placeholder="Search or add a guest&hellip;" autocomplete="off" maxlength="40" aria-label="Search or add a guest">
+        <button id="clearSearchBtn" class="hidden" title="Clear">&times;</button>
       </div>
+      <div id="gsAddRow" class="gs-add-row hidden">
+        <button type="button" id="gsAddBtn" class="gs-add-btn"></button>
+        <label class="gs-add-group">to <select id="newGuestGroup" aria-label="Group for the new guest"></select></label>
+      </div>
+      <div id="gsExists" class="gs-exists hidden"></div>
     </div>
     <div id="guestListWrap"></div>
   </div>
@@ -2551,6 +2564,14 @@
   </div>
 </div>
 
+<div id="glExportModal" class="modal-overlay hidden" style="z-index:990;">
+  <div class="modal-card" style="width:480px;">
+    <h3>Download guest list</h3>
+    <button type="button" class="bm-opt" id="glxFull"><b>First &amp; last names</b><span>Each name exactly as it is on your list, e.g. &ldquo;Lynette Coetzee&rdquo;.</span></button>
+    <button type="button" class="bm-opt" id="glxFirst"><b>First names only</b><span>Handy for name cards. &ldquo;Lynette Coetzee&rdquo; becomes &ldquo;Lynette&rdquo;, &ldquo;Oom Piet Botha&rdquo; becomes &ldquo;Oom Piet&rdquo;. Check the list for guests who share a first name.</span></button>
+    <div class="modal-actions"><button type="button" class="ghost-btn" id="glxCancel">Cancel</button></div>
+  </div>
+</div>
 <div id="backupModeModal" class="modal-overlay hidden" style="z-index:990;">
   <div class="modal-card" style="width:480px;">
     <h3>What would you like to load?</h3>
@@ -6158,32 +6179,133 @@ function reorderGroups(draggedId, targetId){
 
 function renderGroupSelect(){
   const sel = document.getElementById('newGuestGroup');
+  const keep = gsLastGroupId || sel.value;
   sel.innerHTML = state.groups.map(g=>`<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+  if(keep && state.groups.some(g=> g.id === keep)) sel.value = keep;
 }
 
 /* ===================== GUESTS ===================== */
-document.getElementById('addGuestForm').addEventListener('submit', e=>{
-  e.preventDefault();
-  const nameInput = document.getElementById('newGuestName');
-  const name = nameInput.value.trim();
-  const groupId = document.getElementById('newGuestGroup').value;
-  if(!name) return;
-
-  const dup = findDuplicateName(name);
+/* Search-or-add box (1 Jan 2027): one box at the top of the guest list.
+   Typing filters the list as before; when no guest has exactly that name,
+   an "+ Add" button (with a group choice) appears under it. Enter adds only
+   when nobody on the list matches at all, so a search that is still
+   narrowing never turns into a new guest by accident. */
+let gsLastGroupId = null;
+function gsGroupId(){
+  const sel = document.getElementById('newGuestGroup');
+  return sel ? sel.value : (state.groups[0] && state.groups[0].id);
+}
+function gsPartialMatches(term){
+  const t = term.trim().toLowerCase();
+  return t ? state.guests.filter(g=> g.name.toLowerCase().includes(t)) : [];
+}
+function updateGsAddRow(){
+  const row = document.getElementById('gsAddRow'), ex = document.getElementById('gsExists');
+  if(!row || !ex) return;
+  const term = (guestSearchTerm || '').trim();
+  if(!term){ row.classList.add('hidden'); ex.classList.add('hidden'); return; }
+  const dup = findDuplicateName(term);
   if(dup){
-    const dupGroup = groupOf(dup);
-    toast(`There's already a guest named "${dup.name}"${dupGroup.name ? ' in '+dupGroup.name : ''}. Add a surname initial to tell them apart \u2014 e.g. "${name} A." \u2014 then add again.`, 6000);
-    nameInput.focus();
-    nameInput.select();
+    row.classList.add('hidden');
+    const gp = groupOf(dup);
+    ex.textContent = '\u201c' + dup.name + '\u201d is already on your list' + (gp.name ? ' (' + gp.name + ')' : '') + (dup.seat ? ', ' + seatDescription(dup) + '.' : '.');
+    ex.classList.remove('hidden');
     return;
   }
-
+  ex.classList.add('hidden');
+  if(!state.groups.length){ row.classList.add('hidden'); return; }
+  document.getElementById('gsAddBtn').textContent = '+ Add \u201c' + term + '\u201d';
+  row.classList.remove('hidden');
+}
+function gsAddGuest(){
+  const input = document.getElementById('guestSearch');
+  const name = (input.value || '').trim().slice(0, 40);
+  if(!name) return;
+  if(findDuplicateName(name)){ updateGsAddRow(); return; }
+  const groupId = gsGroupId();
+  if(!groupId){ toast('Add a group first, then add guests to it.'); return; }
   pushUndo();
   state.guests.push({id: uid('p'), name, groupId, seat:null});
-  nameInput.value = '';
-  nameInput.focus();
+  gsLastGroupId = groupId;
+  guestSearchTerm = '';
+  input.value = '';
+  document.getElementById('clearSearchBtn').classList.add('hidden');
   renderGroups(); renderGuestList();
+  input.focus();
+  const gp = state.groups.find(g=> g.id === groupId);
+  toast('Added ' + name + (gp ? ' to ' + gp.name : '') + '.', 2200);
+}
+document.getElementById('gsAddBtn').addEventListener('click', gsAddGuest);
+document.getElementById('newGuestGroup').addEventListener('change', e=>{ gsLastGroupId = e.target.value; });
+document.getElementById('guestSearch').addEventListener('keydown', e=>{
+  if(e.key === 'Escape'){ document.getElementById('clearSearchBtn').click(); return; }
+  if(e.key !== 'Enter') return;
+  e.preventDefault();
+  const term = (guestSearchTerm || '').trim();
+  if(!term) return;
+  const dup = findDuplicateName(term);
+  if(dup){ if(dup.seat) jumpToSeat(dup); return; }
+  if(gsPartialMatches(term).length){
+    const ex = document.getElementById('gsExists');
+    ex.textContent = 'Some guests match \u201c' + term + '\u201d. To add it as a new guest, click the Add button.';
+    ex.classList.remove('hidden');
+    return;
+  }
+  gsAddGuest();
 });
+
+/* Edit a guest's name in place (the pencil on a name). */
+function startGuestRename(guest, nameEl, holder){
+  if(!nameEl || holder.querySelector('.chip-edit')) return;
+  const input = document.createElement('input');
+  input.type = 'text'; input.className = 'chip-edit'; input.value = guest.name; input.maxLength = 40;
+  input.setAttribute('aria-label', 'Edit name');
+  const wasDraggable = holder.draggable;
+  holder.draggable = false;
+  nameEl.replaceWith(input);
+  input.focus(); input.select();
+  let done = false;
+  const finish = save=>{
+    if(done) return;
+    const val = input.value.trim().replace(/\s+/g, ' ');
+    if(save && val && val !== guest.name){
+      const other = state.guests.find(x=> x.id !== guest.id && x.name.trim().toLowerCase() === val.toLowerCase());
+      if(other){
+        toast('There\u2019s already a guest named \u201c' + other.name + '\u201d. Add a surname or initial to tell them apart.', 5000);
+        input.focus(); input.select();
+        return;
+      }
+      done = true;
+      pushUndo();
+      guest.name = val;
+      renderGuestList(); renderTable(); renderGroups();
+      return;
+    }
+    done = true;
+    holder.draggable = wasDraggable;
+    input.replaceWith(nameEl);
+  };
+  ['click','mousedown','pointerdown','dblclick'].forEach(ev=> input.addEventListener(ev, e=> e.stopPropagation()));
+  input.addEventListener('keydown', e=>{
+    e.stopPropagation();
+    if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
+    else if(e.key === 'Escape'){ e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', ()=> finish(true));
+}
+
+/* Guest list download: full names or first names only. */
+const GL_TITLES = new Set(['oom','tannie','tant','ouma','oupa','dr','dr.','ds','ds.','prof','prof.','mr','mr.','mrs','mrs.','ms','ms.','mnr','mnr.','mev','mev.','me','me.','uncle','aunt','auntie','granny','grandpa','gran']);
+function firstNameOf(full){
+  const w = String(full || '').trim().split(/\s+/).filter(Boolean);
+  if(w.length <= 1) return w.join(' ');
+  let i = 0; const out = [];
+  while(i < w.length - 1 && GL_TITLES.has(w[i].toLowerCase())){ out.push(w[i]); i++; }
+  out.push(w[i]);
+  // couples: "Johan & Lize Smit", "Johan en Lize", "Johan and Lize"
+  if(w[i+1] && /^(&|en|and|\+)$/i.test(w[i+1]) && w[i+2]){ out.push(w[i+1], w[i+2]); }
+  return out.join(' ');
+}
 
 function findDuplicateName(name){
   const target = name.trim().toLowerCase();
@@ -6199,13 +6321,14 @@ try{ collapsedGroups = new Set(JSON.parse(localStorage.getItem('tableauGroupsCol
 function saveCollapsedGroups(){ try{ localStorage.setItem('tableauGroupsCollapsed', JSON.stringify([...collapsedGroups])); }catch(e){} }
 function renderGuestList(){
   setTimeout(updateGroupsClean, 0);
+  updateGsAddRow();
   isDirty = true;
   const wrap = document.getElementById('guestListWrap');
   wrap.innerHTML = '';
   const unseated = state.guests.filter(g=>!g.seat);
 
   if(state.guests.length === 0){
-    wrap.innerHTML = '<div class="empty-note">No guests yet — add your first one above.</div>';
+    wrap.innerHTML = '<div class="empty-note">No guests yet. Type a name in the box above to add your first guest.</div>';
     return;
   }
 
@@ -6225,8 +6348,9 @@ function renderGuestList(){
         const row = document.createElement('div');
         row.className = 'search-match-row';
         row.style.borderLeftColor = g.color;
-        row.innerHTML = `<span class="smname">${escapeHtml(guest.name)}</span><span class="smwhere">${escapeHtml(seatDescription(guest))}</span>`;
-        row.addEventListener('click', ()=> jumpToSeat(guest));
+        row.innerHTML = `<span class="smname">${escapeHtml(guest.name)}</span><button type="button" class="ged" title="Edit name" aria-label="Edit name">\u270e</button><span class="smwhere">${escapeHtml(seatDescription(guest))}</span>`;
+        row.addEventListener('click', e=>{ if(e.target.closest('.ged') || e.target.closest('.chip-edit')) return; jumpToSeat(guest); });
+        row.querySelector('.ged').addEventListener('click', e=>{ e.stopPropagation(); startGuestRename(guest, row.querySelector('.smname'), row); });
         block.appendChild(row);
       });
       wrap.appendChild(block);
@@ -6549,13 +6673,14 @@ function makeGuestChip(guest){
   chip.draggable = true;
   chip.title = guest.name;
   chip.dataset.gid = guest.id;
-  chip.innerHTML = `<span class="chip-name">${escapeHtml(guest.name)}</span><button class="gx" title="Remove guest">\u00d7</button>`;
+  chip.innerHTML = `<span class="chip-name">${escapeHtml(guest.name)}</span><button class="ged" title="Edit name" aria-label="Edit name">\u270e</button><button class="gx" title="Remove guest">\u00d7</button>`;
   if(bulkDel && bulkDel.gid === guest.groupId && !guest.seat){
     /* "delete several" mode: everyone is marked for deleting; tap a name to keep them */
     chip.draggable = false;
     chip.classList.add(bulkDel.keep.has(guest.id) ? 'bulk-keep' : 'bulk-del');
     chip.title = bulkDel.keep.has(guest.id) ? 'Tap to delete this guest after all' : 'Tap to keep this guest';
     chip.querySelector('.gx').style.display = 'none';
+    chip.querySelector('.ged').style.display = 'none';
     chip.addEventListener('click', ()=>{ if(bulkDel.keep.has(guest.id)) bulkDel.keep.delete(guest.id); else bulkDel.keep.add(guest.id); renderGuestList(); });
     return chip;
   }
@@ -6566,7 +6691,8 @@ function makeGuestChip(guest){
     e.dataTransfer.setData('text/plain', JSON.stringify({guestId: guest.id, from:'list'}));
   });
   chip.addEventListener('dragend', ()=> chip.classList.remove('dragging'));
-  chip.addEventListener('click', e=>{ if(e.target.closest('.gx') || e.target.tagName === 'SELECT') return; selectGuestToSeat(guest.id, 'list'); });
+  chip.addEventListener('click', e=>{ if(e.target.closest('.gx') || e.target.closest('.ged') || e.target.closest('.chip-edit') || e.target.tagName === 'SELECT') return; selectGuestToSeat(guest.id, 'list'); });
+  chip.querySelector('.ged').addEventListener('click', e=>{ e.stopPropagation(); startGuestRename(guest, chip.querySelector('.chip-name'), chip); });
   if(tapSel && tapSel.id === guest.id) chip.classList.add('tap-selected');
   chip.querySelector('.gx').addEventListener('click', ()=>{
     pushUndo();
@@ -9466,7 +9592,7 @@ function buildFloorItemEl(item){
 /* ===================== ONBOARDING COACHMARKS ===================== */
 const TOUR_STEPS = [
   {target:'#groupsToggle', title:'Groups', text:'Add new groups, rename them, pick a colour, or delete a group you no longer need \u2014 all from this panel.'},
-  {target:'#addGuestToggle', title:'Tip: collapse to save space', text:'Click "Groups" or "Add a guest" to collapse those sections and see more of your guest list at once.'}
+  {target:'#addGuestToggle', title:'Tip: collapse to save space', text:'Click "Groups" or "Upload a guest list" to collapse those sections and see more of your guest list at once.'}
 ];
 function showCoachmark(step){
   removeCoachmark();
@@ -9996,22 +10122,31 @@ function seatDescription(guest){
   return `${tableName} \u2014 ${sideLabel}, seat ${guest.seat.index + 1}`;
 }
 
-function exportGuestListCSV(){
+function exportGuestListCSV(mode){
   if(state.guests.length === 0){ toast('Add some guests first.'); return; }
+  const firstOnly = mode === 'first';
   const rows = [];
   state.groups.forEach(g=>{
     state.guests.filter(x=>x.groupId===g.id).forEach(guest=>{
-      rows.push([guest.name, g.name, seatDescription(guest)]);
+      rows.push([firstOnly ? firstNameOf(guest.name) : guest.name, g.name, seatDescription(guest)]);
     });
   });
   const nm = xlsxProjectName();
   xlsxDownload(buildBrandedXlsx([
-    {name:'Guest list', title:(nm ? nm + ' · ' : '') + 'Guest list', headers:['Name','Group','Seat'], widths:[24,20,34], rows}
-  ]), 'guest-list.xlsx');
-  toast('Guest list exported \u2014 open the downloaded file in Excel.');
+    {name:'Guest list', title:(nm ? nm + ' · ' : '') + (firstOnly ? 'Guest list (first names)' : 'Guest list'), headers:[firstOnly ? 'First name' : 'Name','Group','Seat'], widths:[24,20,34], rows}
+  ]), firstOnly ? 'guest-list-first-names.xlsx' : 'guest-list.xlsx');
+  toast('Guest list downloaded \u2014 open the file in Excel.');
 }
-
-document.getElementById('btnExportCSV').addEventListener('click', exportGuestListCSV);
+function openGuestListExport(){
+  if(state.guests.length === 0){ toast('Add some guests first.'); return; }
+  const m = document.getElementById('glExportModal');
+  const close = ()=> m.classList.add('hidden');
+  document.getElementById('glxFull').onclick = ()=>{ close(); exportGuestListCSV('full'); };
+  document.getElementById('glxFirst').onclick = ()=>{ close(); exportGuestListCSV('first'); };
+  document.getElementById('glxCancel').onclick = close;
+  m.classList.remove('hidden');
+}
+document.getElementById('btnExportCSV').addEventListener('click', openGuestListExport);
 
 /* ===================== GUEST SEAT FINDER ===================== */
 function finderSlug(name){
@@ -13952,8 +14087,8 @@ document.getElementById('hubManual').addEventListener('click', ()=> document.get
 
 document.getElementById('btnGsManual').addEventListener('click', ()=>{
   enterMain('seating');
-  const inp = document.getElementById('newGuestName'); if(inp) inp.focus();
-  toast('Type a name and choose a group, then click Add to list.', 5000);
+  const inp = document.getElementById('guestSearch'); if(inp) inp.focus();
+  toast('Type a name in the search box, choose a group, then press Enter or click Add.', 5000);
 });
 document.getElementById('btnGsNext').addEventListener('click', ()=>{ if((state.tables||[]).length) enterMain('seating'); else showSetupScreen(); });
 document.getElementById('importInfoCancel').addEventListener('click', ()=> document.getElementById('importInfoModal').classList.add('hidden'));
