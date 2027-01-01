@@ -2093,7 +2093,39 @@ body.drawer-open .fab-save{display:none;}
 .rc-split .rc-split-method{flex:2 1 0; min-width:0;}
 /* Round, 22 Dec ("layouts v2") — new full-page shapes (F1/F3/F4/F5/F6/F7). */
 .rc-split.ing-sidebar .rc-split-ing{background:rgba(0,0,0,.035); border-radius:4px; padding:5mm 6mm;}
+/* Round, 31 Dec (her v53 point 4 — "headings and first lines aligned"): the
+   ingredients column's own grey box has 5mm of top padding baked into its
+   background/border-radius box (just above); the Method column, a plain
+   unboxed flex child, had none, so "Bestanddele"/"Ingredients" and
+   "Metode"/"Method" (and each one's own first line) started 5mm lower than
+   their counterpart opposite them — measured directly as an 8px offset in
+   Preview at ~0.5 scale, matching 5mm converted through that same scale.
+   Giving the Method column the identical top padding (and nothing else —
+   the grey box itself is untouched, per her own "simplest fix") makes both
+   headings, and both first lines, start from the exact same baseline. */
+.rc-split .rc-split-method{padding-top:5mm;}
 .rc-split.flip{flex-direction:row-reverse;}
+/* Round, 31 Dec (her v53 point 5 — "Serves under the Method column"): the
+   Serves line's own two-column spacer row (see servesLineBesideHtml) reuses
+   these same column classes purely for their flex share, so its real text
+   lands under Method's own left edge at any page width — but it isn't
+   aligning with a heading/first-line opposite it the way the real row is,
+   so the point-4 top padding just above would only push it down for no
+   reason; cancelled here, scoped to this one row only. */
+.serves-row .rc-split-method{padding-top:0;}
+/* Round, 31 Dec (her v53 point 5, continued): the real ingredients column's
+   own 5mm/6mm padding (.rc-split.ing-sidebar .rc-split-ing, above) isn't
+   just cosmetic — box-sizing here is content-box, so that padding is ADDED
+   on top of the column's flex-distributed content width, making its real
+   rendered (outer) width wider than a plain, unpadded 1:2 split would give,
+   which in turn shifts where the gap — and so the Method column's own left
+   edge — actually falls. The empty spacer below has no ing-sidebar class
+   (deliberately, so it paints no grey box under Serves), but without this
+   same padding its flex math comes out as a pure, narrower 1:2 split,
+   landing its own Method side (and so Serves) too far LEFT of the real
+   Method column above it. Giving the spacer the identical padding (not the
+   background) reproduces the exact same box model, with nothing to see. */
+.serves-row .rc-split-ing{padding:5mm 6mm;}
 /* Round, 30 Dec ("full-height photo strip"): height:100% added here — these
    two classes predate this round (the old, retired F3 "Tall photo column"),
    kept rather than rebuilt, but F3 never needed the row itself to reach a
@@ -2125,6 +2157,18 @@ body.drawer-open .fab-save{display:none;}
    1.6-flex share the old single .half-row-3-method column had. */
 .half-row-3 .half-row-3-text{flex:1.6 1 0; min-width:0; display:flex; flex-direction:column; gap:3mm;}
 .half-sidebar{flex:1 1 0; min-width:0; background:rgba(0,0,0,.035); border-radius:3px; padding:3mm 4mm;}
+/* Round, 31 Dec (her v53 point 4, half-page echo of the full-page fix just
+   above .rc-split-method): same top-padding mismatch, same fix, scaled to
+   the half-page sidebar's own 3mm. */
+.half-sidebar-row .half-sidebar-method{padding-top:3mm;}
+/* Round, 31 Dec (her v53 point 5, half-page echo of the .serves-row rule
+   above .rc-split.flip): same reasoning — the Serves spacer row isn't
+   aligning with a heading opposite it, so cancel the point-4 padding here too. */
+.serves-row .half-sidebar-method{padding-top:0;}
+/* Round, 31 Dec (her v53 point 5, half-page echo of the padding-matching
+   rule above .rc-split.flip): same content-box flex-math reasoning, scaled
+   to the half-page sidebar's own 3mm/4mm padding. */
+.serves-row .half-sidebar{padding:3mm 4mm;}
 
 /* half-split page: up to two short, no-image recipes sharing one physical page */
 .half-split-page{height:100%; display:flex; flex-direction:column;}
@@ -6369,6 +6413,34 @@ function servesLineHtml(r, extraAttrs){
   if(!num) return '';
   const label = labelServesFor(r);
   return `<div class="serves-line"${extraAttrs?' '+extraAttrs:''}>${escapeHtml(label)} ${escapeHtml(num)}</div>`;
+}
+// Round, 31 Dec (her v53 point 5 — "Serves under the Method column"): the
+// plain version above is a full-width block, which for "beside" lands
+// flush with the row's own left edge — exactly where the ingredients
+// column (always the left one, flip or not flip reads the same for a
+// single-line block below the row) also starts, reading as if Serves
+// belongs with the ingredients rather than the method that actually
+// precedes it. Mirrors the real row's own two columns instead: an
+// invisible spacer sized to the ingredients column's own flex share
+// (never the grey box itself — this row is plain `rc-split`/
+// `half-sidebar-row`, never the `.ing-sidebar` modifier that paints it, so
+// no background shows under Serves) plus the real text in a column with
+// the Method column's own share — so Serves' own left edge always lands
+// exactly under Method's, at any page width, with no hard-coded margin to
+// keep in sync if those flex ratios ever change. data-flow-unit/data-flow
+// stay on this same outer row — still the one atomic unit the page-break
+// engine already knows how to move, unchanged from the plain version.
+function servesLineBesideHtml(r, extraAttrs, scale){
+  const num = servesNumberPart(r.serves);
+  if(!num) return '';
+  const label = labelServesFor(r);
+  const rowClass = scale==='half' ? 'half-sidebar-row' : 'rc-split';
+  const ingClass = scale==='half' ? 'half-sidebar' : 'rc-split-ing';
+  const methClass = scale==='half' ? 'half-sidebar-method' : 'rc-split-method';
+  return `<div class="${rowClass} serves-row"${extraAttrs?' '+extraAttrs:''}>
+    <div class="${ingClass}"></div>
+    <div class="${methClass}"><div class="serves-line">${escapeHtml(label)} ${escapeHtml(num)}</div></div>
+  </div>`;
 }
 
 function downscaleImage(file){
@@ -13185,21 +13257,49 @@ function openRecipeDrawer(id, opts){
   function wireSectionsEditor(){
     const wrap = document.getElementById('dSectionsEditor');
     wrap.querySelectorAll('[data-sec-field]').forEach(el=>{ el.oninput = syncSectionsToFlatFields; });
-    // Round, 29 Dec (stage-1 retest fix): typing into the one heading field
-    // doSaveRecipe just flagged clears its red "before saving" state live,
-    // without the full-editor re-render every other sync avoids while
-    // she's typing (that would steal focus/cursor position mid-keystroke).
+    // Round, 29 Dec (stage-1 retest fix), extended round 31 Dec (her v53
+    // point 3 — "Give this section a name" doesn't update live): needsName
+    // (sectionBlockEditorHtml's own const, just above) is only ever computed
+    // at RENDER time, so typing a name in — or deleting one back out —
+    // never touched either warning on its own: the red "before saving" state
+    // (set only for the one section that just blocked a save, cleared here
+    // since 29 Dec) AND the quieter amber "won't show correctly" nudge
+    // (shown for every OTHER still-unnamed section regardless of any save
+    // attempt — not covered by the 29 Dec fix at all, since that one only
+    // ever fires `if(...sec-block-error...)`) both stayed visible until the
+    // drawer was reopened and re-rendered fresh. Both are handled here now,
+    // live, on every keystroke — a small targeted DOM update (toggle a
+    // class, add/remove one <p>), never the full-editor re-render every
+    // other sync here deliberately avoids while she's typing (that would
+    // steal focus/cursor position mid-keystroke).
     wrap.querySelectorAll('[data-sec-field="heading"]').forEach(el=>{
       const prevOnInput = el.oninput;
       el.oninput = (e)=>{
         if(prevOnInput) prevOnInput(e);
         const block = el.closest('.sec-block');
-        if(block && block.classList.contains('sec-block-error') && el.value.trim()){
+        if(!block) return;
+        const idx = +block.dataset.secIdx;
+        const named = !!el.value.trim();
+        if(named){
+          // Named now: clear whichever warning state was showing — the red
+          // save-blocking one (29 Dec) and/or the amber nudge (new) — same
+          // "hide as soon as there's text" rule either way.
           block.classList.remove('sec-block-error');
           el.classList.remove('sec-heading-input-error');
           el.style.borderColor = '';
           const hint = block.querySelector('.hint');
           if(hint) hint.remove();
+        } else if(idx>0 && !block.querySelector('.hint')){
+          // Cleared back to empty (idx>0 — section 0's name is always
+          // optional, per sectionBlockEditorHtml's own needsName): show the
+          // ordinary amber nudge again, exactly as a fresh render would —
+          // unless a hint (red or amber) is already showing, so retyping
+          // mid-correction never doubles it up.
+          const hintEl = document.createElement('p');
+          hintEl.className = 'hint';
+          hintEl.style.cssText = 'color:#a85d2e; margin:0 0 8px;';
+          hintEl.textContent = "Give this section a name, or it won't show correctly in the book.";
+          block.querySelector('.sec-block-head').insertAdjacentElement('afterend', hintEl);
         }
       };
     });
@@ -14394,7 +14494,9 @@ function renderRecipePages(r, layoutId, startFolio, c, bandText, continuesFolios
     // see the big comment on .rc-side-flow-left's own CSS for why a Left
     // photo can't use the same hanging-indent technique at all.
     const sideFlowCls = sideFlowAbove ? (look.photo==='left' ? ' rc-side-flow-left' : ' rc-side-flow') : '';
-    const servesHtml = servesLineHtml(r, 'data-flow-unit data-flow="serves"');
+    const servesHtml = look.text==='beside'
+      ? servesLineBesideHtml(r, 'data-flow-unit data-flow="serves"', 'full')
+      : servesLineHtml(r, 'data-flow-unit data-flow="serves"');
     const stripTrailing = isStrip ? (servesHtml + quoteBox) : '';
     const p1 = pageWrap(`
       <div class="pg-recipe pg-recipe-standard" data-recipe-id="${r.id}" data-recipe-page1 style="${styleVars} ${shrinkStyle}">
@@ -14524,7 +14626,7 @@ function renderTwoOnPage(top, bottom, startFolio, c, bandText){
     // need its own half-page variant).
     const bodyHtml = `
         ${lookContentHtml(r, look, 'half')}
-        ${servesLineHtml(r)}
+        ${look.text==='beside' ? servesLineBesideHtml(r, '', 'half') : servesLineHtml(r)}
         ${quoteHtml}`;
     // Round, 30 Dec: same side-photo-wraps-text fix as the full page,
     // same modifier class — quoteHtml is already a plain sibling inside
@@ -14605,6 +14707,27 @@ function splitIngredientsBesideSidePhoto(root){
     const listRect = list.getBoundingClientRect();
     if(listRect.bottom <= photoRect.bottom + 1) return; // already fits entirely beside/within the photo (at its own chosen column count) — nothing to do
     const availableHeight = photoRect.bottom - listRect.top;
+    // Round, 31 Dec (her own measurement, "side photo measured on the wrong
+    // scale"): Preview (CSS zoom, e.g. the default 42%) and the drawer's own
+    // preview (a transform:scale wrapper) both shrink the VISIBLE rendering
+    // of the real page — getBoundingClientRect() on `list`/`photo` reflects
+    // that shrink, same as everything else on the page — but a position:fixed
+    // probe given an explicit pixel WIDTH copied from listRect.width (the
+    // already-shrunk rendered width) was being constrained to that width
+    // directly, even though the probe itself still scales down correctly
+    // once given the real content width (confirmed directly: at zoom 0.42, a
+    // single-item probe sized to the list's own unscaled offsetWidth renders
+    // at the exact same height as that same item's real on-page rect — no
+    // further unscaling needed anywhere else in this function). Passed the
+    // shrunk width instead, the probe wrapped its (otherwise identical) text
+    // across more lines than the real, full-width list ever would, measuring
+    // every item as far taller than it actually renders — so the binary
+    // search below stopped after far too few items, leaving the rest of the
+    // photo's own height empty. Fixed by sizing the probe to the list's own
+    // *unscaled* layout width (`offsetWidth`, unaffected by an ancestor's
+    // zoom/transform, unlike a rendered rect) instead of its shrunk rendered
+    // width.
+    const sidePhotoListWidthUnscaled = list.offsetWidth;
     // Round, 31 Dec (her own retest of point 4's fix): when a split genuinely
     // is needed, the part that stays BESIDE the photo must read top to
     // bottom in ONE column — at the recipe's own chosen column count (2 or
@@ -14627,7 +14750,7 @@ function splitIngredientsBesideSidePhoto(root){
     // Always single-column (besideColsClass stripped), since that's the
     // layout the beside-the-photo part will actually use once split.
     const holder = document.createElement('div');
-    holder.style.cssText = `position:fixed; left:-9999px; top:0; width:${listRect.width}px;`;
+    holder.style.cssText = `position:fixed; left:-9999px; top:0; width:${sidePhotoListWidthUnscaled}px;`;
     list.parentNode.appendChild(holder);
     const probe = list.cloneNode(false);
     if(besideColsClass) probe.classList.remove(besideColsClass);
@@ -14649,7 +14772,18 @@ function splitIngredientsBesideSidePhoto(root){
     // box to avoid anyway), while a gap the size of a whole ingredient line
     // reads as a mistake. (Keeps the original +0.5 as a floor so this never
     // shrinks the old, already-generous case.)
-    const SIDE_PHOTO_FILL_TOLERANCE_PX = Math.max(0.5, 2.5*PX_PER_MM);
+    //
+    // This tolerance is a physical 2.5mm, but `availableHeight` (and, now,
+    // `heightForCount`) are both in whatever shrunk/zoomed on-screen pixel
+    // space the real page currently renders at — a fixed, unscaled pixel
+    // figure would represent a much LARGER slice of the real page at a
+    // smaller zoom than at 100%, silently disagreeing between Preview's own
+    // zoom level, the drawer's own preview scale, and the true 1:1 scale
+    // Export prints at. Scaled by the same ratio the probe-width fix above
+    // already derives (rendered width ÷ real layout width), so it always
+    // represents the same physical 2.5mm regardless of the current zoom.
+    const sidePhotoFillScale = sidePhotoListWidthUnscaled>0 ? (listRect.width/sidePhotoListWidthUnscaled) : 1;
+    const SIDE_PHOTO_FILL_TOLERANCE_PX = Math.max(0.5, 2.5*PX_PER_MM) * (sidePhotoFillScale || 1);
     let lo = 0, hi = items.length;
     while(lo+1 < hi){
       const mid = Math.ceil((lo+hi)/2);

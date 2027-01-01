@@ -269,6 +269,8 @@
   .link-btn:active{background:var(--sage); color:#fff;}
   .pdf-tag{display:inline-block; margin-left:8px; font-size:10.5px; font-weight:600; letter-spacing:.08em; border:1px solid currentColor; border-radius:4px; padding:1px 5px; vertical-align:2px; opacity:.75;}
   .bank-note{text-align:center; font-size:14.5px; color:var(--ink-soft); margin-bottom:12px; line-height:1.5;}
+  .wifi-box{margin:0 0 20px;}
+  .wifi-h{font-size:12px; text-transform:uppercase; letter-spacing:1.2px; color:var(--ink-soft); margin-bottom:2px;}
   .bank-row{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:14.5px;}
   .bank-row .bl{color:var(--ink-soft); min-width:110px;}
   .bank-row .bv{flex:1; font-weight:500; word-break:break-all;}
@@ -614,8 +616,8 @@ function buildHome(){
     tiles.push({id:'photos', label:L.photos, sub:tr('subPhotos')});
   if(paidPlan && info.songs && info.songs.on)
     tiles.push({id:'songs', label:L.songs, sub:tr('subSongs')});
-  if(info.links && info.links.some(l => /^https?:\/\//i.test(l.url)))
-    tiles.push({id:'links', label:L.links, sub:tr('subLinks')});
+  if((info.links && info.links.some(l => /^https?:\/\//i.test(l.url))) || (info.wifi && info.wifi.name))
+    tiles.push({id:'links', label:L.links, sub:(info.wifi && info.wifi.name) ? ((info.links && info.links.some(l => /^https?:\/\//i.test(l.url))) ? tr('subLinksWifi') : tr('subWifiOnly')) : tr('subLinks')});
   availableSections = tiles.map(t=>t.id);
   /* the strip under the names: jump between sections without going home first */
   const strip = document.getElementById('secStrip'); strip.innerHTML = '';
@@ -785,6 +787,19 @@ function renderSections(){
   }
 
   const links = document.getElementById('linksBody'); links.innerHTML = '';
+  if(info.wifi && info.wifi.name){
+    const w = document.createElement('div'); w.className = 'wifi-box';
+    const h = document.createElement('div'); h.className = 'wifi-h'; h.textContent = tr('wifiTitle'); w.appendChild(h);
+    [[tr('wifiName'), info.wifi.name], [tr('wifiPass'), info.wifi.pass]].forEach(([label, value])=>{
+      if(!value) return;
+      const row = document.createElement('div'); row.className = 'bank-row';
+      row.innerHTML = `<span class="bl">${escapeHtml(label)}</span><span class="bv">${escapeHtml(value)}</span>`;
+      const btn = document.createElement('button'); btn.className = 'copy-btn'; btn.textContent = tr('copy');
+      btn.addEventListener('click', ()=> copyText(value, btn));
+      row.appendChild(btn); w.appendChild(row);
+    });
+    links.appendChild(w);
+  }
   (info.links || []).forEach(l=>{
     if(!/^https?:\/\//i.test(l.url)) return;
     const a = document.createElement('a'); a.className = 'link-btn'; a.href = l.url; a.rel = 'noopener';
@@ -976,7 +991,7 @@ function showGroup(i, list){
 const TXT = {
   en: {
     subSeat:'Search your name or browse by letter', subSeatBrowse:'Browse all names by letter', homeSearchPh:'Type your name to find your seat\u2026', subProgram:'The order of the day', subMenu:'What is being served', subNotes:'Words, songs and readings', subSongs:'Ask for a song for the dance floor', songsTitle:'Song requests', sgSong:'Song', sgArtist:'Artist (optional)', sgName:'Your name (optional)', sgSend:'Send my request', sgThanks:'Thank you! Your song is on the list. Add another?', sgFail:'Sorry, that did not go through. Please try again.', sgNeed:'Please type the name of the song.', sgMine:'You asked for', sgLimit:'That\u2019s plenty of requests from this phone. Thank you!', sgPreview:'This is a preview, so requests are not sent.', sgSending:'Sending\u2026', sgDjH:'Your DJ tonight', sgDjBook:'Bookings', sgListH:'Requested so far', sgPlayed:'Played', sgListEmpty:'No requests yet. Be the first!', sgLikeT:'Me too', notesTitle:'A note from us',
-    subGifts:'Banking details', subPhotos:'Share your pictures from the day', subLinks:'Website and more',
+    subGifts:'Banking details', subPhotos:'Share your pictures from the day', subLinks:'Website and more', wifiTitle:'Wi-Fi', wifiName:'Network', subLinksWifi:'Wi-Fi, website and more', subWifiOnly:'Wi-Fi name and password', wifiPass:'Password',
     back:'← Home', searchAgain:'← Home', homeChip:'Home',
     seatPrompt:'Type your name to see where you’re sitting.', searchPh:'Start typing your name…',
     browse:'or find your name by letter', browseFirst:'or find your name by letter (listed by first name)', browseLast:'or find your name by letter (listed by surname)',
@@ -1010,7 +1025,7 @@ const TXT = {
   },
   af: {
     subSeat:'Tik jou naam of soek onder die gepaste letter', subSeatBrowse:'Blaai deur al die name volgens letter', homeSearchPh:'Tik jou naam om jou sitplek te vind\u2026', subProgram:'Die verloop van die dag', subMenu:'Wat word bedien?', subNotes:'Woorde, liedere en voorlesings', subSongs:'Vra vir \u2019n liedjie vir die dansvloer', songsTitle:'Liedjieversoeke', sgSong:'Liedjie', sgArtist:'Kunstenaar (opsioneel)', sgName:'Jou naam (opsioneel)', sgSend:'Stuur my versoek', sgThanks:'Dankie! Jou liedjie is op die lys. Nog een?', sgFail:'Jammer, dit het nie deurgegaan nie. Probeer asseblief weer.', sgNeed:'Tik asseblief die liedjie se naam.', sgMine:'Jy het gevra vir', sgLimit:'Dis genoeg versoeke van hierdie foon af. Dankie!', sgPreview:'Dit is \u2019n voorskou, so versoeke word nie gestuur nie.', sgSending:'Stuur\u2026', sgDjH:'Jou DJ vanaand', sgDjBook:'Besprekings', sgListH:'Reeds gevra', sgPlayed:'Gespeel', sgListEmpty:'Nog geen versoeke nie. Wees die eerste!', sgLikeT:'Ek ook', notesTitle:"'n Boodskap van ons",
-    subGifts:'Bankbesonderhede', subPhotos:'Deel jou foto’s van die dag', subLinks:'Webwerf en meer',
+    subGifts:'Bankbesonderhede', subPhotos:'Deel jou foto’s van die dag', subLinks:'Webwerf en meer', wifiTitle:'Wi-Fi', wifiName:'Netwerk', subLinksWifi:'Wi-Fi, webwerf en meer', subWifiOnly:'Wi-Fi-naam en wagwoord', wifiPass:'Wagwoord',
     back:'← Tuis', searchAgain:'← Tuis', homeChip:'Tuis',
     seatPrompt:'Tik jou naam om te sien waar jy sit.', searchPh:'Begin om jou naam te tik…',
     browse:'of vind die letter van jou naam', browseFirst:'of vind die letter van jou naam (volgens voornaam)', browseLast:'of vind die letter van jou naam (volgens van)',

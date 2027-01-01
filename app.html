@@ -809,12 +809,14 @@
   .ei-dj label{font-size:12px; color:var(--ink-soft); display:block; margin-bottom:3px;}
   .ei-dj-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px;}
   .ei-dj-grid .custom-num{width:100%;}
+  .ei-wifi-grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px;}
+  .ei-wifi-grid .custom-num{width:100%; box-sizing:border-box;}
   .ei-dj-link{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
   .ei-dj-link input{flex:1 1 260px; min-width:0; font-size:12.5px; color:var(--ink-soft); background:#fff;}
   .ei-dj-link .ghost-btn{padding:6px 11px; font-size:12.5px;}
   .ei-song.is-played{opacity:.6;}
   .ei-song-t em.played{background:#eee; color:#666;}
-  @media (max-width:760px){ .ei-dj-grid{grid-template-columns:1fr;} }
+  @media (max-width:760px){ .ei-dj-grid, .ei-wifi-grid{grid-template-columns:1fr;} }
   .ei-song-empty{font-size:13px; color:var(--ink-soft); margin:4px 0;}
 
   /* ---------- View all tables ---------- */
@@ -3026,6 +3028,11 @@
       <div id="eiLinkRows"></div>
       <button type="button" class="ghost-btn" id="eiAddLink">+ Add a link</button>
       <textarea id="eiLinks" class="hidden"></textarea>
+      <label style="margin-top:18px;">Wi-Fi at the venue (optional). Guests can copy the network name and password with one tap.</label>
+      <div class="ei-wifi-grid">
+        <div><label style="margin-top:0;">Network name</label><input type="text" id="eiWifiName" class="custom-num" maxlength="60" placeholder="e.g. Lourensford_Guest" autocomplete="off" spellcheck="false"></div>
+        <div><label style="margin-top:0;">Password</label><input type="text" id="eiWifiPass" class="custom-num" maxlength="63" placeholder="e.g. welcome2027" autocomplete="off" spellcheck="false"></div>
+      </div>
       <label style="margin-top:18px;">PDF documents: checkout times, info about the area, accommodation, a map&hellip; Guests tap the name to open it.</label>
       <div id="eiPdfRows"></div>
       <button type="button" class="ghost-btn" id="eiAddPdf">+ Upload a PDF</button>
@@ -10324,7 +10331,7 @@ function renderEiTemplates(){
   });
 }
 renderEiTemplates();
-const EI_FIELDS = {welcome:'eiWelcome', verse:'eiVerse', program:'eiProgram', menu:'eiMenu', notes:'eiNotes', songsNote:'eiSongsNote', songsDjName:'eiSongsDjName', songsDjLink:'eiSongsDjLink', songsDjPhone:'eiSongsDjPhone', songsDjKey:'eiSongsDjKey', links:'eiLinks', bankNote:'eiBankNote', bank:'eiBank', date:'eiDate', accent:'eiAccent', highlight:'eiHighlight', fontStyle:'eiFont', listBy:'eiListBy', albumUrl:'eiAlbumUrl', albumNote:'eiAlbumNote'};
+const EI_FIELDS = {welcome:'eiWelcome', verse:'eiVerse', program:'eiProgram', menu:'eiMenu', notes:'eiNotes', songsNote:'eiSongsNote', songsDjName:'eiSongsDjName', songsDjLink:'eiSongsDjLink', songsDjPhone:'eiSongsDjPhone', songsDjKey:'eiSongsDjKey', links:'eiLinks', bankNote:'eiBankNote', bank:'eiBank', date:'eiDate', accent:'eiAccent', highlight:'eiHighlight', fontStyle:'eiFont', listBy:'eiListBy', albumUrl:'eiAlbumUrl', albumNote:'eiAlbumNote', wifiName:'eiWifiName', wifiPass:'eiWifiPass'};
 const EI_SECTIONS = ['cover','program','menu','notes','bank'];
 const EI_IMG_MAX = 4;
 function eiMax(sec){ return sec === 'cover' ? 1 : EI_IMG_MAX; }
@@ -10761,6 +10768,7 @@ function buildEventInfoForExport(){
     bankNote: (info.bankNote||'').trim(),
     album: (function(){ let u = (info.albumUrl||'').trim(); if(u && !/^https?:\/\//i.test(u)) u = 'https://' + u; return u ? {url: u, note: (info.albumNote||'').trim()} : null; })(),
     bank,
+    wifi: (info.wifiName || '').trim() ? {name: info.wifiName.trim(), pass: (info.wifiPass || '').trim()} : null,
     coverPos: info.coverPos || null,
     images: {cover: urls('cover'), program: urls('program'), menu: urls('menu'), notes: urls('notes'), bank: urls('bank')},
     labels: info.labels || {},
@@ -11027,7 +11035,7 @@ function hasPremiumContent(){
   const i = (buildGuestViewData() || {}).info || {};
   const n = a=> Array.isArray(a) && a.length > 0;
   const im = i.images || {};
-  return n(i.program) || n(i.programDays) || n(i.menu) || n(i.links) || n(i.notes) || !!i.songs || !!i.bankNote || n(i.bank) || !!i.album
+  return n(i.program) || n(i.programDays) || n(i.menu) || n(i.links) || n(i.notes) || !!i.songs || !!i.bankNote || n(i.bank) || !!i.album || !!i.wifi
       || n(im.program) || n(im.menu) || n(im.notes) || n(im.bank);
 }
 function premAsk(){
@@ -11285,7 +11293,7 @@ function eiStatus(k){
   else if(k === 'gifts'){ const x = eiLines('eiBank'); t = withPics(x ? n(x, 'line', 'lines') : (eiVal('eiBankNote') ? 'Note added' : ''), 'bank'); }
   else if(k === 'photos'){ t = eiVal('eiAlbumUrl') ? 'Album linked' : ''; }
   else if(k === 'songs'){ const on = document.getElementById('eiSongsOn').checked, c = eiSongRows ? eiSongRows.length : 0; return on ? {t: 'On' + (c ? ' \u00B7 ' + c + (c === 1 ? ' request' : ' requests') : ''), done:true} : {t:'Off \u2013 hidden from guests', done:false}; }
-  else if(k === 'links'){ const x = eiVal('eiLinks').split('\n').filter(l=> l.trim()).length, f = eiPdfs.length; t = [x ? n(x, 'link', 'links') : '', f ? n(f, 'PDF', 'PDFs') : ''].filter(Boolean).join(', '); }
+  else if(k === 'links'){ const x = eiVal('eiLinks').split('\n').filter(l=> l.trim()).length, f = eiPdfs.length; t = [x ? n(x, 'link', 'links') : '', eiVal('eiWifiName') ? 'Wi-Fi' : '', f ? n(f, 'PDF', 'PDFs') : ''].filter(Boolean).join(', '); }
   else if(k === 'signs'){ return {t:'Canva templates', done:false}; }
   else if(k === 'language'){
     const sel = document.getElementById('eiLabelLang');
