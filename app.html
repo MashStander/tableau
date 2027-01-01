@@ -809,6 +809,16 @@
   .ei-dj label{font-size:12px; color:var(--ink-soft); display:block; margin-bottom:3px;}
   .ei-dj-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px;}
   .ei-dj-grid .custom-num{width:100%;}
+  .ei-order-hint{font-size:12.5px; color:var(--ink-soft); margin:2px 0 8px;}
+  .ei-order{border:1px solid var(--line); border-radius:6px; background:#fff; max-width:420px;}
+  .ei-order-row{display:flex; align-items:center; gap:8px; padding:7px 8px 7px 12px; border-top:1px solid var(--line); font-size:14px;}
+  .ei-order-row:first-child{border-top:none;}
+  .ei-order-row .eo-n{width:18px; color:var(--ink-soft); font-size:12px;}
+  .ei-order-row .eo-t{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .ei-order-row.eo-fixed .eo-t{color:var(--ink-soft);}
+  .ei-order-row .eo-e{font-size:11.5px; color:var(--ink-soft); font-style:italic;}
+  .ei-order-row button{background:none; border:1px solid var(--line); border-radius:4px; width:30px; height:28px; cursor:pointer; color:var(--ink); font-size:14px; line-height:1;}
+  .ei-order-row button:disabled{opacity:.3; cursor:default;}
   .ei-wifi-grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px;}
   .ei-wifi-grid .custom-num{width:100%; box-sizing:border-box;}
   .ei-dj-link{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
@@ -2872,6 +2882,10 @@
       <div id="eiFontSample" style="text-align:center; font-size:34px; line-height:1.2; padding:6px 0 10px; color:var(--sage-dark); overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">Your event</div>
       <label>List guest names by</label>
       <select id="eiListBy" class="custom-num" style="width:100%;"><option value="last">Surname (A&ndash;B, C&ndash;D&hellip;)</option><option value="first" selected>First name</option></select>
+      <label style="margin-top:18px;">Order of the sections on the guest page</label>
+      <p class="ei-order-hint">&ldquo;Find my seat&rdquo; always comes first. Use the arrows for the rest. Empty sections stay hidden from guests.</p>
+      <div id="eiOrderList" class="ei-order"></div>
+      <input type="hidden" id="eiSecOrder" value="">
     </div>
 
 
@@ -10350,7 +10364,7 @@ function renderEiTemplates(){
   });
 }
 renderEiTemplates();
-const EI_FIELDS = {welcome:'eiWelcome', verse:'eiVerse', program:'eiProgram', menu:'eiMenu', notes:'eiNotes', songsNote:'eiSongsNote', songsDjName:'eiSongsDjName', songsDjLink:'eiSongsDjLink', songsDjPhone:'eiSongsDjPhone', songsDjKey:'eiSongsDjKey', links:'eiLinks', bankNote:'eiBankNote', bank:'eiBank', date:'eiDate', accent:'eiAccent', highlight:'eiHighlight', fontStyle:'eiFont', listBy:'eiListBy', albumUrl:'eiAlbumUrl', albumNote:'eiAlbumNote', wifiName:'eiWifiName', wifiPass:'eiWifiPass'};
+const EI_FIELDS = {welcome:'eiWelcome', verse:'eiVerse', program:'eiProgram', menu:'eiMenu', notes:'eiNotes', songsNote:'eiSongsNote', songsDjName:'eiSongsDjName', songsDjLink:'eiSongsDjLink', songsDjPhone:'eiSongsDjPhone', songsDjKey:'eiSongsDjKey', links:'eiLinks', bankNote:'eiBankNote', bank:'eiBank', date:'eiDate', accent:'eiAccent', highlight:'eiHighlight', fontStyle:'eiFont', listBy:'eiListBy', albumUrl:'eiAlbumUrl', albumNote:'eiAlbumNote', wifiName:'eiWifiName', wifiPass:'eiWifiPass', secOrder:'eiSecOrder'};
 const EI_SECTIONS = ['cover','program','menu','notes','bank'];
 const EI_IMG_MAX = 4;
 function eiMax(sec){ return sec === 'cover' ? 1 : EI_IMG_MAX; }
@@ -10787,6 +10801,7 @@ function buildEventInfoForExport(){
     bankNote: (info.bankNote||'').trim(),
     album: (function(){ let u = (info.albumUrl||'').trim(); if(u && !/^https?:\/\//i.test(u)) u = 'https://' + u; return u ? {url: u, note: (info.albumNote||'').trim()} : null; })(),
     bank,
+    order: eiOrderKeys(info.secOrder),
     wifi: (info.wifiName || '').trim() ? {name: info.wifiName.trim(), pass: (info.wifiPass || '').trim()} : null,
     coverPos: info.coverPos || null,
     images: {cover: urls('cover'), program: urls('program'), menu: urls('menu'), notes: urls('notes'), bank: urls('bank')},
@@ -11342,6 +11357,40 @@ function eiRenderTiles(){
   });
 }
 function eiShowTiles(){ eiOpenSec(eiCurrent || EI_SECS[0].k); }
+/* Order of the sections on the guest page. "Find my seat" is always first; the rest follow
+   this list. Stored as "program,menu,..."; missing keys keep their default place at the end. */
+const EI_ORDER_DEFAULT = ['program','menu','notes','gifts','photos','songs','links'];
+function eiOrderKeys(str){
+  const got = String(str || '').split(',').map(x=> x.trim()).filter(x=> EI_ORDER_DEFAULT.includes(x));
+  const uniq = got.filter((x, i)=> got.indexOf(x) === i);
+  return uniq.concat(EI_ORDER_DEFAULT.filter(x=> !uniq.includes(x)));
+}
+function eiRenderOrder(){
+  const box = document.getElementById('eiOrderList'); if(!box) return;
+  const inp = document.getElementById('eiSecOrder');
+  const keys = eiOrderKeys(inp.value);
+  const name = k=>{ const lk = LABEL_KEYS.find(x=> x[0] === k); const v = lk ? eiVal(lk[1]) : ''; return v || (EI_SECS.find(x=> x.k === k) || {}).t || k; };
+  box.innerHTML = '';
+  const seat = document.createElement('div'); seat.className = 'ei-order-row eo-fixed';
+  seat.innerHTML = '<span class="eo-n">1</span><span class="eo-t"></span><span class="eo-e">always first</span>';
+  seat.querySelector('.eo-t').textContent = eiVal('eiLabelSeat') || 'Find my seat';
+  box.appendChild(seat);
+  keys.forEach((k, i)=>{
+    const row = document.createElement('div'); row.className = 'ei-order-row';
+    const num = document.createElement('span'); num.className = 'eo-n'; num.textContent = i + 2;
+    const t = document.createElement('span'); t.className = 'eo-t'; t.textContent = name(k);
+    row.append(num, t);
+    if(!eiStatus(k).done){ const e = document.createElement('span'); e.className = 'eo-e'; e.textContent = 'empty'; row.appendChild(e); }
+    const mk = (txt, d, label)=>{ const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = label; b.setAttribute('aria-label', label + ': ' + t.textContent);
+      b.disabled = (d < 0 && i === 0) || (d > 0 && i === keys.length - 1);
+      b.addEventListener('click', ()=>{ const a = keys.slice(); const j = i + d; [a[i], a[j]] = [a[j], a[i]]; inp.value = a.join(','); eiRenderOrder(); eiChanged();
+        const again = box.querySelectorAll('.ei-order-row')[j + 1]; const btn = again && again.querySelectorAll('button')[d < 0 ? 0 : 1]; if(btn && !btn.disabled) btn.focus(); });
+      return b; };
+    row.append(mk('\u2191', -1, 'Move up'), mk('\u2193', 1, 'Move down'));
+    box.appendChild(row);
+  });
+}
+
 /* "Heading guests see" in the note section is the same value as its label under Language & labels */
 function syncNotesTitle(){
   const a = document.getElementById('eiNotesTitle'), b = document.getElementById('eiLabelNotes');
@@ -11355,6 +11404,7 @@ document.getElementById('eiNotesTitle').addEventListener('input', e=>{
 document.getElementById('eiLabelNotes').addEventListener('input', syncNotesTitle);
 function eiOpenSec(k){
   syncNotesTitle();
+  if(k === 'look') eiRenderOrder();
   eiCurrent = k;
   const sec = EI_SECS.find(x=> x.k === k) || EI_SECS[0];
   document.getElementById('eventInfoModal').classList.add('ei-one');

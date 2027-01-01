@@ -618,6 +618,12 @@ function buildHome(){
     tiles.push({id:'songs', label:L.songs, sub:tr('subSongs')});
   if((info.links && info.links.some(l => /^https?:\/\//i.test(l.url))) || (info.wifi && info.wifi.name))
     tiles.push({id:'links', label:L.links, sub:(info.wifi && info.wifi.name) ? ((info.links && info.links.some(l => /^https?:\/\//i.test(l.url))) ? tr('subLinksWifi') : tr('subWifiOnly')) : tr('subLinks')});
+  /* the couple's own order (set in the app); "Find my seat" always stays first */
+  if(Array.isArray(info.order) && info.order.length){
+    const rank = id=>{ const i = info.order.indexOf(id); return i < 0 ? 99 : i; };
+    const rest = tiles.slice(1).map((t, i)=> ({t, i})).sort((a, b)=> (rank(a.t.id) - rank(b.t.id)) || (a.i - b.i)).map(x=> x.t);
+    tiles.splice(1, tiles.length - 1, ...rest);
+  }
   availableSections = tiles.map(t=>t.id);
   /* the strip under the names: jump between sections without going home first */
   const strip = document.getElementById('secStrip'); strip.innerHTML = '';
