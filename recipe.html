@@ -102,6 +102,20 @@
   .btn:focus-visible{outline:none; box-shadow:var(--focus);}
   .btn-primary{background:var(--coral); color:var(--on-coral); width:100%;}
   .btn-primary:hover:not(:disabled){background:var(--coral-hover);}
+  .scan-box{background:#fff; border:1px dashed var(--sage); border-radius:14px; padding:18px 18px 16px; margin:0 0 28px; text-align:center;}
+  .scan-t{font-weight:700; font-size:16px; margin-bottom:4px;}
+  .scan-s{font-size:13.5px; color:var(--ink-muted); margin:0 auto 12px; max-width:40ch;}
+  .scan-btn{background:var(--sage-dark); color:#fff; padding:12px 22px; font-size:14.5px;}
+  .scan-btn:hover{background:var(--btn-hover);}
+  .scan-btn.busy{opacity:.6; pointer-events:none;}
+  .scan-btn input{display:none;}
+  .scan-tip{font-size:12px; color:var(--ink-muted); margin:10px 0 0;}
+  .scan-msg{margin:12px 0 0; font-size:13.5px; line-height:1.5; text-align:left; padding:11px 13px; border-radius:10px; border:1px solid var(--sage); background:var(--sage-soft); color:var(--ink);}
+  .scan-msg.err{border-color:var(--rose); background:var(--danger-soft); color:var(--danger);}
+  .scan-msg.warn{border-color:var(--gold); background:var(--warn-soft);}
+  .scan-msg button{font:inherit; font-size:13px; font-weight:600; background:none; border:none; color:var(--sage-dark); text-decoration:underline; cursor:pointer; padding:0; margin-left:4px;}
+  .scan-spin{display:inline-block; width:14px; height:14px; border:2px solid var(--sage); border-top-color:transparent; border-radius:50%; animation:scanspin .8s linear infinite; vertical-align:-2px; margin-right:6px;}
+  @keyframes scanspin{to{transform:rotate(360deg);}}
   .consent{font-size:12.5px; color:var(--ink-muted); line-height:1.5; margin:0 0 14px; text-align:center;}
 
   .banner{padding:13px 15px; border-radius:10px; font-size:14px; line-height:1.5; margin-bottom:20px; border:1px solid;}
@@ -132,6 +146,8 @@
 const SB_URL = 'https://aalpoaixingjehgnbfop.supabase.co';
 const SB_KEY = 'sb_publishable_ubTdSPCyUwus8voOcwY3kA_SGWO8edE';
 const SUBMIT_URL = 'https://tableau-recipes.mash-stander.workers.dev';
+const SCAN_URL = 'https://tableau-recipe-scan.mash-stander.workers.dev';
+const SCAN_MAX_DIM = 1600, SCAN_QUALITY = 0.8;
 const EXAMPLE_URL = '/family-table-assets/example-book-3d.html';   // the same 3D example book as on the landing page
 const PHOTO_MAX_DIM = 2400, PHOTO_QUALITY = 0.85, LOW_RES_MIN = 1200;
 const SERVES = ['2-4','4-6','6-8','8-10','10-12','12-18','18+'];
@@ -171,7 +187,19 @@ const T = {
     errDefault:'Something went wrong sending your recipe. Please tap the button again. Nothing you typed is lost.',
     closedTitle:'Thank you', closedText:'Recipes for this book are closed now. Thank you for wanting to take part!',
     notFoundTitle:'Hmm…', notFoundText:'We can\'t find this recipe book. Please check the link you were sent.',
-    offline:'You seem to be offline. Please connect and refresh the page.'
+    offline:'You seem to be offline. Please connect and refresh the page.',
+    scanT:'Is your recipe on paper?', scanS:'Take a photo and we\'ll fill in the recipe for you. You can check and change everything before you send it.',
+    scanBtn:'📷 Take or choose a photo', scanTip:'Works best with a recipe card or handwritten recipe, photographed from above in good light. Two pages? Choose both photos.',
+    scanBusy:'Reading your recipe… this takes about 15 seconds.',
+    scanDone:'Done! Please read through everything before you send it. Neat writing is usually read perfectly, but with old or faded handwriting a word or amount can come out wrong or go missing. Words we weren\'t sure of have (?) after them.', scanUndo:'Undo',
+    scanCheck:'You used the photo reader. Please check the ingredients and method once more against your recipe before you send.',
+    scanUndone:'Back to what you had before.',
+    scanPrinted:'This looks like a page from a published cookbook. Please write the method in your own words, because the wording belongs to the publisher.',
+    scanLetter:'There was also a note on the card. Add it to your message?', scanLetterBtn:'Add it',
+    scanErrUnreadable:'We couldn\'t find a recipe in that photo. Try again in good light, straight from above, or type it in.',
+    scanErrLimit:'The photo reader has been used a lot today. Please type the recipe in, or try again tomorrow.',
+    scanErrTooLarge:'That\'s too many or too large photos. Choose up to 3.',
+    scanErrDefault:'The photo reader isn\'t working right now. Please type the recipe in, or try again in a few minutes.'
   },
   af:{
     eyebrow:'\'n Resep vir', title:'Stuur jou resep', deadline:'Stuur asseblief jou resep teen {d}',
@@ -201,7 +229,19 @@ const T = {
     errDefault:'Iets het verkeerd geloop met die stuur. Tik asseblief weer op die knoppie. Niks wat jy getik het, is verlore nie.',
     closedTitle:'Dankie', closedText:'Resepte vir hierdie boek is nou gesluit. Dankie dat jy wou deelneem!',
     notFoundTitle:'Hmm…', notFoundText:'Ons kan nie hierdie resepteboek kry nie. Kyk asseblief na die skakel wat vir jou gestuur is.',
-    offline:'Dit lyk of jy aflyn is. Koppel asseblief en laai die bladsy weer.'
+    offline:'Dit lyk of jy aflyn is. Koppel asseblief en laai die bladsy weer.',
+    scanT:'Is jou resep op papier?', scanS:'Neem \'n foto, dan vul ons die resep vir jou in. Jy kan alles nagaan en verander voor jy dit stuur.',
+    scanBtn:'📷 Neem of kies \'n foto', scanTip:'Werk die beste met \'n resepkaartjie of handgeskrewe resep, van bo af afgeneem in goeie lig. Twee bladsye? Kies albei foto\'s.',
+    scanBusy:'Ons lees jou resep… dit neem omtrent 15 sekondes.',
+    scanDone:'Klaar! Lees asseblief alles deur voor jy dit stuur. Netjiese skrif word gewoonlik perfek gelees, maar met ou of verbleikte handskrif kan \'n woord of hoeveelheid verkeerd uitkom of wegval. Woorde waarvan ons nie seker was nie, het (?) agter.', scanUndo:'Ontdoen',
+    scanCheck:'Jy het die fotoleser gebruik. Vergelyk asseblief die bestanddele en metode nog een keer met jou resep voor jy stuur.',
+    scanUndone:'Terug na wat jy voorheen gehad het.',
+    scanPrinted:'Dit lyk na \'n bladsy uit \'n gepubliseerde resepteboek. Skryf asseblief die metode in jou eie woorde, want die bewoording behoort aan die uitgewer.',
+    scanLetter:'Daar was ook \'n briefie op die kaartjie. Voeg dit by jou boodskap?', scanLetterBtn:'Voeg by',
+    scanErrUnreadable:'Ons kon nie \'n resep in daardie foto kry nie. Probeer weer in goeie lig, reg van bo af, of tik dit in.',
+    scanErrLimit:'Die fotoleser is vandag baie gebruik. Tik asseblief die resep in, of probeer môre weer.',
+    scanErrTooLarge:'Dis te veel of te groot foto\'s. Kies tot 3.',
+    scanErrDefault:'Die fotoleser werk nie nou nie. Tik asseblief die resep in, of probeer oor \'n paar minute weer.'
   }
 };
 const MONTHS = {
@@ -268,6 +308,9 @@ function render(){
     '<div class="card"><div id="status"></div>' +
     '<form id="f" novalidate autocomplete="on">' +
       '<div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>' +
+      '<div class="scan-box" id="scanBox"><div class="scan-t">' + esc(t('scanT')) + '</div><p class="scan-s">' + esc(t('scanS')) + '</p>' +
+        '<label class="btn scan-btn" id="scanBtn">' + esc(t('scanBtn')) + '<input type="file" accept="image/*" multiple id="scanInput"></label>' +
+        '<p class="scan-tip">' + esc(t('scanTip')) + '</p><div id="scanMsg"></div></div>' +
       '<div class="section"><div class="section-title">' + esc(t('dish')) + '</div>' +
         '<div class="field" data-f="recipeName"><label for="recipeName">' + esc(t('recipeName')) + '</label>' +
           '<input type="text" id="recipeName" name="recipeName" maxlength="120" placeholder="' + esc(t('recipePh')) + '">' +
@@ -293,6 +336,7 @@ function render(){
         photoTile('recipePhoto', t('dishPhoto')) + '<div style="height:10px"></div>' + photoTile('guestPhoto', t('youPhoto', {h})) +
         '<p class="no-photo">' + esc(t('noPhoto')) + '</p>' +
       '</div>' +
+      '<div class="scan-msg warn hidden" id="scanCheck" style="margin:0 0 14px">' + esc(t('scanCheck')) + '</div>' +
       '<p class="consent">' + esc(t('consent')) + '</p>' +
       '<button type="submit" class="btn btn-primary" id="send">' + esc(t('send')) + '</button>' +
     '</form></div>';
@@ -389,6 +433,7 @@ function wire(){
     clearTimeout(timer); timer = setTimeout(saveDraft, 400);
   });
   f.addEventListener('change', saveDraft);
+  wireScan(f);
 
   document.querySelectorAll('.photo-tile').forEach(tile => {
     const name = tile.dataset.photo, input = tile.querySelector('[data-input]'), th = tile.querySelector('[data-thumb]');
@@ -437,6 +482,79 @@ function wire(){
     const map = {toolarge:'errTooLarge', network:'errNetwork', slow:'errSlow', closed:'errClosed', full:'errFull'};
     status('error', t(map[code] || 'errDefault'));
     document.getElementById('status').scrollIntoView({behavior:'smooth', block:'center'});
+  });
+}
+
+/* ---------- recipe photo reader: photo of a recipe card -> the boxes are filled in ---------- */
+function toJpegBase64(file){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, SCAN_MAX_DIM / Math.max(w, h));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w*s)); c.height = Math.max(1, Math.round(h*s));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', SCAN_QUALITY).split(',')[1]);
+    };
+    img.src = url;
+  });
+}
+function servesOption(v){
+  const m = String(v || '').trim().match(/^(\d+)\s*(?:[-–]\s*(\d+))?\s*(?:mense|people|persone|porsies|servings)?$/i);
+  if(!m) return '';
+  const exact = m[2] ? m[1] + '-' + m[2] : null;
+  if(exact && SERVES.indexOf(exact) > -1) return exact;
+  const n = Number(m[2] || m[1]);
+  if(n >= 18) return '18+';
+  const hit = SERVES.find(r => { const p = r.split('-').map(Number); return p.length === 2 && n >= p[0] && n <= p[1]; });
+  return hit || '';
+}
+function wireScan(f){
+  const input = document.getElementById('scanInput'), btn = document.getElementById('scanBtn'), box = document.getElementById('scanMsg');
+  if(!input) return;
+  const msg = (kind, html) => { box.innerHTML = html ? '<div class="scan-msg ' + kind + '">' + html + '</div>' : ''; };
+  input.addEventListener('change', async () => {
+    const files = Array.from(input.files || []); input.value = '';
+    if(!files.length) return;
+    if(files.length > 3){ msg('err', esc(t('scanErrTooLarge'))); return; }
+    btn.classList.add('busy');
+    msg('', '<span class="scan-spin"></span>' + esc(t('scanBusy')));
+    let code = 'default', recipe = null;
+    try{
+      const images = [];
+      for(const file of files) images.push(await toJpegBase64(file));
+      const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 90000);
+      const res = await fetch(SCAN_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({book: SLUG, lang: LANG, images}), signal: ctrl.signal});
+      clearTimeout(to);
+      const j = await res.json().catch(() => ({}));
+      if(res.ok && j.ok && j.recipe) recipe = j.recipe; else code = j.error || 'default';
+    }catch(e){ code = navigator.onLine === false ? 'network' : 'default'; }
+    btn.classList.remove('busy');
+    if(!recipe){
+      const map = {unreadable:'scanErrUnreadable', limit:'scanErrLimit', toolarge:'scanErrTooLarge', network:'errNetwork', closed:'errClosed'};
+      msg('err', esc(t(map[code] || 'scanErrDefault')));
+      return;
+    }
+    const before = readForm();
+    if(recipe.name && !f.recipeName.value.trim()) f.recipeName.value = recipe.name;
+    if(recipe.ingredients.length) f.ingredients.value = recipe.ingredients.join('\n');
+    if(recipe.method.length) f.method.value = recipe.method.join('\n');
+    const sv = servesOption(recipe.serves); if(sv && !f.serves.value) f.serves.value = sv;
+    ['recipeName','ingredients','method'].forEach(n => { if(f[n].value.trim()) f.querySelector('[data-f="' + n + '"]').classList.remove('invalid'); });
+    saveDraft();
+    let html = esc(t('scanDone')) + ' <button type="button" id="scanUndo">' + esc(t('scanUndo')) + '</button>';
+    if(recipe.printed) html += '<div style="margin-top:8px">' + esc(t('scanPrinted')) + '</div>';
+    if(recipe.letter && !f.message.value.includes(recipe.letter)) html += '<div style="margin-top:8px">' + esc(t('scanLetter')) + ' <button type="button" id="scanLetter">' + esc(t('scanLetterBtn')) + '</button></div>';
+    msg(recipe.printed ? 'warn' : '', html);
+    document.getElementById('scanCheck').classList.remove('hidden');
+    document.getElementById('scanUndo').addEventListener('click', () => {
+      ['recipeName','serves','ingredients','method','message'].forEach(n => { f[n].value = before[n] || ''; });
+      saveDraft(); msg('', esc(t('scanUndone'))); document.getElementById('scanCheck').classList.add('hidden');
+    });
+    const lb = document.getElementById('scanLetter');
+    if(lb) lb.addEventListener('click', () => { f.message.value = (f.message.value.trim() ? f.message.value.trim() + '\n\n' : '') + recipe.letter; saveDraft(); lb.parentElement.remove(); });
+    f.querySelector('[data-f="ingredients"]').scrollIntoView({behavior:'smooth', block:'start'});
   });
 }
 
